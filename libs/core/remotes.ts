@@ -6,9 +6,10 @@ import {
   makeEnvironmentProviders,
   signal,
 } from '@angular/core';
-import { Router, type Routes } from '@angular/router';
+import { type CanMatchFn, Router, type Routes } from '@angular/router';
 import { firstValueFrom, type Observable, of } from 'rxjs';
 import type { MenuItem } from './menu';
+import { ShellSession } from './shell-session';
 
 /** One module UI remote in the licence manifest (ENT). */
 export interface RemoteModule {
@@ -87,12 +88,22 @@ export function withRemoteRoutes(
     const catchAll = own.findIndex((child) => child.path === '**');
     const added: Routes = remotes.map((remote) => ({
       path: remote.route,
-      data: { remote: remote.module },
+      data: { remote: remote.module, permission: remote.permission },
+      canMatch: [canViewRemote],
       loadChildren: () => load(remote),
     }));
     return { ...route, children: [...own.slice(0, catchAll), ...added, ...own.slice(catchAll)] };
   });
 }
+
+/**
+ * BR-SHL-01 for deep links: a remote route matches only if the user holds its VIEW permission,
+ * otherwise the shell's "Not available yet" page shows. The server still checks every call.
+ */
+export const canViewRemote: CanMatchFn = (route) => {
+  const permission = route.data?.['permission'] as string | undefined;
+  return !permission || inject(ShellSession).permissions().includes(permission);
+};
 
 export const REMOTE_LOADER = new InjectionToken<RemoteLoader>('Arkaa remote loader');
 
@@ -108,10 +119,11 @@ export class RemoteRegistry {
   /** Registers the remotes once per licence set; returns whether the routes changed. */
   async load(licences: readonly string[]): Promise<boolean> {
     if (this.loaded?.join() === licences.join()) return false;
-    this.loaded = [...licences];
     const remotes = licensedRemotes(await firstValueFrom(this.api.load(licences)), licences);
     this.router.resetConfig(withRemoteRoutes(this.router.config, remotes, this.loader));
     this.remotes.set(remotes);
+    // Only after success, so a failed manifest call is retried on the next load.
+    this.loaded = [...licences];
     return true;
   }
 }

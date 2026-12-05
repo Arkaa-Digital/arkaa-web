@@ -43,9 +43,12 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
 - `apps/shell/main.ts` starts federation with no static remotes; after sign-in `RemoteRegistry`
   (`libs/core/remotes.ts`) reads the remote manifest for the tenant's licences, keeps only
   licensed modules and adds one lazy route per remote before the shell's catch-all. A remote's
-  code is fetched only when its route is first opened; its menu entry follows BR-SHL-01.
+  code is fetched only when its route is first opened; its menu entry follows BR-SHL-01 and
+  `canViewRemote` blocks deep links without the VIEW permission. A failed manifest call is
+  retried on the next load.
 - `RemoteManifestApi` is a port; `MockRemoteManifestApi` lists the sample remote (module `TPL`,
   licensed in `MockSessionApi`) until the licence service publishes a UI manifest endpoint.
+  The HTTP adapter must accept `remoteEntry` URLs only from an allow-list of origins.
 - `apps/template-remote` builds `libs/remote-template` as a remote exposing `./routes`
   (`REMOTE_ROUTES`). Run it with `pnpm start:template` (port 4201) next to `pnpm start`.
 - Shared singletons: Angular, RxJS, `angular-auth-oidc-client` (`apps/federation-shared.js`)

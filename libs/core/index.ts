@@ -70,6 +70,7 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
   ]);
 }
 export {
+  canViewRemote,
   licensedRemotes,
   MockRemoteManifestApi,
   provideArkaaRemotes,
