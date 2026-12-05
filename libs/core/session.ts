@@ -1,0 +1,64 @@
+import { Injectable } from '@angular/core';
+import { type Observable, of } from 'rxjs';
+import type { Facility } from './facility';
+
+export interface UserClaims {
+  userId: string;
+  username: string;
+  tenantId: string;
+  roles: string[];
+}
+
+/** What the shell needs after sign-in: facilities, effective permissions and licensed modules. */
+export interface SessionInfo {
+  facilities: Facility[];
+  permissions: string[];
+  licences: string[];
+}
+
+interface TokenPayload {
+  sub?: string;
+  preferred_username?: string;
+  tenant_id?: string;
+  realm_access?: { roles?: string[] };
+}
+
+export function readClaims(payload: TokenPayload): UserClaims {
+  if (!payload.sub) throw new Error('Token has no subject');
+  if (!payload.tenant_id) throw new Error('Token has no tenant_id claim');
+  return {
+    userId: payload.sub,
+    username: payload.preferred_username ?? payload.sub,
+    tenantId: payload.tenant_id,
+    roles: payload.realm_access?.roles ?? [],
+  };
+}
+
+/** Port for the IAM/ENT session lookup. Replaced by the auth service adapter in CORE-007. */
+export abstract class SessionApi {
+  abstract load(claims: UserClaims): Observable<SessionInfo>;
+}
+
+const ADMIN = [
+  'TEN.ORG.VIEW',
+  'IAM.USER.VIEW',
+  'IAM.ROLE.VIEW',
+  'CFG.SETTING.VIEW',
+  'MDM.MASTER.VIEW',
+];
+
+/** Synthetic data only, until CORE-007 provides GET /session. */
+@Injectable()
+export class MockSessionApi extends SessionApi {
+  load(claims: UserClaims): Observable<SessionInfo> {
+    const admin = claims.roles.some((role) => role === 'super-admin' || role === 'tenant-admin');
+    return of({
+      facilities: [
+        { id: '0190a000-0000-7000-8000-000000000001', name: 'Main Hospital' },
+        { id: '0190a000-0000-7000-8000-000000000002', name: 'City Clinic' },
+      ],
+      permissions: admin ? ADMIN : [],
+      licences: ['TEN', 'IAM', 'CFG', 'MDM'],
+    });
+  }
+}
