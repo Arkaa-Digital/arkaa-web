@@ -33,4 +33,8 @@ WEB-004 part 2 adds `arkaa-photo-capture` (camera or JPEG upload, centre-cropped
 re-encoded to at most 200 KB) and `arkaa-file-repeater` (document rows with name, type,
 number and one PDF/JPG/PNG file up to 2 MB, with preview). WEB-004 part 3 adds
 `arkaa-drawer` (native modal dialog side panel) and `arkaa-form-section` (collapsible, header
-counts invalid touched fields, opens on save). Next part: data table.
+counts invalid touched fields, opens on save). WEB-004 part 4 adds `arkaa-data-table`
+(search type + debounced search, filters, multi-select, cursor "Load more", keyboard use,
+CSV/XLSX export behind `canExport`) with `toCsv` / `toXlsx` helpers that never create
+formulas. Next: WEB-003 remotes by licence once WEB-002 merges; admin screens (WEB-005/006)
+need CORE-006/007 and CORE-010/011.
