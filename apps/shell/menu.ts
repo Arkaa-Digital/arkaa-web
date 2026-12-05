@@ -1,0 +1,16 @@
+import type { MenuItem } from '@arkaa/core';
+
+/** Shell menu. Module remotes add their own entries from module.yaml in WEB-003. */
+export const SHELL_MENU: MenuItem[] = [
+  { label: 'Home', route: '/' },
+  {
+    label: 'Organisation',
+    route: '/admin/organisation',
+    permission: 'TEN.ORG.VIEW',
+    module: 'TEN',
+  },
+  { label: 'Users and roles', route: '/admin/users', permission: 'IAM.USER.VIEW', module: 'IAM' },
+  { label: 'Settings', route: '/admin/settings', permission: 'CFG.SETTING.VIEW', module: 'CFG' },
+  { label: 'Masters', route: '/admin/masters', permission: 'MDM.MASTER.VIEW', module: 'MDM' },
+  { label: 'Registration', route: '/patients', permission: 'PAT.REG.VIEW', module: 'PAT' },
+];
