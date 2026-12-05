@@ -1,10 +1,11 @@
 import { Component } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { FieldsDemo } from './fields/fields-demo';
+import { DrawerFormDemo } from './form/drawer-form-demo';
 
 @Component({
   selector: 'arkaa-ui-catalog',
-  imports: [ButtonModule, FieldsDemo],
+  imports: [ButtonModule, DrawerFormDemo, FieldsDemo],
   template: `
     <section class="grid gap-4 rounded-lg border border-border bg-surface p-6">
       <h2 class="text-page font-semibold">Arkaa UI catalog</h2>
@@ -34,6 +35,13 @@ import { FieldsDemo } from './fields/fields-demo';
         own validators.
       </p>
       <arkaa-fields-demo />
+      <h3 class="text-section font-semibold">Drawer form</h3>
+      <p class="text-caption text-text-muted">
+        <code>arkaa-drawer</code> (native modal dialog: Esc closes, focus stays inside) and
+        <code>arkaa-form-section</code> (collapsible; the header counts invalid touched fields and
+        opens on save when it has errors).
+      </p>
+      <arkaa-drawer-form-demo />
     </section>
   `,
 })
