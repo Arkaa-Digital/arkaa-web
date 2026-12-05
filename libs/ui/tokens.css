@@ -1,0 +1,54 @@
+@theme static {
+  --color-primary: #0b5fa5;
+  --color-primary-dark: #084a82;
+  --color-primary-contrast: #ffffff;
+  --color-secondary: #0f9d8a;
+  --color-background: #f7f9fc;
+  --color-surface: #ffffff;
+  --color-border: #e2e8f0;
+  --color-text: #0f172a;
+  --color-text-muted: #64748b;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-error: #dc2626;
+  --color-info: #2563eb;
+  --color-flag-allergy: #dc2626;
+  --color-flag-vip: #7c3aed;
+  --color-flag-mlc: #b91c1c;
+  --color-flag-mlc-bg: #fee2e2;
+  --color-flag-emergency: #ea580c;
+  --color-flag-insurance: #0891b2;
+  --font-sans: 'Inter Variable', Arial, sans-serif;
+  --spacing: 4px;
+  --text-page: 20px;
+  --text-page--line-height: 28px;
+  --text-section: 16px;
+  --text-section--line-height: 24px;
+  --text-body: 14px;
+  --text-body--line-height: 20px;
+  --text-dense: 13px;
+  --text-dense--line-height: 18px;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+}
+@custom-variant dark (&:where(.arkaa-dark, .arkaa-dark *));
+
+:root {
+  color-scheme: light;
+}
+.arkaa-dark {
+  color-scheme: dark;
+  --color-primary: #93c5fd;
+  --color-primary-dark: #bfdbfe;
+  --color-primary-contrast: #0f172a;
+  --color-background: #0f172a;
+  --color-surface: #1e293b;
+  --color-border: #475569;
+  --color-text: #f1f5f9;
+  --color-text-muted: #cbd5e1;
+  --color-secondary: #5eead4;
+  --color-success: #86efac;
+  --color-warning: #fcd34d;
+  --color-error: #fca5a5;
+  --color-info: #93c5fd;
+}

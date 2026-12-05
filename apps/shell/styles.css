@@ -1,0 +1,12 @@
+@import '@fontsource-variable/inter';
+@import 'tailwindcss';
+@import '../../libs/ui/tokens.css';
+
+body {
+  @apply bg-background font-sans text-body text-text;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
