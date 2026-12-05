@@ -31,6 +31,6 @@ fill each other; age-only entry marks the date as estimated). Both are reactive-
 with built-in validators; rules follow the data dictionary registration screen.
 WEB-004 part 2 adds `arkaa-photo-capture` (camera or JPEG upload, centre-cropped square,
 re-encoded to at most 200 KB) and `arkaa-file-repeater` (document rows with name, type,
-number and one PDF/JPG/PNG file up to 2 MB, with preview). Next parts: drawer form, data table.
-
-Next: WEB-003 (Native Federation remotes by licence) and WEB-004 parts 3-4.
+number and one PDF/JPG/PNG file up to 2 MB, with preview). WEB-004 part 3 adds
+`arkaa-drawer` (native modal dialog side panel) and `arkaa-form-section` (collapsible, header
+counts invalid touched fields, opens on save). Next part: data table.
