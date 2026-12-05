@@ -32,7 +32,7 @@ let nextId = 0;
   template: `
     <fieldset class="grid gap-2" [disabled]="disabled()">
       <legend class="text-caption font-medium">{{ label() }}</legend>
-      @for (row of rows(); track row; let i = $index) {
+      @for (row of rows(); track keys()[i]; let i = $index) {
         <div
           class="grid gap-2 rounded border border-border p-2 sm:grid-cols-4"
           role="group"
@@ -111,6 +111,9 @@ export class FileRepeater implements ControlValueAccessor, Validator, OnDestroy 
 
   protected readonly id = `arkaa-files-${nextId++}`;
   protected readonly rows = signal<DocumentRow[]>([]);
+  /** Stable row identities so typing does not recreate the row (and lose focus). */
+  protected readonly keys = signal<number[]>([]);
+  private nextKey = 0;
   protected readonly error = signal('');
   protected readonly disabled = signal(false);
   protected readonly previews = new Map<File, string>();
@@ -121,6 +124,7 @@ export class FileRepeater implements ControlValueAccessor, Validator, OnDestroy 
 
   protected add() {
     const type = this.types()[0]?.code ?? 'OTHER';
+    this.keys.update((keys) => [...keys, this.nextKey++]);
     this.update([
       ...this.rows(),
       { documentName: '', documentType: type, documentNumber: '', file: null },
@@ -129,6 +133,7 @@ export class FileRepeater implements ControlValueAccessor, Validator, OnDestroy 
 
   protected remove(index: number) {
     this.release(this.rows()[index].file);
+    this.keys.update((keys) => keys.filter((_, i) => i !== index));
     this.update(this.rows().filter((_, i) => i !== index));
   }
 
@@ -166,7 +171,11 @@ export class FileRepeater implements ControlValueAccessor, Validator, OnDestroy 
     this.previews.forEach((url) => URL.revokeObjectURL(url));
   }
   writeValue(rows: DocumentRow[] | null): void {
-    this.rows.set(rows ?? []);
+    const next = rows ?? [];
+    if (next.length !== this.keys().length) {
+      this.keys.set(next.map(() => this.nextKey++));
+    }
+    this.rows.set(next);
   }
   registerOnChange(fn: (rows: DocumentRow[]) => void): void {
     this.onChange = fn;
