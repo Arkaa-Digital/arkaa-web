@@ -69,3 +69,15 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
     { provide: SessionApi, useClass: MockSessionApi },
   ]);
 }
+export {
+  licensedRemotes,
+  MockRemoteManifestApi,
+  provideArkaaRemotes,
+  REMOTE_LOADER,
+  type RemoteLoader,
+  RemoteManifestApi,
+  type RemoteModule,
+  RemoteRegistry,
+  remoteMenu,
+  withRemoteRoutes,
+} from './remotes';

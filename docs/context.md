@@ -36,5 +36,20 @@ number and one PDF/JPG/PNG file up to 2 MB, with preview). WEB-004 part 3 adds
 counts invalid touched fields, opens on save). WEB-004 part 4 adds `arkaa-data-table`
 (search type + debounced search, filters, multi-select, cursor "Load more", keyboard use,
 CSV/XLSX export behind `canExport`) with `toCsv` / `toXlsx` helpers that never create
-formulas. Next: WEB-003 remotes by licence once WEB-002 merges; admin screens (WEB-005/006)
-need CORE-006/007 and CORE-010/011.
+formulas.
+
+WEB-003 makes the shell a Native Federation host (`@angular-architects/native-federation` 21.2):
+
+- `apps/shell/main.ts` starts federation with no static remotes; after sign-in `RemoteRegistry`
+  (`libs/core/remotes.ts`) reads the remote manifest for the tenant's licences, keeps only
+  licensed modules and adds one lazy route per remote before the shell's catch-all. A remote's
+  code is fetched only when its route is first opened; its menu entry follows BR-SHL-01.
+- `RemoteManifestApi` is a port; `MockRemoteManifestApi` lists the sample remote (module `TPL`,
+  licensed in `MockSessionApi`) until the licence service publishes a UI manifest endpoint.
+- `apps/template-remote` builds `libs/remote-template` as a remote exposing `./routes`
+  (`REMOTE_ROUTES`). Run it with `pnpm start:template` (port 4201) next to `pnpm start`.
+- Shared singletons: Angular, RxJS, `angular-auth-oidc-client` (`apps/federation-shared.js`)
+  and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
+  first module remote uses PrimeNG components, or its theme will not apply.
+
+Next: admin screens WEB-005/006 need CORE-006/007 and CORE-010/011.
