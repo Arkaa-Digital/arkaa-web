@@ -1,11 +1,13 @@
-import { Component, computed, forwardRef, input, signal } from '@angular/core';
+import { Component, DestroyRef, inject, computed, forwardRef, input, signal } from '@angular/core';
 import {
+  type AbstractControl,
   type ControlValueAccessor,
   NG_VALIDATORS,
   NG_VALUE_ACCESSOR,
   type ValidationErrors,
   type Validator,
 } from '@angular/forms';
+import { TouchedFollower } from './touched';
 import { type Age, ageFrom, dobFromAge, validateAge } from './rules';
 
 export interface DateAge extends Age {
@@ -94,6 +96,7 @@ export class DateAgeField implements ControlValueAccessor, Validator {
   ] as const;
   protected readonly value = signal<DateAge>(EMPTY);
   protected readonly touched = signal(false);
+  private readonly follower = new TouchedFollower(this.touched, inject(DestroyRef));
   protected readonly disabled = signal(false);
   protected readonly today = computed(() => iso(this.now()()));
   protected readonly error = computed(() => (this.touched() ? this.problem(this.value()) : null));
@@ -152,7 +155,8 @@ export class DateAgeField implements ControlValueAccessor, Validator {
   setDisabledState(disabled: boolean): void {
     this.disabled.set(disabled);
   }
-  validate(): ValidationErrors | null {
+  validate(control: AbstractControl<DateAge | null>): ValidationErrors | null {
+    this.follower.follow(control);
     const problem = this.problem(this.value());
     return problem ? { dateAge: problem } : null;
   }
