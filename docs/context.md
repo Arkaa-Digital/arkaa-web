@@ -24,4 +24,11 @@ realm only has the password-grant `arkaa-dev` client, so this is a follow-up for
 Use Node.js 24 and Corepack: `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm start`.
 PR CI runs lint, formatting, Vitest, the production build and Playwright.
 
-Next: WEB-003 (Native Federation remotes by licence) and WEB-004 (reusable screen components).
+WEB-004 part 1 adds field components to `libs/ui` (shown in the `/ui` catalog):
+`arkaa-digits-field` (mobile +91 10 digits, pincode 6 digits, Aadhaar 12 digits shown masked
+as `XXXX XXXX 1234`) and `arkaa-date-age-field` (date of birth and age in years/months/days
+fill each other; age-only entry marks the date as estimated). Both are reactive-forms controls
+with built-in validators; rules follow the data dictionary registration screen. Next parts:
+file repeater and photo capture, drawer form, data table.
+
+Next: WEB-003 (Native Federation remotes by licence) and WEB-004 parts 2-4.
