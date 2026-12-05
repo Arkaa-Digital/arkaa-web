@@ -1,0 +1,9 @@
+node_modules/
+.angular/
+dist/
+playwright-report/
+test-results/
+pnpm-lock.yaml
+AGENTS.md
+CLAUDE.md
+.github/pull_request_template.md
