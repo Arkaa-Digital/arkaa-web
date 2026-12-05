@@ -28,8 +28,15 @@ WEB-004 part 1 adds field components to `libs/ui` (shown in the `/ui` catalog):
 `arkaa-digits-field` (mobile +91 10 digits, pincode 6 digits, Aadhaar 12 digits shown masked
 as `XXXX XXXX 1234`) and `arkaa-date-age-field` (date of birth and age in years/months/days
 fill each other; age-only entry marks the date as estimated). Both are reactive-forms controls
-with built-in validators; rules follow the data dictionary registration screen. Next parts:
-file repeater and photo capture, drawer form, data table.
+with built-in validators; rules follow the data dictionary registration screen.
+WEB-004 part 2 adds `arkaa-photo-capture` (camera or JPEG upload, centre-cropped square,
+re-encoded to at most 200 KB) and `arkaa-file-repeater` (document rows with name, type,
+number and one PDF/JPG/PNG file up to 2 MB, with preview). WEB-004 part 3 adds
+`arkaa-drawer` (native modal dialog side panel) and `arkaa-form-section` (collapsible, header
+counts invalid touched fields, opens on save). WEB-004 part 4 adds `arkaa-data-table`
+(search type + debounced search, filters, multi-select, cursor "Load more", keyboard use,
+CSV/XLSX export behind `canExport`) with `toCsv` / `toXlsx` helpers that never create
+formulas.
 
 WEB-003 makes the shell a Native Federation host (`@angular-architects/native-federation` 21.2):
 
@@ -45,4 +52,4 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-Next: WEB-004 parts 2-4 (#13-#15), then WEB-005/006 once their platform stories land.
+Next: admin screens WEB-005/006 need CORE-006/007 and CORE-010/011.

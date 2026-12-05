@@ -8,7 +8,13 @@ module.exports = share({
   '@angular/common': singleton,
   '@angular/router': singleton,
   '@angular/forms': singleton,
-  '@angular/platform-browser': singleton,
+  '@angular/platform-browser': {
+    ...singleton,
+    // The animations entry points need @angular/animations, which the app does not use.
+    includeSecondaries: {
+      skip: ['@angular/platform-browser/animations', '@angular/platform-browser/animations/async'],
+    },
+  },
   rxjs: singleton,
   'angular-auth-oidc-client': singleton,
 });

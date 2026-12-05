@@ -1,0 +1,83 @@
+import { Component, signal } from '@angular/core';
+import { DataTable, type TableQuery } from './data-table';
+import type { Column } from './export';
+
+interface DemoPatient {
+  uhid: string;
+  name: string;
+  mobile: string;
+  gender: string;
+  due: number;
+}
+
+/** Synthetic records only. */
+const PATIENTS: DemoPatient[] = Array.from({ length: 45 }, (_, i) => ({
+  uhid: `U-${String(i + 1).padStart(4, '0')}`,
+  name: `Test Patient ${String(i + 1).padStart(2, '0')}`,
+  mobile: `90000${String(i + 1).padStart(5, '0')}`,
+  gender: i % 2 ? 'F' : 'M',
+  due: (i * 125.5) % 2000,
+}));
+
+/** Catalog entry: the data table against an in-memory source with 20-row cursor pages. */
+@Component({
+  selector: 'arkaa-table-demo',
+  imports: [DataTable],
+  template: `
+    <arkaa-data-table
+      label="Example patients"
+      exportName="patients"
+      [columns]="columns"
+      [source]="source"
+      [rowKey]="key"
+      [rowLabel]="key"
+      [searchTypes]="searchTypes"
+      [filters]="filters"
+      [canExport]="true"
+      (open)="opened.set('Opened ' + $event.uhid)"
+    />
+    <p class="text-caption" data-testid="table-opened">{{ opened() }}</p>
+  `,
+})
+export class TableDemo {
+  protected readonly opened = signal('');
+  protected readonly key = (row: DemoPatient) => row.uhid;
+  protected readonly columns: Column<DemoPatient>[] = [
+    { key: 'uhid', header: 'UHID' },
+    { key: 'name', header: 'Name' },
+    { key: 'mobile', header: 'Mobile' },
+    { key: 'gender', header: 'Gender' },
+    { key: 'due', header: 'Due (₹)', numeric: true },
+  ];
+  protected readonly searchTypes = [
+    { code: 'name', label: 'Name' },
+    { code: 'uhid', label: 'UHID' },
+    { code: 'mobile', label: 'Mobile' },
+  ];
+  protected readonly filters = [
+    {
+      key: 'gender',
+      label: 'Gender',
+      options: [
+        { code: 'F', label: 'Female' },
+        { code: 'M', label: 'Male' },
+      ],
+    },
+  ];
+  protected readonly source = async (query: TableQuery) => {
+    await new Promise((done) => setTimeout(done, 50));
+    const field = query.searchType as 'name' | 'uhid' | 'mobile';
+    const text = query.text.toLowerCase();
+    const matches = PATIENTS.filter(
+      (p) =>
+        (!text || p[field].toLowerCase().includes(text)) &&
+        (!query.filters['gender'] || p.gender === query.filters['gender']),
+    );
+    const start = Number(query.cursor ?? 0);
+    const end = start + 20;
+    return {
+      rows: matches.slice(start, end),
+      nextCursor: end < matches.length ? String(end) : null,
+    };
+  };
+}

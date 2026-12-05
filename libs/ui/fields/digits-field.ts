@@ -1,4 +1,4 @@
-import { Component, computed, forwardRef, input, signal } from '@angular/core';
+import { Component, DestroyRef, inject, computed, forwardRef, input, signal } from '@angular/core';
 import {
   type AbstractControl,
   type ControlValueAccessor,
@@ -7,6 +7,7 @@ import {
   type ValidationErrors,
   type Validator,
 } from '@angular/forms';
+import { TouchedFollower } from './touched';
 import { DIGIT_FIELDS, type DigitFieldKind, maskDigits } from './rules';
 
 let nextId = 0;
@@ -63,6 +64,7 @@ export class DigitsField implements ControlValueAccessor, Validator {
   protected readonly value = signal('');
   protected readonly focused = signal(false);
   protected readonly touched = signal(false);
+  private readonly follower = new TouchedFollower(this.touched, inject(DestroyRef));
   protected readonly disabled = signal(false);
   protected readonly display = computed(() =>
     this.field().masked && !this.focused() ? maskDigits(this.value()) : this.value(),
@@ -103,6 +105,7 @@ export class DigitsField implements ControlValueAccessor, Validator {
     this.disabled.set(disabled);
   }
   validate(control: AbstractControl<string>): ValidationErrors | null {
+    this.follower.follow(control);
     const value = control.value ?? '';
     if (!value) return this.required() ? { required: true } : null;
     return this.field().valid(value) ? null : { [this.kind()]: true };

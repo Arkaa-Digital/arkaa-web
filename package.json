@@ -25,6 +25,7 @@
     "@primeuix/themes": "^2.0.0",
     "angular-auth-oidc-client": "22.0.3",
     "es-module-shims": "^1.5.12",
+    "fflate": "0.8.2",
     "primeng": "^21.0.0",
     "rxjs": "^7.8.0"
   },

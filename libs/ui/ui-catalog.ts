@@ -1,10 +1,12 @@
 import { Component } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { FieldsDemo } from './fields/fields-demo';
+import { DrawerFormDemo } from './form/drawer-form-demo';
+import { TableDemo } from './table/table-demo';
 
 @Component({
   selector: 'arkaa-ui-catalog',
-  imports: [ButtonModule, FieldsDemo],
+  imports: [ButtonModule, DrawerFormDemo, FieldsDemo, TableDemo],
   template: `
     <section class="grid gap-4 rounded-lg border border-border bg-surface p-6">
       <h2 class="text-page font-semibold">Arkaa UI catalog</h2>
@@ -34,6 +36,21 @@ import { FieldsDemo } from './fields/fields-demo';
         own validators.
       </p>
       <arkaa-fields-demo />
+      <h3 class="text-section font-semibold">Drawer form</h3>
+      <p class="text-caption text-text-muted">
+        <code>arkaa-drawer</code> (native modal dialog: Esc closes, focus stays inside) and
+        <code>arkaa-form-section</code> (collapsible; the header counts invalid touched fields and
+        opens on save when it has errors).
+      </p>
+      <arkaa-drawer-form-demo />
+      <h3 class="text-section font-semibold">Data table</h3>
+      <p class="text-caption text-text-muted">
+        <code>arkaa-data-table</code>: search type and debounced search, filters, multi-select,
+        cursor "Load more", CSV/XLSX export of the selected (or all loaded) rows when
+        <code>canExport</code> is set from the user's export permission. Keys: <kbd>/</kbd> search,
+        arrows move between rows, <kbd>Space</kbd> selects, <kbd>Enter</kbd> opens.
+      </p>
+      <arkaa-table-demo />
     </section>
   `,
 })
