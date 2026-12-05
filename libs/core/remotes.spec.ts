@@ -1,9 +1,8 @@
 import type { Route, Routes } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { Injector, runInInjectionContext, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { of } from 'rxjs';
 import { ShellSession } from './shell-session';
 import {
   canViewRemote,
