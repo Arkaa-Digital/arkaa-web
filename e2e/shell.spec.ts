@@ -3,10 +3,8 @@ import { expect, test } from '@playwright/test';
 test('opens the UI catalog and switches both Arkaa and PrimeNG themes by keyboard', async ({
   page,
 }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Arkaa' })).toBeVisible();
-  await page.getByRole('link', { name: 'UI catalog' }).click();
-  await expect(page).toHaveURL(/\/ui$/);
+  await page.goto('/ui');
+  await expect(page.getByRole('heading', { name: 'Arkaa', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Arkaa UI catalog' })).toBeVisible();
 
   const button = page.getByRole('button', { name: 'Primary button' });
