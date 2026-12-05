@@ -1,55 +1,6 @@
-import { Component } from '@angular/core';
-import { bootstrapApplication } from '@angular/platform-browser';
-import { provideRouter, RouterOutlet } from '@angular/router';
-import { provideArkaaAuth } from '@arkaa/core';
-import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
-import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
-import { Home, Layout, NotReady } from './layout';
+import { initFederation } from '@angular-architects/native-federation';
 
-@Component({ selector: 'arkaa-shell', imports: [RouterOutlet], template: '<router-outlet />' })
-class Shell {}
-
-@Component({
-  selector: 'arkaa-catalog-page',
-  imports: [ThemeToggle, RouterOutlet],
-  template: `<div class="mx-auto max-w-5xl p-6">
-    <header class="mb-6 flex items-center gap-4 border-b border-border pb-4">
-      <h1 class="text-page font-semibold">Arkaa</h1>
-      <arkaa-theme-toggle class="ml-auto" />
-    </header>
-    <router-outlet />
-  </div>`,
-})
-class CatalogPage {}
-
-bootstrapApplication(Shell, {
-  providers: [
-    provideArkaaAuth({
-      authority: 'http://localhost:8080/realms/arkaa-dev',
-      clientId: 'arkaa-web',
-      apiBaseUrl: '/api/',
-    }),
-    provideArkaaUi(),
-    provideRouter([
-      {
-        path: 'ui',
-        component: CatalogPage,
-        children: [
-          {
-            path: '',
-            loadComponent: () => import('../../libs/ui/ui-catalog').then((ui) => ui.UiCatalog),
-          },
-        ],
-      },
-      {
-        path: '',
-        component: Layout,
-        canActivate: [autoLoginPartialRoutesGuard],
-        children: [
-          { path: '', pathMatch: 'full', component: Home },
-          { path: '**', component: NotReady },
-        ],
-      },
-    ]),
-  ],
-}).catch((error: unknown) => console.error(error));
+// Remotes are not known at start-up: the licence manifest is read after sign-in (WEB-003).
+initFederation({})
+  .then(() => import('./bootstrap'))
+  .catch((error: unknown) => console.error(error));

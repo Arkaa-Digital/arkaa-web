@@ -58,7 +58,7 @@ export class MockSessionApi extends SessionApi {
         { id: '0190a000-0000-7000-8000-000000000002', name: 'City Clinic' },
       ],
       permissions: admin ? ADMIN : [],
-      licences: ['TEN', 'IAM', 'CFG', 'MDM'],
+      licences: ['TEN', 'IAM', 'CFG', 'MDM', 'TPL'],
     });
   }
 }

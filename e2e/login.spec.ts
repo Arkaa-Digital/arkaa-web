@@ -18,7 +18,14 @@ test('signs in with Authorization Code + PKCE, picks a facility and remembers it
   await page.getByRole('button', { name: 'City Clinic' }).click();
   await expect(page.getByRole('heading', { name: 'Welcome, tenant-admin' })).toBeVisible();
   const menu = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
-  await expect(menu).toHaveText(['Home', 'Organisation', 'Users and roles', 'Settings', 'Masters']);
+  await expect(menu).toHaveText([
+    'Home',
+    'Organisation',
+    'Users and roles',
+    'Settings',
+    'Masters',
+    'Module template',
+  ]);
   await expect(page.getByLabel('Facility')).toHaveValue('0190a000-0000-7000-8000-000000000002');
 
   await page.reload();
@@ -33,7 +40,7 @@ test('shows only the menus the role may use and switches facility back to home',
   await page.goto('/admin/organisation');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
   const menu = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
-  await expect(menu).toHaveText(['Home']);
+  await expect(menu).toHaveText(['Home', 'Module template']);
   await expect(page.locator('[data-slot="patient-banner"]')).toBeAttached();
 
   await page.getByLabel('Facility').selectOption({ label: 'City Clinic' });

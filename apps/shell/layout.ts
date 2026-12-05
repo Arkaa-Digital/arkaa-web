@@ -1,7 +1,13 @@
 import { NgComponentOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { buildMenu, PatientBannerSlot, ShellSession } from '@arkaa/core';
+import {
+  buildMenu,
+  PatientBannerSlot,
+  RemoteRegistry,
+  remoteMenu,
+  ShellSession,
+} from '@arkaa/core';
 import { ThemeToggle } from '@arkaa/ui';
 import { SHELL_MENU } from './menu';
 
@@ -78,16 +84,35 @@ export class Layout {
   private readonly router = inject(Router);
   protected readonly error = signal('');
   protected readonly facility = this.session.facilities.current;
+  private readonly remotes = inject(RemoteRegistry);
   protected readonly menu = computed(() =>
-    buildMenu(SHELL_MENU, this.session.permissions(), this.session.licences()),
+    buildMenu(
+      [...SHELL_MENU, ...remoteMenu(this.remotes.remotes())],
+      this.session.permissions(),
+      this.session.licences(),
+    ),
   );
 
   constructor() {
-    this.session
-      .start()
-      .catch(() =>
-        this.error.set('Your account is not linked to a hospital. Contact your administrator.'),
-      );
+    void this.start();
+  }
+
+  private async start() {
+    try {
+      await this.session.start();
+    } catch {
+      this.error.set('Your account is not linked to a hospital. Contact your administrator.');
+      return;
+    }
+    await this.loadRemotes().catch((error: unknown) => console.error('Module remotes', error));
+  }
+
+  /** WEB-003: register licensed module remotes, then re-run a deep link that arrived first. */
+  private async loadRemotes() {
+    const changed = await this.remotes.load(this.session.licences());
+    if (changed && this.router.url !== '/') {
+      await this.router.navigateByUrl(this.router.url, { onSameUrlNavigation: 'reload' });
+    }
   }
 
   /** BR-SHL-03: switching facility closes patient context and returns home. */

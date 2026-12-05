@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "include": ["./**/*.ts", "../../libs/remote-template/**/*.ts"],
+  "exclude": ["../../**/*.spec.ts"]
+}

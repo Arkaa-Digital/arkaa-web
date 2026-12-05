@@ -31,4 +31,18 @@ fill each other; age-only entry marks the date as estimated). Both are reactive-
 with built-in validators; rules follow the data dictionary registration screen. Next parts:
 file repeater and photo capture, drawer form, data table.
 
-Next: WEB-003 (Native Federation remotes by licence) and WEB-004 parts 2-4.
+WEB-003 makes the shell a Native Federation host (`@angular-architects/native-federation` 21.2):
+
+- `apps/shell/main.ts` starts federation with no static remotes; after sign-in `RemoteRegistry`
+  (`libs/core/remotes.ts`) reads the remote manifest for the tenant's licences, keeps only
+  licensed modules and adds one lazy route per remote before the shell's catch-all. A remote's
+  code is fetched only when its route is first opened; its menu entry follows BR-SHL-01.
+- `RemoteManifestApi` is a port; `MockRemoteManifestApi` lists the sample remote (module `TPL`,
+  licensed in `MockSessionApi`) until the licence service publishes a UI manifest endpoint.
+- `apps/template-remote` builds `libs/remote-template` as a remote exposing `./routes`
+  (`REMOTE_ROUTES`). Run it with `pnpm start:template` (port 4201) next to `pnpm start`.
+- Shared singletons: Angular, RxJS, `angular-auth-oidc-client` (`apps/federation-shared.js`)
+  and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
+  first module remote uses PrimeNG components, or its theme will not apply.
+
+Next: WEB-004 parts 2-4 (#13-#15), then WEB-005/006 once their platform stories land.

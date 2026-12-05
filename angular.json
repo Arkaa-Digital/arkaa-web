@@ -1,7 +1,10 @@
 {
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
-  "cli": { "packageManager": "pnpm", "analytics": false },
+  "cli": {
+    "packageManager": "pnpm",
+    "analytics": false
+  },
   "projects": {
     "shell": {
       "projectType": "application",
@@ -9,18 +12,124 @@
       "sourceRoot": "apps/shell",
       "architect": {
         "build": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {},
+          "configurations": {
+            "production": {
+              "target": "shell:esbuild:production"
+            },
+            "development": {
+              "target": "shell:esbuild:development",
+              "dev": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "target": "shell:serve-original:development",
+            "rebuildDelay": 500,
+            "dev": true,
+            "cacheExternalArtifacts": false,
+            "port": 0
+          }
+        },
+        "esbuild": {
           "builder": "@angular/build:application",
           "options": {
             "browser": "apps/shell/main.ts",
             "index": "apps/shell/index.html",
-            "tsConfig": "tsconfig.json",
+            "tsConfig": "apps/shell/tsconfig.app.json",
             "styles": ["apps/shell/styles.css"],
-            "outputPath": "dist/shell"
-          }
+            "outputPath": "dist/shell",
+            "polyfills": ["es-module-shims"]
+          },
+          "configurations": {
+            "production": {},
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve-original": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "port": 4200,
+            "host": "127.0.0.1"
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "shell:esbuild:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
+    },
+    "template-remote": {
+      "projectType": "application",
+      "root": "apps/template-remote",
+      "sourceRoot": "apps/template-remote",
+      "architect": {
+        "build": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {},
+          "configurations": {
+            "production": {
+              "target": "template-remote:esbuild:production"
+            },
+            "development": {
+              "target": "template-remote:esbuild:development",
+              "dev": true
+            }
+          },
+          "defaultConfiguration": "production"
         },
         "serve": {
+          "builder": "@angular-architects/native-federation:build",
+          "options": {
+            "target": "template-remote:serve-original:development",
+            "rebuildDelay": 500,
+            "dev": true,
+            "cacheExternalArtifacts": false,
+            "port": 0
+          }
+        },
+        "esbuild": {
+          "builder": "@angular/build:application",
+          "options": {
+            "browser": "apps/template-remote/main.ts",
+            "index": "apps/template-remote/index.html",
+            "tsConfig": "apps/template-remote/tsconfig.app.json",
+            "outputPath": "dist/template-remote",
+            "polyfills": ["es-module-shims"]
+          },
+          "configurations": {
+            "production": {},
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve-original": {
           "builder": "@angular/build:dev-server",
-          "options": { "buildTarget": "shell:build" }
+          "options": {
+            "port": 4201,
+            "host": "127.0.0.1"
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "template-remote:esbuild:development"
+            }
+          },
+          "defaultConfiguration": "development"
         }
       }
     }
