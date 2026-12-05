@@ -9,3 +9,11 @@ export { FileRepeater, type DocumentRow } from './fields/file-repeater';
 export { PhotoCapture } from './fields/photo-capture';
 export { Drawer } from './form/drawer';
 export { FormSection } from './form/form-section';
+export {
+  DataTable,
+  type TableFilter,
+  type TablePage,
+  type TableQuery,
+  type TableSource,
+} from './table/data-table';
+export { type Column, toCsv, toXlsx } from './table/export';
