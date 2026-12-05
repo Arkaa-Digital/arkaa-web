@@ -93,3 +93,22 @@ test('adds document rows with type and size limits', async ({ page }) => {
   await page.getByRole('button', { name: 'Remove document 1' }).click();
   await expect.poll(async () => (await values(page)).documents).toEqual([]);
 });
+
+test('keeps focus in a document row while typing', async ({ page }) => {
+  await page.goto('/ui');
+  await page.getByRole('button', { name: 'Add document' }).click();
+  await page.getByRole('button', { name: 'Add document' }).click();
+  const second = page.getByRole('group', { name: 'Document 2' }).getByLabel('Document name');
+  await second.click();
+  await second.pressSequentially('Discharge summary');
+  await expect(second).toBeFocused();
+  await expect(second).toHaveValue('Discharge summary');
+  const number = page.getByRole('group', { name: 'Document 1' }).getByLabel('Document number');
+  await number.click();
+  await number.pressSequentially('REF-42');
+  await expect(number).toHaveValue('REF-42');
+  await page.getByRole('button', { name: 'Remove document 1' }).click();
+  await expect(
+    page.getByRole('group', { name: 'Document 1' }).getByLabel('Document name'),
+  ).toHaveValue('Discharge summary');
+});
