@@ -14,5 +14,7 @@ WEB-004 part 1 adds field components to `libs/ui` (shown in the `/ui` catalog):
 `arkaa-digits-field` (mobile +91 10 digits, pincode 6 digits, Aadhaar 12 digits shown masked
 as `XXXX XXXX 1234`) and `arkaa-date-age-field` (date of birth and age in years/months/days
 fill each other; age-only entry marks the date as estimated). Both are reactive-forms controls
-with built-in validators; rules follow the data dictionary registration screen. Next parts:
-file repeater and photo capture, drawer form, data table.
+with built-in validators; rules follow the data dictionary registration screen.
+WEB-004 part 2 adds `arkaa-photo-capture` (camera or JPEG upload, centre-cropped square,
+re-encoded to at most 200 KB) and `arkaa-file-repeater` (document rows with name, type,
+number and one PDF/JPG/PNG file up to 2 MB, with preview). Next parts: drawer form, data table.
