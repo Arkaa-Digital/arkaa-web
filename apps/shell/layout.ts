@@ -1,0 +1,118 @@
+import { NgComponentOutlet } from '@angular/common';
+import { Component, computed, inject, signal } from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { buildMenu, PatientBannerSlot, ShellSession } from '@arkaa/core';
+import { ThemeToggle } from '@arkaa/ui';
+import { SHELL_MENU } from './menu';
+
+@Component({
+  selector: 'arkaa-layout',
+  imports: [NgComponentOutlet, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggle],
+  template: `
+    @if (error()) {
+      <p role="alert" class="m-6 text-error">{{ error() }}</p>
+    } @else if (!session.ready()) {
+      <p role="status" class="m-6">Signing in…</p>
+    } @else if (!facility()) {
+      <main class="mx-auto mt-12 grid max-w-md gap-4 p-6">
+        <h1 class="text-page font-semibold">Choose a facility</h1>
+        @for (option of session.facilities.available(); track option.id) {
+          <button
+            type="button"
+            class="min-h-10 rounded border border-border px-3 text-left"
+            (click)="choose(option.id)"
+          >
+            {{ option.name }}
+          </button>
+        }
+      </main>
+    } @else {
+      <header class="flex flex-wrap items-center gap-4 border-b border-border bg-surface px-4 py-2">
+        <span class="text-section font-semibold">Arkaa</span>
+        <label class="flex items-center gap-2">
+          Facility
+          <select
+            class="min-h-10 rounded border border-border bg-surface px-2"
+            (change)="choose($any($event.target).value)"
+          >
+            @for (option of session.facilities.available(); track option.id) {
+              <option [value]="option.id" [selected]="option.id === facility()?.id">
+                {{ option.name }}
+              </option>
+            }
+          </select>
+        </label>
+        <span class="ml-auto">{{ session.user()?.username }}</span>
+        <arkaa-theme-toggle />
+        <button type="button" class="min-h-10 px-3" (click)="session.signOut()">Sign out</button>
+      </header>
+      <div class="flex min-h-[calc(100vh-57px)]">
+        <nav aria-label="Main" class="w-56 shrink-0 border-r border-border bg-surface p-2">
+          <ul class="grid gap-1">
+            @for (item of menu(); track item.route) {
+              <li>
+                <a
+                  class="block rounded px-3 py-2"
+                  [routerLink]="item.route"
+                  routerLinkActive="bg-background font-semibold"
+                  [routerLinkActiveOptions]="{ exact: true }"
+                  >{{ item.label }}</a
+                >
+              </li>
+            }
+          </ul>
+        </nav>
+        <main class="min-w-0 flex-1">
+          <div data-slot="patient-banner" class="sticky top-0">
+            <ng-container *ngComponentOutlet="banner.component(); inputs: banner.inputs()" />
+          </div>
+          <div class="p-6"><router-outlet /></div>
+        </main>
+      </div>
+    }
+  `,
+})
+export class Layout {
+  protected readonly session = inject(ShellSession);
+  protected readonly banner = inject(PatientBannerSlot);
+  private readonly router = inject(Router);
+  protected readonly error = signal('');
+  protected readonly facility = this.session.facilities.current;
+  protected readonly menu = computed(() =>
+    buildMenu(SHELL_MENU, this.session.permissions(), this.session.licences()),
+  );
+
+  constructor() {
+    this.session
+      .start()
+      .catch(() =>
+        this.error.set('Your account is not linked to a hospital. Contact your administrator.'),
+      );
+  }
+
+  /** BR-SHL-03: switching facility closes patient context and returns home. */
+  protected choose(facilityId: string) {
+    const switching = this.facility() !== null;
+    this.session.facilities.select(facilityId);
+    if (switching) {
+      this.banner.clear();
+      void this.router.navigateByUrl('/');
+    }
+  }
+}
+
+@Component({
+  selector: 'arkaa-home',
+  template: `<h1 class="text-page font-semibold">Welcome, {{ session.user()?.username }}</h1>
+    <p>{{ session.facilities.current()?.name }}</p>`,
+})
+export class Home {
+  protected readonly session = inject(ShellSession);
+}
+
+@Component({
+  selector: 'arkaa-not-ready',
+  template: `<h1 class="text-page font-semibold">Not available yet</h1>
+    <p>This screen arrives with its module.</p>`,
+})
+export class NotReady {}
