@@ -1,0 +1,40 @@
+import { HttpRequest } from '@angular/common/http';
+import { describe, expect, it } from 'vitest';
+import { withArkaaHeaders } from './headers';
+
+const context = { apiBaseUrl: '/api/', tenantId: 'tenant-1', facilityId: 'facility-1' };
+
+describe('withArkaaHeaders', () => {
+  it('adds tenant, facility, trace and idempotency headers to API writes', () => {
+    const request = withArkaaHeaders(new HttpRequest('POST', '/api/v1/patients', {}), context);
+    expect(request.headers.get('X-Tenant-Id')).toBe('tenant-1');
+    expect(request.headers.get('X-Facility-Id')).toBe('facility-1');
+    expect(request.headers.get('traceparent')).toMatch(/^00-[0-9a-f]{32}-[0-9a-f]{16}-01$/);
+    expect(request.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('keeps a caller-supplied idempotency key and adds none to reads', () => {
+    const post = new HttpRequest('POST', '/api/v1/x', {}).clone({
+      setHeaders: { 'Idempotency-Key': 'retry-1' },
+    });
+    expect(withArkaaHeaders(post, context).headers.get('Idempotency-Key')).toBe('retry-1');
+    const get = withArkaaHeaders(new HttpRequest('GET', '/api/v1/x'), context);
+    expect(get.headers.has('Idempotency-Key')).toBe(false);
+  });
+
+  it('never sends Arkaa headers to other hosts', () => {
+    const request = withArkaaHeaders(
+      new HttpRequest('GET', 'https://maps.example.test/x'),
+      context,
+    );
+    expect(request.headers.keys()).toEqual([]);
+  });
+
+  it('omits the facility header before a facility is chosen', () => {
+    const request = withArkaaHeaders(new HttpRequest('GET', '/api/v1/session'), {
+      ...context,
+      facilityId: null,
+    });
+    expect(request.headers.has('X-Facility-Id')).toBe(false);
+  });
+});
