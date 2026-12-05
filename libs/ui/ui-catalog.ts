@@ -1,9 +1,10 @@
 import { Component } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
+import { FieldsDemo } from './fields/fields-demo';
 
 @Component({
   selector: 'arkaa-ui-catalog',
-  imports: [ButtonModule],
+  imports: [ButtonModule, FieldsDemo],
   template: `
     <section class="grid gap-4 rounded-lg border border-border bg-surface p-6">
       <h2 class="text-page font-semibold">Arkaa UI catalog</h2>
@@ -26,6 +27,13 @@ import { ButtonModule } from 'primeng/button';
       </ul>
       <h3 class="text-section font-semibold">PrimeNG</h3>
       <p-button label="Primary button" />
+      <h3 class="text-section font-semibold">Fields</h3>
+      <p class="text-caption text-text-muted">
+        Import from <code>@arkaa/ui</code>: <code>arkaa-digits-field</code> (kind mobile, pincode or
+        aadhaar) and <code>arkaa-date-age-field</code>. Both work with reactive forms and add their
+        own validators.
+      </p>
+      <arkaa-fields-demo />
     </section>
   `,
 })
