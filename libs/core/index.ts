@@ -1,5 +1,14 @@
-import { provideHttpClient } from '@angular/common/http';
-import { InjectionToken } from '@angular/core';
+import { type HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
+import { inject, type EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
+import {
+  authInterceptor,
+  LogLevel,
+  provideAuth,
+  withAppInitializerAuthCheck,
+} from 'angular-auth-oidc-client';
+import { withArkaaHeaders } from './headers';
+import { MockSessionApi, SessionApi } from './session';
+import { API_BASE_URL, ShellSession } from './shell-session';
 
 export { buildMenu, type MenuItem } from './menu';
 export { FacilityStore, type Facility } from './facility';
@@ -10,9 +19,53 @@ export {
   type SessionInfo,
   type UserClaims,
 } from './session';
-export { withArkaaHeaders, type RequestContext } from './headers';
+export { withArkaaHeaders } from './headers';
+export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
 
-export const provideArkaaHttp = () => provideHttpClient();
-export const AUTHENTICATED = new InjectionToken<() => boolean>('Arkaa authentication state');
-export const TENANT_ID = new InjectionToken<() => string | null>('Arkaa active tenant ID');
+export interface ArkaaAuthConfig {
+  /** Keycloak realm issuer, e.g. http://localhost:8080/realms/arkaa-dev */
+  authority: string;
+  /** Public OIDC client with standard flow and PKCE (S256). */
+  clientId: string;
+  apiBaseUrl: string;
+}
+
+export const arkaaHeadersInterceptor: HttpInterceptorFn = (request, next) => {
+  const session = inject(ShellSession);
+  return next(
+    withArkaaHeaders(request, {
+      apiBaseUrl: inject(API_BASE_URL),
+      tenantId: session.user()?.tenantId ?? null,
+      facilityId: session.facilities.current()?.id ?? null,
+    }),
+  );
+};
+
+/** OIDC Authorization Code + PKCE sign-in, API headers and the session port (mock until CORE-007). */
+export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders {
+  const origin = window.location.origin;
+  return makeEnvironmentProviders([
+    provideAuth(
+      {
+        config: {
+          authority: config.authority,
+          clientId: config.clientId,
+          redirectUrl: origin,
+          postLogoutRedirectUri: origin,
+          scope: 'openid profile',
+          responseType: 'code',
+          silentRenew: true,
+          useRefreshToken: true,
+          autoUserInfo: false,
+          secureRoutes: [config.apiBaseUrl],
+          logLevel: LogLevel.Warn,
+        },
+      },
+      withAppInitializerAuthCheck(),
+    ),
+    provideHttpClient(withInterceptors([authInterceptor(), arkaaHeadersInterceptor])),
+    { provide: API_BASE_URL, useValue: config.apiBaseUrl },
+    { provide: SessionApi, useClass: MockSessionApi },
+  ]);
+}

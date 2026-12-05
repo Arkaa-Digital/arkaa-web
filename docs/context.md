@@ -1,20 +1,28 @@
 # Context - arkaa-web
 
-WEB-001 adds the Angular shell, shared PrimeNG/Tailwind design tokens, core auth/HTTP/tenant
-entry points, and a reusable remote routes template. The UI catalog at `/ui` shows the shared
-palette, typography and a PrimeNG button in light and dark modes.
+WEB-001 added the Angular shell, shared PrimeNG/Tailwind design tokens and a reusable remote
+routes template. The UI catalog at `/ui` (public, no data) shows the palette, typography and a
+PrimeNG button in light and dark modes.
 
-Use Node.js 24 and Corepack. Run `corepack enable`, `pnpm install --frozen-lockfile`,
-and `pnpm start`. PR CI checks lint, formatting, Vitest, the production build and
-Playwright Chromium smoke coverage.
+WEB-002 adds sign-in and the shell frame:
 
-Next are shell authentication and licensed remote loading in WEB-002 and WEB-003.
+- `libs/core`: `provideArkaaAuth` (Keycloak OIDC, Authorization Code + PKCE S256, tokens in
+  session storage, refresh tokens), `ShellSession` (user, tenant, facility, permissions,
+  licences), `FacilityStore` (last facility remembered per user on the device), `buildMenu`
+  (BR-SHL-01: VIEW permission and licence), `PatientBannerSlot`, and an interceptor adding
+  `X-Tenant-Id`, `X-Facility-Id`, `traceparent` and `Idempotency-Key` (POST) to `/api/` calls.
+- `SessionApi` is a port; `MockSessionApi` returns synthetic facilities, permissions and
+  licences until CORE-007 provides the real session endpoint.
+- `apps/shell`: facility picker, top bar with facility switcher (BR-SHL-03 returns home and
+  clears the patient banner), user name, theme and sign out; left menu; patient banner slot.
+- Playwright tests run against a Keycloak test double that checks the PKCE verifier.
 
-WEB-002 part 1 adds framework-light building blocks in `libs/core`: `buildMenu` (BR-SHL-01),
-`FacilityStore` (last facility per user on the device), `readClaims` and the `SessionApi` port
-with a synthetic `MockSessionApi` (until CORE-007), `withArkaaHeaders` (tenant, facility,
-trace and idempotency headers for `/api/` only) and `PatientBannerSlot`. Part 2 wires them
-into Keycloak sign-in and the shell layout.
+Local sign-in needs a public `arkaa-web` client in the `arkaa-dev` realm (standard flow,
+PKCE S256, redirect `http://localhost:4200/*`, web origin `http://localhost:4200`). The DEP-001
+realm only has the password-grant `arkaa-dev` client, so this is a follow-up for arkaa-deploy.
+
+Use Node.js 24 and Corepack: `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm start`.
+PR CI runs lint, formatting, Vitest, the production build and Playwright.
 
 WEB-004 part 1 adds field components to `libs/ui` (shown in the `/ui` catalog):
 `arkaa-digits-field` (mobile +91 10 digits, pincode 6 digits, Aadhaar 12 digits shown masked
@@ -22,3 +30,5 @@ as `XXXX XXXX 1234`) and `arkaa-date-age-field` (date of birth and age in years/
 fill each other; age-only entry marks the date as estimated). Both are reactive-forms controls
 with built-in validators; rules follow the data dictionary registration screen. Next parts:
 file repeater and photo capture, drawer form, data table.
+
+Next: WEB-003 (Native Federation remotes by licence) and WEB-004 parts 2-4.
