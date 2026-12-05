@@ -244,7 +244,11 @@ export class DataTable<T extends object> {
       if (request !== this.request) return; // a newer query won
       this.rows.update((rows) => (reset ? page.rows : [...rows, ...page.rows]));
       this.nextCursor.set(page.nextCursor);
-      if (reset) this.setSelection(new Set());
+      if (reset) {
+        // The roving tab stop must point at a row that exists, or Tab skips the table.
+        this.active.set(0);
+        this.setSelection(new Set());
+      }
     } finally {
       if (request === this.request) this.loading.set(false);
     }

@@ -55,3 +55,17 @@ test('selects rows by keyboard and exports them', async ({ page }) => {
   await page.keyboard.press('/');
   await expect(page.getByLabel('Search', { exact: true })).toBeFocused();
 });
+
+test('a new search keeps one row reachable with Tab', async ({ page }) => {
+  await page.goto('/ui');
+  const rows = page.getByRole('table', { name: 'Example patients' }).locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+  await rows.first().focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
+  await expect(rows.nth(5)).toBeFocused();
+
+  await page.getByLabel('Search by').selectOption({ label: 'UHID' });
+  await page.getByLabel('Search', { exact: true }).fill('U-0007');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toHaveAttribute('tabindex', '0');
+});
