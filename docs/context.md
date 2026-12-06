@@ -103,5 +103,10 @@ reach the floor), and `pnpm audit --audit-level high`.
 build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
 `tools/quality-gates.spec.ts` checks the gates.
 
+WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
+warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
+CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
+the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
