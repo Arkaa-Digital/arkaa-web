@@ -4,12 +4,15 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
   canViewRemote,
+  GlobalIndicatorApi,
+  InMemoryGlobalIndicatorApi,
   InMemoryRoleApi,
   InMemoryUserApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
   RoleApi,
+  runtimeConfig,
   UserApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
@@ -41,11 +44,7 @@ const loadRemote = (remote: RemoteModule): Promise<Routes> =>
 
 bootstrapApplication(Shell, {
   providers: [
-    provideArkaaAuth({
-      authority: 'http://localhost:8080/realms/arkaa-dev',
-      clientId: 'arkaa-web',
-      apiBaseUrl: '/api/',
-    }),
+    provideArkaaAuth(runtimeConfig()),
     provideArkaaRemotes({
       // Development address of the sample remote (pnpm start:template).
       templateBaseUrl: `${window.location.protocol}//${window.location.hostname}:4201/`,
@@ -69,6 +68,14 @@ bootstrapApplication(Shell, {
         canActivate: [autoLoginPartialRoutesGuard],
         children: [
           { path: '', pathMatch: 'full', component: Home },
+          {
+            // MDM-S01/S02; WEB-006 swaps in the HTTP adapter from CORE-032.
+            path: 'admin/masters',
+            canMatch: [canViewRemote],
+            data: { permission: 'MDM.MASTER.VIEW' },
+            providers: [{ provide: GlobalIndicatorApi, useClass: InMemoryGlobalIndicatorApi }],
+            loadComponent: () => import('./global-indicators').then((m) => m.GlobalIndicators),
+          },
           {
             // IAM-S01; WEB-005 swaps in the HTTP adapter from CORE-007.
             path: 'admin/users',
