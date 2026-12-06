@@ -11,6 +11,7 @@ import {
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   buildMenu,
+  LoadingIndicator,
   PatientBannerSlot,
   RemoteRegistry,
   remoteMenu,
@@ -70,6 +71,9 @@ import { SHELL_MENU } from './menu';
         <arkaa-theme-toggle />
         <button type="button" class="min-h-10 px-3" (click)="session.signOut()">Sign out</button>
       </header>
+      @if (loading.busy()) {
+        <div role="progressbar" aria-label="Loading" class="h-1 animate-pulse bg-primary"></div>
+      }
       <div class="flex min-h-[calc(100vh-57px)]">
         <nav aria-label="Main" class="w-56 shrink-0 border-r border-border bg-surface p-2">
           <ul class="grid gap-1">
@@ -115,6 +119,7 @@ import { SHELL_MENU } from './menu';
 export class Layout {
   protected readonly session = inject(ShellSession);
   protected readonly banner = inject(PatientBannerSlot);
+  protected readonly loading = inject(LoadingIndicator);
   private readonly router = inject(Router);
   protected readonly error = signal('');
   protected readonly facility = this.session.facilities.current;

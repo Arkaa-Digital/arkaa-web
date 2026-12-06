@@ -8,6 +8,7 @@ import {
 } from 'angular-auth-oidc-client';
 import { withArkaaHeaders } from './headers';
 import { errorInterceptor } from './http-errors';
+import { loadingInterceptor, offlineInterceptor, resilienceInterceptor } from './http-resilience';
 import { MockSessionApi, SessionApi } from './session';
 import { API_BASE_URL, ShellSession } from './shell-session';
 
@@ -28,6 +29,15 @@ export {
   type FieldError,
   toAppError,
 } from './http-errors';
+export {
+  CONNECTIVITY,
+  LoadingIndicator,
+  loadingInterceptor,
+  offlineInterceptor,
+  REQUEST_TIMEOUT_MS,
+  resilienceInterceptor,
+  retryDelay,
+} from './http-resilience';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
 export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
@@ -82,8 +92,17 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
       },
       withAppInitializerAuthCheck(),
     ),
+    // Frontend standard §5.1 order: token, correlation and idempotency headers, offline,
+    // typed errors, progress, then timeout and retries closest to the network.
     provideHttpClient(
-      withInterceptors([authInterceptor(), arkaaHeadersInterceptor, errorInterceptor]),
+      withInterceptors([
+        authInterceptor(),
+        arkaaHeadersInterceptor,
+        offlineInterceptor,
+        errorInterceptor,
+        loadingInterceptor,
+        resilienceInterceptor,
+      ]),
     ),
     { provide: API_BASE_URL, useValue: config.apiBaseUrl },
     { provide: SessionApi, useClass: MockSessionApi },
