@@ -39,6 +39,22 @@ test('opens a workflow, reports a validation error by line and saves a new draft
   await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
 });
 
+test('publishes a tested version only while the text is saved', async ({ page }) => {
+  await mockKeycloak(page, 'tenant-admin');
+  await page.goto('/admin/workflows/wf-refund');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  await expect(page.getByText('Version 1 · TESTED')).toBeVisible();
+  const publish = page.getByRole('button', { name: 'Publish' });
+  await expect(publish).toBeEnabled();
+  const definition = page.getByLabel('Definition');
+  const text = await definition.inputValue();
+  await definition.fill(text + '\n# unsaved');
+  await expect(publish).toBeDisabled();
+  await definition.fill(text);
+  await publish.click();
+  await expect(page.getByText('Version 1 · PUBLISHED')).toBeVisible();
+});
+
 test('clones a template into a new draft', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/admin/workflows');

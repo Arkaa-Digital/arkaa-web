@@ -66,7 +66,7 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
 
 WEB-016 adds HUB-S01 Workflow Library at `/admin/workflows` (data table with Module and Status
 filters, "Clone a template" drawer) and the HUB-S02 text editor at `/admin/workflows/:id`
-(`apps/shell/workflows.ts`): published versions are read-only until "Edit as new draft",
+(`libs/admin/workflows.ts`, unit-tested on the in-memory adapter): published versions are read-only until "Edit as new draft",
 Validate lists issues by line, Save draft adds a version, Publish is enabled only for TESTED. The
 route and menu need `HUB.WORKFLOW.VIEW` (added to the tenant-admin mock with the `HUB` licence).
 `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,

@@ -76,11 +76,13 @@ bootstrapApplication(Shell, {
             children: [
               {
                 path: '',
-                loadComponent: () => import('./workflows').then((m) => m.WorkflowLibrary),
+                loadComponent: () =>
+                  import('../../libs/admin/workflows').then((m) => m.WorkflowLibrary),
               },
               {
                 path: ':id',
-                loadComponent: () => import('./workflows').then((m) => m.WorkflowEditor),
+                loadComponent: () =>
+                  import('../../libs/admin/workflows').then((m) => m.WorkflowEditor),
               },
             ],
           },

@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   WorkflowApi,
@@ -8,8 +8,10 @@ import {
   type WorkflowSummary,
   type WorkflowTemplate,
   type WorkflowVersion,
-} from '@arkaa/core';
-import { type Column, DataTable, Drawer, type TableQuery } from '@arkaa/ui';
+} from '../core/workflows';
+import { Drawer } from '../ui/form/drawer';
+import { DataTable, type TableQuery } from '../ui/table/data-table';
+import type { Column } from '../ui/table/export';
 
 const button = 'min-h-10 rounded border border-border px-3 disabled:opacity-50';
 const option = (code: string) => ({ code, label: code });
@@ -124,12 +126,7 @@ export class WorkflowLibrary {
           <button type="button" [class]="button" [disabled]="readOnly()" (click)="save()">
             Save draft
           </button>
-          <button
-            type="button"
-            [class]="button"
-            [disabled]="v.status !== 'TESTED'"
-            (click)="publish()"
-          >
+          <button type="button" [class]="button" [disabled]="!canPublish()" (click)="publish()">
             Publish
           </button>
         </div>
@@ -156,6 +153,10 @@ export class WorkflowEditor {
   protected readonly current = signal<WorkflowVersion | null>(null);
   protected readonly title = signal('');
   protected readonly text = signal('');
+  /** Publish acts on the stored version, so unsaved edits disable it. */
+  protected readonly canPublish = computed(
+    () => this.current()?.status === 'TESTED' && this.text() === this.current()?.text,
+  );
   protected readonly readOnly = signal(false);
   protected readonly issues = signal<WorkflowIssue[]>([]);
   protected readonly message = signal('');
