@@ -74,6 +74,15 @@ adapter from CORE-007.
 
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 
+WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps Ctrl+K
+(focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
+open dialog or drawer) and Ctrl+N / Ctrl+S (sent to the active screen, browser default blocked
+when no handler). Screens call `inject(ShellShortcuts).register({ create, save })` and release
+the returned function on destroy. The header "Shortcuts" button opens the help panel.
+
+Next: WEB-013 and WEB-014 build the Global Indicator and Configuration Centre screens on
+in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/007.
+
 WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
 accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
 below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
