@@ -4,11 +4,11 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
   canViewRemote,
-  InMemoryWorkflowApi,
+  InMemoryRoleApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
-  WorkflowApi,
+  RoleApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
@@ -68,23 +68,12 @@ bootstrapApplication(Shell, {
         children: [
           { path: '', pathMatch: 'full', component: Home },
           {
-            // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.
-            path: 'admin/workflows',
+            // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
+            path: 'admin/roles',
             canMatch: [canViewRemote],
-            data: { permission: 'HUB.WORKFLOW.VIEW' },
-            providers: [{ provide: WorkflowApi, useClass: InMemoryWorkflowApi }],
-            children: [
-              {
-                path: '',
-                loadComponent: () =>
-                  import('../../libs/admin/workflows').then((m) => m.WorkflowLibrary),
-              },
-              {
-                path: ':id',
-                loadComponent: () =>
-                  import('../../libs/admin/workflows').then((m) => m.WorkflowEditor),
-              },
-            ],
+            data: { permission: 'IAM.ROLE.VIEW' },
+            providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
+            loadComponent: () => import('./roles').then((m) => m.Roles),
           },
           { path: '**', component: NotReady },
         ],

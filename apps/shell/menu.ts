@@ -10,6 +10,12 @@ export const SHELL_MENU: MenuItem[] = [
     module: 'TEN',
   },
   { label: 'Users and roles', route: '/admin/users', permission: 'IAM.USER.VIEW', module: 'IAM' },
+  {
+    label: 'Roles and permissions',
+    route: '/admin/roles',
+    permission: 'IAM.ROLE.VIEW',
+    module: 'IAM',
+  },
   { label: 'Settings', route: '/admin/settings', permission: 'CFG.SETTING.VIEW', module: 'CFG' },
   { label: 'Masters', route: '/admin/masters', permission: 'MDM.MASTER.VIEW', module: 'MDM' },
   {

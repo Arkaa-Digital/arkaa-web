@@ -64,15 +64,17 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-WEB-017 part 1: `libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
+WEB-017 adds IAM-S03 Roles and permissions at `/admin/roles` (`apps/shell/roles.ts`, route and menu
+need `IAM.ROLE.VIEW`): role list with templates marked, clone under a new code and name, a
+permission grid by module and screen (one tick per action, no SA.*), the requires-MFA flag
+(forced on while admin permissions are ticked) and "Who has this role".
+`libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
 permissions and holders, clone under a new code and name, set permissions and the MFA flag, the
 permission catalogue by module and screen) and `InMemoryRoleApi` with synthetic default roles and
 users. `checkPermission` enforces BR-IAM-01 (MODULE.SCREEN.ACTION from the catalogue, including
-module-specific actions) and BR-IAM-02 (SA.* never); default roles are read-only templates; a role
+module-specific actions) and BR-IAM-02 (SA._ never); default roles are read-only templates; a role
 holding admin-screen permissions must keep requires-MFA (BR-IAM-05). WEB-005 swaps in the HTTP
 adapter from CORE-007.
-
-Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 
 WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps Ctrl+K
 (focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
@@ -100,12 +102,10 @@ enabled only for a TESTED version with no unsaved edits. The
 route and menu need `HUB.WORKFLOW.VIEW` (added to the tenant-admin mock with the `HUB` licence).
 `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
-version, test a version, publish) and `InMemoryWorkflowApi` with synthetic workflows. `validateWorkflow` checks the
+version, test a version, publish). `validateWorkflow` checks the
 text form (known fields and step types, unique ids, references, bracketed conditions, an end step)
 and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: a test run moves a DRAFT
-without issues to TESTED (the in-memory adapter checks validation only; WEB-008 calls the CORE-016
-dry run), only a TESTED version publishes; publishing retires the previous PUBLISHED version. WEB-008 swaps in the
-HTTP adapter.
+without issues to TESTED, only a TESTED version publishes. `InMemoryWorkflowApi` (`libs/core/workflows-memory.ts`) holds synthetic workflows and templates; its test run checks validation only, and publishing retires the previous PUBLISHED version. WEB-008 swaps in the HTTP adapter and the CORE-016 dry run.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
