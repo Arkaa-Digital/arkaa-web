@@ -31,8 +31,34 @@ describe('runtime config (standards/01: no environment values compiled in)', () 
     expect(() => parseRuntimeConfig('x')).toThrow(RuntimeConfigError);
   });
 
-  it('rejects an authority that is not an http(s) URL', () => {
-    expect(() => parseRuntimeConfig({ ...valid, authority: 'arkaa-dev' })).toThrow('authority');
+  it.each([
+    'arkaa-dev',
+    'http://',
+    'https://exa mple.org/realms/x',
+    'ftp://localhost/realms/x',
+    'javascript:alert(1)',
+    'https://user:pw@localhost/realms/x',
+    'https://localhost/realms/x?a=1',
+    'https://localhost/realms/x#f',
+  ])('rejects a malformed authority %s', (authority) => {
+    expect(() => parseRuntimeConfig({ ...valid, authority })).toThrow('authority');
+  });
+
+  it.each([
+    'api/',
+    '/api',
+    '//evil.example/api/',
+    '/api?/',
+    'ftp://host/api/',
+    'https:///',
+    'http://host/api',
+  ])('rejects a malformed apiBaseUrl %s', (apiBaseUrl) => {
+    expect(() => parseRuntimeConfig({ ...valid, apiBaseUrl })).toThrow('apiBaseUrl');
+  });
+
+  it('accepts an absolute https API base', () => {
+    const apiBaseUrl = 'https://api.example.org/api/';
+    expect(parseRuntimeConfig({ ...valid, apiBaseUrl }).apiBaseUrl).toBe(apiBaseUrl);
   });
 
   it('loads /assets/config.json without the browser cache and keeps it for the app', async () => {

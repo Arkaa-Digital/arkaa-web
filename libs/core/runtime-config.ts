@@ -26,10 +26,36 @@ export function parseRuntimeConfig(document: unknown): RuntimeConfig {
     }
     config[field] = value.trim();
   }
-  if (!/^https?:\/\//.test(config.authority)) {
+  if (!isHttpUrl(config.authority)) {
     throw new RuntimeConfigError(`${RUNTIME_CONFIG_URL}: authority must be an http(s) URL`);
   }
+  if (!isApiBase(config.apiBaseUrl)) {
+    throw new RuntimeConfigError(
+      `${RUNTIME_CONFIG_URL}: apiBaseUrl must be a path such as /api/ or an http(s) URL`,
+    );
+  }
   return config;
+}
+
+/** Absolute http(s) URL with a host and no credentials, query or fragment. */
+function isHttpUrl(value: string): boolean {
+  if (!URL.canParse(value)) return false;
+  const url = new URL(value);
+  return (
+    (url.protocol === 'http:' || url.protocol === 'https:') &&
+    url.hostname !== '' &&
+    !url.username &&
+    !url.password &&
+    !url.search &&
+    !url.hash
+  );
+}
+
+/** Same-origin absolute path ending in "/" (not "//host"), or an http(s) URL ending in "/". */
+function isApiBase(value: string): boolean {
+  if (!value.endsWith('/')) return false;
+  if (value.startsWith('/')) return !value.startsWith('//') && !/[?#\s\\]/.test(value);
+  return isHttpUrl(value);
 }
 
 let loaded: RuntimeConfig | undefined;
