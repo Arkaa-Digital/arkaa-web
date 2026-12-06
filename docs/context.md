@@ -94,5 +94,12 @@ reach the floor), and `pnpm audit --audit-level high`.
 build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
 `tools/quality-gates.spec.ts` checks the gates.
 
+WEB-019 part 1: `libs/core/number-series.ts` holds the `NumberSeriesApi` port (list with the last
+number issued, create, change pattern) and `InMemoryNumberSeriesApi` with synthetic series.
+`patternIssues` enforces BR-NUM-04 for GST invoice series (at most 16 characters; letters, digits,
+/ and -; token widths {FY}=5, {YYYY}=4, {MM}/{DD}=2, {FACILITY}=6, {SEQ:n}=n); BR-NUM-01 unique code,
+BR-NUM-02 reset rules and BR-NUM-05 (pattern locked after the first number of the period) are
+checked in the adapter. Part 2 adds the NUM-S01 screen; WEB-006 swaps in the CORE-011 adapter.
+
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.

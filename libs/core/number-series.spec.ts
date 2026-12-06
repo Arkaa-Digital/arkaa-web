@@ -1,0 +1,85 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import {
+  InMemoryNumberSeriesApi,
+  NumberSeriesError,
+  patternIssues,
+  type NewNumberSeries,
+} from './number-series';
+
+const gst: NewNumberSeries = {
+  code: 'INV-NEW',
+  module: 'BIL',
+  pattern: 'INV/{FY}/{SEQ:5}',
+  scope: 'FACILITY',
+  resetRule: 'FINANCIAL_YEAR',
+  gapFree: true,
+  gstInvoice: true,
+};
+
+describe('patternIssues (BR-NUM-04)', () => {
+  it('accepts a GST pattern of at most 16 characters with letters, digits, / and -', () => {
+    expect(patternIssues('INV/{FY}/{SEQ:5}', true)).toEqual([]);
+  });
+
+  it('refuses a GST pattern that can exceed 16 characters', () => {
+    expect(patternIssues('INVOICE/{FY}/{SEQ:8}', true)).toContain('too-long');
+  });
+
+  it('refuses other characters in a GST pattern', () => {
+    expect(patternIssues('INV_{SEQ:5}', true)).toContain('bad-characters');
+  });
+
+  it('does not limit non-GST patterns', () => {
+    expect(patternIssues('UHID_{FACILITY}_{SEQ:10}', false)).toEqual([]);
+  });
+});
+
+describe('InMemoryNumberSeriesApi (NUM-S01)', () => {
+  let api: InMemoryNumberSeriesApi;
+
+  beforeEach(() => {
+    api = new InMemoryNumberSeriesApi();
+  });
+
+  it('lists series with the last number issued', async () => {
+    const list = await api.list();
+    expect(list.length).toBeGreaterThan(0);
+    expect(list.every((s) => 'lastIssued' in s)).toBe(true);
+  });
+
+  it('creates a series', async () => {
+    const created = await api.create(gst);
+    expect(created).toMatchObject({ code: 'INV-NEW', lastIssued: null });
+  });
+
+  it('BR-NUM-01: refuses a duplicate code and leaves the list unchanged', async () => {
+    const [first] = await api.list();
+    const before = await api.list();
+    await expect(api.create({ ...gst, code: first.code })).rejects.toEqual(
+      new NumberSeriesError('duplicate-code'),
+    );
+    expect(await api.list()).toEqual(before);
+  });
+
+  it('BR-NUM-02: refuses an unknown reset rule', async () => {
+    await expect(
+      api.create({ ...gst, resetRule: 'WEEKLY' as NewNumberSeries['resetRule'] }),
+    ).rejects.toEqual(new NumberSeriesError('invalid-reset-rule'));
+  });
+
+  it('BR-NUM-04: refuses an invalid GST pattern', async () => {
+    await expect(api.create({ ...gst, pattern: 'INVOICE/{FY}/{SEQ:8}' })).rejects.toEqual(
+      new NumberSeriesError('invalid-pattern'),
+    );
+  });
+
+  it('BR-NUM-05: changes a pattern only before its first use in the period', async () => {
+    const unused = await api.create(gst);
+    const changed = await api.changePattern(unused.code, 'INV-{FY}-{SEQ:5}');
+    expect(changed.pattern).toBe('INV-{FY}-{SEQ:5}');
+    const used = (await api.list()).find((s) => s.lastIssued !== null)!;
+    await expect(api.changePattern(used.code, '{SEQ:6}')).rejects.toEqual(
+      new NumberSeriesError('pattern-locked'),
+    );
+  });
+});

@@ -95,3 +95,14 @@ export {
   type RoleErrorCode,
   type RoleSummary,
 } from './roles';
+export {
+  InMemoryNumberSeriesApi,
+  type NewNumberSeries,
+  type NumberSeries,
+  NumberSeriesApi,
+  NumberSeriesError,
+  type NumberSeriesErrorCode,
+  patternIssues,
+  RESET_RULES,
+  type ResetRule,
+} from './number-series';

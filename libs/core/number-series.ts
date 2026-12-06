@@ -1,0 +1,117 @@
+import { Injectable } from '@angular/core';
+
+/** NUM-S01 number series (spec 1, section NUM). Allocation stays in the service (CORE-011). */
+export type ResetRule = 'NEVER' | 'YEARLY' | 'FINANCIAL_YEAR' | 'MONTHLY' | 'DAILY';
+export const RESET_RULES: readonly ResetRule[] = [
+  'NEVER',
+  'YEARLY',
+  'FINANCIAL_YEAR',
+  'MONTHLY',
+  'DAILY',
+];
+
+export interface NewNumberSeries {
+  code: string;
+  /** Owning module (BR-NUM-01). */
+  module: string;
+  /** Literal text plus tokens {FY}, {YYYY}, {MM}, {DD}, {FACILITY}, {SEQ:n}. */
+  pattern: string;
+  scope: 'TENANT' | 'FACILITY';
+  resetRule: ResetRule;
+  /** Display only: gap-free numbers are allocated at finalisation by the service. */
+  gapFree: boolean;
+  /** GST invoice numbers follow BR-NUM-04. */
+  gstInvoice: boolean;
+}
+
+export interface NumberSeries extends NewNumberSeries {
+  /** Last number issued in the current period, or null before first use. */
+  lastIssued: string | null;
+}
+
+export type NumberSeriesErrorCode =
+  'not-found' | 'duplicate-code' | 'invalid-reset-rule' | 'invalid-pattern' | 'pattern-locked';
+
+export class NumberSeriesError extends Error {
+  constructor(readonly code: NumberSeriesErrorCode) {
+    super(code);
+  }
+}
+
+const TOKEN_WIDTH: Record<string, number> = { FY: 5, YYYY: 4, MM: 2, DD: 2, FACILITY: 6 };
+const TOKEN = /\{(FY|YYYY|MM|DD|FACILITY|SEQ:(\d{1,2}))\}/g;
+
+/** BR-NUM-04: GST invoice numbers are at most 16 characters of letters, digits, / and -. */
+export function patternIssues(pattern: string, gstInvoice: boolean): string[] {
+  const issues: string[] = [];
+  if (!/\{SEQ:\d{1,2}\}/.test(pattern)) issues.push('no-sequence');
+  if (!gstInvoice) return issues;
+  const literal = pattern.replace(TOKEN, '');
+  if (/[^A-Za-z0-9/-]/.test(literal)) issues.push('bad-characters');
+  let width = literal.length;
+  for (const [, token, seq] of pattern.matchAll(TOKEN)) {
+    width += seq ? Number(seq) : TOKEN_WIDTH[token];
+  }
+  if (width > 16) issues.push('too-long');
+  return issues;
+}
+
+/** Port for NUM-S01; WEB-006 provides the HTTP adapter from CORE-011. */
+export abstract class NumberSeriesApi {
+  abstract list(): Promise<NumberSeries[]>;
+  abstract create(input: NewNumberSeries): Promise<NumberSeries>;
+  /** BR-NUM-05: only before the first number of the current period. */
+  abstract changePattern(code: string, pattern: string): Promise<NumberSeries>;
+}
+
+/** Synthetic series only. */
+@Injectable()
+export class InMemoryNumberSeriesApi extends NumberSeriesApi {
+  private readonly series: NumberSeries[] = [
+    {
+      code: 'UHID',
+      module: 'PAT',
+      pattern: 'UH{SEQ:8}',
+      scope: 'TENANT',
+      resetRule: 'NEVER',
+      gapFree: false,
+      gstInvoice: false,
+      lastIssued: 'UH00000042',
+    },
+    {
+      code: 'INV',
+      module: 'BIL',
+      pattern: 'INV/{FY}/{SEQ:5}',
+      scope: 'FACILITY',
+      resetRule: 'FINANCIAL_YEAR',
+      gapFree: true,
+      gstInvoice: true,
+      lastIssued: null,
+    },
+  ];
+
+  async list() {
+    return structuredClone(this.series);
+  }
+
+  async create(input: NewNumberSeries) {
+    const code = input.code.trim().toUpperCase();
+    if (this.series.some((s) => s.code === code)) throw new NumberSeriesError('duplicate-code');
+    if (!RESET_RULES.includes(input.resetRule)) throw new NumberSeriesError('invalid-reset-rule');
+    if (patternIssues(input.pattern, input.gstInvoice).length)
+      throw new NumberSeriesError('invalid-pattern');
+    const added: NumberSeries = { ...input, code, lastIssued: null };
+    this.series.push(added);
+    return structuredClone(added);
+  }
+
+  async changePattern(code: string, pattern: string) {
+    const target = this.series.find((s) => s.code === code);
+    if (!target) throw new NumberSeriesError('not-found');
+    if (target.lastIssued !== null) throw new NumberSeriesError('pattern-locked');
+    if (patternIssues(pattern, target.gstInvoice).length)
+      throw new NumberSeriesError('invalid-pattern');
+    target.pattern = pattern;
+    return structuredClone(target);
+  }
+}
