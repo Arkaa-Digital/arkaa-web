@@ -22,6 +22,17 @@ describe('withArkaaHeaders', () => {
     expect(get.headers.has('Idempotency-Key')).toBe(false);
   });
 
+  it('adds a correlation id to every API call and an idempotency key to every write', () => {
+    for (const method of ['PUT', 'PATCH', 'DELETE'] as const) {
+      const request = withArkaaHeaders(new HttpRequest(method, '/api/v1/x', null), context);
+      expect(request.headers.get('Idempotency-Key'), method).toMatch(/^[0-9a-f-]{36}$/);
+    }
+    const first = withArkaaHeaders(new HttpRequest('GET', '/api/v1/x'), context);
+    const second = withArkaaHeaders(new HttpRequest('GET', '/api/v1/x'), context);
+    expect(first.headers.get('X-Correlation-Id')).toMatch(/^[0-9a-f-]{36}$/);
+    expect(first.headers.get('X-Correlation-Id')).not.toBe(second.headers.get('X-Correlation-Id'));
+  });
+
   it('never sends Arkaa headers to other hosts', () => {
     const request = withArkaaHeaders(
       new HttpRequest('GET', 'https://maps.example.test/x'),

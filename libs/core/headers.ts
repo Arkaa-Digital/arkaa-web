@@ -11,13 +11,19 @@ const hex = (bytes: number) =>
     b.toString(16).padStart(2, '0'),
   ).join('');
 
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
+
 /** Standard request headers from conventions/coding.md, added only to Arkaa API calls. */
 export function withArkaaHeaders<T>(request: HttpRequest<T>, context: RequestContext) {
   if (!request.url.startsWith(context.apiBaseUrl)) return request;
-  const headers: Record<string, string> = { traceparent: `00-${hex(16)}-${hex(8)}-01` };
+  const headers: Record<string, string> = {
+    traceparent: `00-${hex(16)}-${hex(8)}-01`,
+    'X-Correlation-Id': crypto.randomUUID(),
+  };
   if (context.tenantId) headers['X-Tenant-Id'] = context.tenantId;
   if (context.facilityId) headers['X-Facility-Id'] = context.facilityId;
-  if (request.method === 'POST' && !request.headers.has('Idempotency-Key')) {
+  // Frontend standard §5.1 (3): every non-GET write carries a key; a retry reuses the caller's key.
+  if (!SAFE_METHODS.has(request.method) && !request.headers.has('Idempotency-Key')) {
     headers['Idempotency-Key'] = crypto.randomUUID();
   }
   return request.clone({ setHeaders: headers });

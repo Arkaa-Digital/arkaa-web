@@ -103,5 +103,11 @@ reach the floor), and `pnpm audit --audit-level high`.
 build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
 `tools/quality-gates.spec.ts` checks the gates.
 
+WEB-022 part 2 (frontend standard §5.1): every Arkaa API call carries `X-Correlation-Id`; every
+non-GET write carries an `Idempotency-Key` (a caller's key is kept for retries). `errorInterceptor`
+(`libs/core/http-errors.ts`, last in the chain) turns failures into a typed `AppError` (kind, status,
+code, field errors) from the RFC 9457 problem body and never passes on text that looks like a stack
+trace. Still to do: single-flight token refresh, offline and loading interceptors, timeouts.
+
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
