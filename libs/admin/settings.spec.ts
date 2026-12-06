@@ -1,7 +1,8 @@
 import { Injector, runInInjectionContext } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import { FacilityStore } from '../core/facility';
-import { InMemorySettingsApi, SettingsApi } from '../core/settings';
+import { SettingsApi } from '../core/settings';
+import { InMemorySettingsApi } from '../core/settings-memory';
 import { ShellSession } from '../core/shell-session';
 import { ConfigurationCentre } from './settings';
 

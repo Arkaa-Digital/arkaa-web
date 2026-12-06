@@ -2,14 +2,7 @@ import { loadRemoteModule } from '@angular-architects/native-federation';
 import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
-import {
-  canViewRemote,
-  InMemorySettingsApi,
-  provideArkaaAuth,
-  provideArkaaRemotes,
-  type RemoteModule,
-  SettingsApi,
-} from '@arkaa/core';
+import { provideArkaaAuth, provideArkaaRemotes, type RemoteModule } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
@@ -67,15 +60,6 @@ bootstrapApplication(Shell, {
         canActivate: [autoLoginPartialRoutesGuard],
         children: [
           { path: '', pathMatch: 'full', component: Home },
-          {
-            // CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031.
-            path: 'admin/settings',
-            canMatch: [canViewRemote],
-            data: { permission: 'CFG.SETTING.VIEW' },
-            providers: [{ provide: SettingsApi, useClass: InMemorySettingsApi }],
-            loadComponent: () =>
-              import('../../libs/admin/settings').then((m) => m.ConfigurationCentre),
-          },
           { path: '**', component: NotReady },
         ],
       },
