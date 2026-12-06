@@ -85,7 +85,7 @@ export {
 export {
   type Contact,
   FACILITY_TYPES,
-  type Facility,
+  type FacilityRecord,
   type FacilityType,
   type FieldErrors,
   InMemoryOrganisationApi,

@@ -46,7 +46,7 @@ export interface NewFacility {
   gstin: string | null;
 }
 
-export interface Facility extends NewFacility {
+export interface FacilityRecord extends NewFacility {
   id: string;
   active: boolean;
   inactiveFrom: string | null;
@@ -99,15 +99,15 @@ export function validateFacility(input: NewFacility): FieldErrors {
 export abstract class OrganisationApi {
   abstract profile(): Promise<TenantProfile>;
   abstract updateProfile(input: ProfileInput): Promise<TenantProfile>;
-  abstract facilities(): Promise<Facility[]>;
-  abstract addFacility(input: NewFacility): Promise<Facility>;
+  abstract facilities(): Promise<FacilityRecord[]>;
+  abstract addFacility(input: NewFacility): Promise<FacilityRecord>;
   /** The code is never changed by an edit (BR-TEN-01). */
-  abstract updateFacility(id: string, input: NewFacility): Promise<Facility>;
+  abstract updateFacility(id: string, input: NewFacility): Promise<FacilityRecord>;
   /** No delete: deactivate with an effective date (BR-TEN-02). */
-  abstract deactivateFacility(id: string, from: string): Promise<Facility>;
+  abstract deactivateFacility(id: string, from: string): Promise<FacilityRecord>;
 }
 
-const facility = (id: string, code: string, name: string, type: FacilityType): Facility => ({
+const facility = (id: string, code: string, name: string, type: FacilityType): FacilityRecord => ({
   id,
   code,
   name,
@@ -137,7 +137,7 @@ export class InMemoryOrganisationApi extends OrganisationApi {
     },
     billingGstin: null,
   };
-  private readonly list: Facility[] = [
+  private readonly list: FacilityRecord[] = [
     facility('0190a000-0000-7000-8000-000000000001', 'MAIN', 'Main Hospital', 'HOSPITAL'),
     facility('0190a000-0000-7000-8000-000000000002', 'CITY', 'City Clinic', 'CLINIC'),
   ];
@@ -169,7 +169,7 @@ export class InMemoryOrganisationApi extends OrganisationApi {
     this.check(input);
     const code = input.code.trim().toUpperCase();
     if (this.list.some((f) => f.code === code)) throw new OrganisationError('duplicate-code');
-    const added: Facility = {
+    const added: FacilityRecord = {
       ...this.clean(input),
       id: crypto.randomUUID(),
       code,
