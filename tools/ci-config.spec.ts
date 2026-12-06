@@ -85,7 +85,14 @@ describe('production image', () => {
   it('serves static files as a non-root user on port 8080', () => {
     expect(dockerfile).toMatch(/^FROM nginxinc\/nginx-unprivileged:[\w.-]+$/m);
     expect(dockerfile).toContain('COPY --from=build /src/dist/shell/browser /usr/share/nginx/html');
-    expect(dockerfile).toMatch(/^USER 101$/m);
+    expect(dockerfile).toMatch(/^RUN apk upgrade --no-cache$/m);
+    expect(
+      dockerfile
+        .trim()
+        .split('\n')
+        .filter((line) => line.startsWith('USER '))
+        .at(-1),
+    ).toBe('USER 101');
     expect(dockerfile).toMatch(/^EXPOSE 8080$/m);
     expect(nginx).toMatch(/listen 8080;/);
   });
