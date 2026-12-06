@@ -17,14 +17,14 @@ test('adds a Global Indicator value and rejects a duplicate code', async ({ page
   await expect(values.getByRole('row')).toHaveCount(4);
 
   await page.getByRole('button', { name: 'Add value' }).click();
-  await page.getByLabel('Code').fill('dr');
+  await page.getByLabel('Code', { exact: true }).fill('dr');
   await page.getByLabel('Display text', { exact: true }).fill('Dr');
   await page.getByRole('button', { name: 'Save value' }).click();
   await expect(page.getByRole('status')).toHaveText('Value added.');
   await expect(values.getByRole('row', { name: /DR/ })).toBeVisible();
 
   await page.getByRole('button', { name: 'Add value' }).click();
-  await page.getByLabel('Code').fill('MR');
+  await page.getByLabel('Code', { exact: true }).fill('MR');
   await page.getByLabel('Display text', { exact: true }).fill('Mister');
   await page.getByRole('button', { name: 'Save value' }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
