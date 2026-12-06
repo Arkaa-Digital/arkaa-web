@@ -4,10 +4,12 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
   canViewRemote,
+  InMemoryRoleApi,
   InMemoryUserApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
+  RoleApi,
   UserApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
@@ -74,6 +76,14 @@ bootstrapApplication(Shell, {
             data: { permission: 'IAM.USER.VIEW' },
             providers: [{ provide: UserApi, useClass: InMemoryUserApi }],
             loadComponent: () => import('./users').then((m) => m.Users),
+          },
+          {
+            // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
+            path: 'admin/roles',
+            canMatch: [canViewRemote],
+            data: { permission: 'IAM.ROLE.VIEW' },
+            providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
+            loadComponent: () => import('./roles').then((m) => m.Roles),
           },
           { path: '**', component: NotReady },
         ],
