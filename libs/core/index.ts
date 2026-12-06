@@ -100,3 +100,4 @@ export {
   validateFacility,
   validateProfile,
 } from './organisation';
+export { localDate } from './local-date';

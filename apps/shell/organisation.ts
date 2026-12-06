@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import {
+  localDate,
   FACILITY_TYPES,
   type FacilityRecord,
   type FieldErrors,
@@ -293,7 +294,7 @@ export class Organisation {
   }
 
   protected async deactivate(f: FacilityRecord) {
-    const from = new Date().toISOString().slice(0, 10);
+    const from = localDate(f.timezone);
     await this.api.deactivateFacility(f.id, from);
     this.message.set(`${f.name} deactivated from ${from}.`);
     this.facilities.set(await this.api.facilities());
