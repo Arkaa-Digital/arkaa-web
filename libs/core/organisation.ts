@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { localDate } from './local-date';
 
 /** TEN: tenant profile and facilities (data dictionary tenant_master, facility_master). */
 export type FacilityType = 'HOSPITAL' | 'CLINIC' | 'DAY_CARE' | 'LAB' | 'PHARMACY' | 'DIAGNOSTIC';
@@ -162,7 +163,7 @@ export class InMemoryOrganisationApi extends OrganisationApi {
   }
 
   async facilities() {
-    return structuredClone(this.list);
+    return this.list.map((f) => this.view(f));
   }
 
   async addFacility(input: NewFacility) {
@@ -177,14 +178,14 @@ export class InMemoryOrganisationApi extends OrganisationApi {
       inactiveFrom: null,
     };
     this.list.push(added);
-    return structuredClone(added);
+    return this.view(added);
   }
 
   async updateFacility(id: string, input: NewFacility) {
     const target = this.find(id);
     this.check({ ...input, code: target.code });
     Object.assign(target, this.clean(input), { code: target.code });
-    return structuredClone(target);
+    return this.view(target);
   }
 
   async deactivateFacility(id: string, from: string) {
@@ -192,9 +193,21 @@ export class InMemoryOrganisationApi extends OrganisationApi {
     if (!isIsoDate(from)) {
       throw new OrganisationError('invalid', { inactiveFrom: 'Enter a valid effective date' });
     }
-    target.active = false;
     target.inactiveFrom = from;
-    return structuredClone(target);
+    return this.view(target);
+  }
+
+  /** Clock for the facility's local "today"; tests set a fixed time. */
+  now: () => Date = () => new Date();
+
+  /**
+   * BR-TEN-02: a facility stays active until its effective date in its own time zone,
+   * so a future date schedules the deactivation instead of applying it now.
+   */
+  private view(record: FacilityRecord): FacilityRecord {
+    const today = localDate(record.timezone || this.tenant.defaultTimezone, this.now());
+    const active = !record.inactiveFrom || record.inactiveFrom > today;
+    return structuredClone({ ...record, active });
   }
 
   private check(input: NewFacility) {

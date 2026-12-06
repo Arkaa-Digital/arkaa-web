@@ -88,10 +88,18 @@ const errorText = (e: unknown, fallback: string) =>
               <td>{{ f.name }}</td>
               <td>{{ f.type }}</td>
               <td>{{ f.gstin ?? '-' }}</td>
-              <td>{{ f.active ? 'Active' : 'Inactive from ' + f.inactiveFrom }}</td>
+              <td>
+                {{
+                  f.active
+                    ? f.inactiveFrom
+                      ? 'Active until ' + f.inactiveFrom
+                      : 'Active'
+                    : 'Inactive from ' + f.inactiveFrom
+                }}
+              </td>
               <td class="flex gap-2">
                 <button type="button" (click)="edit(f)">Edit</button>
-                @if (f.active) {
+                @if (f.active && !f.inactiveFrom) {
                   <button type="button" (click)="deactivate(f)">Deactivate</button>
                 }
               </td>
