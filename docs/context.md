@@ -109,6 +109,10 @@ warning one minute before, reset on activity; default 15 minutes, `cfg:session.i
 CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
 the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
 
+WEB-014 part 3: the CFG-S01 Configuration Centre screen (`libs/admin/settings.ts`, unit-tested on
+the in-memory adapter) with level, facility and department pickers that show the effective value and
+its source.
+
 WEB-014 part 1: `libs/core/settings.ts` holds the `SettingsApi` port
 (list keys by module with search, get a key with its overrides, departments of a facility, set an
 override with an expected version). Pure rules:
