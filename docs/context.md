@@ -64,12 +64,13 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-WEB-013 part 1: `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port (MDM-S01/S02:
-list by module with search, get, add value, relabel, reorder, deactivate) and
-`InMemoryGlobalIndicatorApi` with synthetic data. BR-MDM-01 (code unique per indicator, upper
-case, read-only; system values can be relabelled but not deactivated; display text required) is
-enforced in the adapter and must be enforced again by the CORE-032 HTTP API. Screen helpers:
-`moveCode`, `indicatorErrorText`. WEB-006 swaps in the HTTP adapter.
+WEB-013 adds MDM-S01/S02 Global Indicators at `/admin/masters` (`apps/shell/global-indicators.ts`;
+the route needs `MDM.MASTER.VIEW`, other roles get "Not available yet"): indicators grouped by
+module with search and a system marker; per indicator add a value (drawer), relabel, move up or
+down and deactivate. `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port and
+`InMemoryGlobalIndicatorApi` with synthetic data; BR-MDM-01 (code unique per indicator, upper
+case, read-only; system values can be relabelled but not deactivated; display text required) is enforced in the adapter
+and must be enforced again by the CORE-032 HTTP API. WEB-006 swaps in the HTTP adapter.
 
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 
