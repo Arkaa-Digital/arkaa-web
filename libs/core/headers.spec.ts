@@ -1,6 +1,6 @@
 import { HttpRequest } from '@angular/common/http';
 import { describe, expect, it } from 'vitest';
-import { withArkaaHeaders } from './headers';
+import { isApiUrl, withArkaaHeaders } from './headers';
 
 const context = { apiBaseUrl: '/api/', tenantId: 'tenant-1', facilityId: 'facility-1' };
 
@@ -39,6 +39,20 @@ describe('withArkaaHeaders', () => {
       context,
     );
     expect(request.headers.keys()).toEqual([]);
+  });
+
+  it('treats only the API origin and path as Arkaa API destinations', () => {
+    const api = 'https://hms.example.test/api';
+    expect(isApiUrl('https://hms.example.test/api/v1/x', api)).toBe(true);
+    expect(isApiUrl('https://hms.example.test/api', api)).toBe(true);
+    expect(isApiUrl('https://hms.example.test/apix/v1', api)).toBe(false);
+    expect(isApiUrl('https://hms.example.test.attacker.test/api/v1', api)).toBe(false);
+    expect(isApiUrl('https://hms.example.test@other.test/api/v1', api)).toBe(false);
+    expect(isApiUrl('http://hms.example.test/api/v1', api)).toBe(false);
+    expect(isApiUrl('//other.test/api/v1', '/api/')).toBe(false);
+    expect(isApiUrl('/api/v1/x', '/api/')).toBe(true);
+    const shared = withArkaaHeaders(new HttpRequest('GET', '/apix/v1'), context);
+    expect(shared.headers.keys()).toEqual([]);
   });
 
   it('omits the facility header before a facility is chosen', () => {

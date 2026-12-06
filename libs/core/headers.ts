@@ -13,9 +13,26 @@ const hex = (bytes: number) =>
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
+const pageOrigin = () => globalThis.location?.origin ?? 'http://localhost';
+
+/** True only when `url` has the API's origin and sits under its path ('/api' matches '/api/x', not '/apix'). */
+export function isApiUrl(url: string, apiBaseUrl: string): boolean {
+  let target: URL;
+  let api: URL;
+  try {
+    target = new URL(url, pageOrigin());
+    api = new URL(apiBaseUrl, pageOrigin());
+  } catch {
+    return false;
+  }
+  if (target.origin !== api.origin) return false;
+  const base = api.pathname.endsWith('/') ? api.pathname : `${api.pathname}/`;
+  return target.pathname === base.slice(0, -1) || target.pathname.startsWith(base);
+}
+
 /** Standard request headers from conventions/coding.md, added only to Arkaa API calls. */
 export function withArkaaHeaders<T>(request: HttpRequest<T>, context: RequestContext) {
-  if (!request.url.startsWith(context.apiBaseUrl)) return request;
+  if (!isApiUrl(request.url, context.apiBaseUrl)) return request;
   const headers: Record<string, string> = {
     traceparent: `00-${hex(16)}-${hex(8)}-01`,
     'X-Correlation-Id': crypto.randomUUID(),
