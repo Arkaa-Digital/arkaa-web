@@ -30,10 +30,18 @@ export interface NewIndicatorValue {
   display: string;
   activeFrom: string;
   mapping: string | null;
+  /** 1-based position in the list; omitted means after the last value. */
+  sortOrder?: number;
 }
 
 export type GlobalIndicatorErrorCode =
-  'not-found' | 'duplicate-code' | 'locked-value' | 'invalid-order' | 'empty-display';
+  | 'not-found'
+  | 'duplicate-code'
+  | 'locked-value'
+  | 'invalid-order'
+  | 'empty-display'
+  | 'empty-code'
+  | 'invalid-position';
 
 export class GlobalIndicatorError extends Error {
   constructor(readonly code: GlobalIndicatorErrorCode) {
@@ -47,6 +55,8 @@ const ERROR_TEXT: Record<GlobalIndicatorErrorCode, string> = {
   'locked-value': 'System values can be relabelled but not deactivated',
   'invalid-order': 'The order no longer matches the values; reload and try again',
   'empty-display': 'Enter a display text',
+  'empty-code': 'Enter a code',
+  'invalid-position': 'Enter a sort order from 1 to one more than the number of values',
 };
 
 /** User-facing text for an adapter error (unknown errors get a generic message). */
@@ -151,11 +161,23 @@ export class InMemoryGlobalIndicatorApi extends GlobalIndicatorApi {
   async addValue(indicator: string, input: NewIndicatorValue) {
     const target = this.find(indicator);
     const code = input.code.trim().toUpperCase();
+    if (!code) throw new GlobalIndicatorError('empty-code');
     if (!input.display.trim()) throw new GlobalIndicatorError('empty-display');
     if (target.values.some((v) => v.code === code))
       throw new GlobalIndicatorError('duplicate-code');
-    const sortOrder = Math.max(0, ...target.values.map((v) => v.sortOrder)) + 1;
-    target.values.push({ ...input, code, sortOrder, active: true, locked: false });
+    const position = input.sortOrder ?? target.values.length + 1;
+    if (!Number.isInteger(position) || position < 1 || position > target.values.length + 1)
+      throw new GlobalIndicatorError('invalid-position');
+    target.values.splice(position - 1, 0, {
+      display: input.display,
+      activeFrom: input.activeFrom,
+      mapping: input.mapping,
+      code,
+      sortOrder: position,
+      active: true,
+      locked: false,
+    });
+    target.values.forEach((v, i) => (v.sortOrder = i + 1));
     return this.get(indicator);
   }
 

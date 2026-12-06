@@ -6,9 +6,11 @@ import {
   canViewRemote,
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
+  InMemoryRoleApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
+  RoleApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
@@ -74,6 +76,14 @@ bootstrapApplication(Shell, {
             data: { permission: 'MDM.MASTER.VIEW' },
             providers: [{ provide: GlobalIndicatorApi, useClass: InMemoryGlobalIndicatorApi }],
             loadComponent: () => import('./global-indicators').then((m) => m.GlobalIndicators),
+          },
+          {
+            // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
+            path: 'admin/roles',
+            canMatch: [canViewRemote],
+            data: { permission: 'IAM.ROLE.VIEW' },
+            providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
+            loadComponent: () => import('./roles').then((m) => m.Roles),
           },
           { path: '**', component: NotReady },
         ],

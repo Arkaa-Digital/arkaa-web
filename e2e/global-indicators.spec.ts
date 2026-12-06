@@ -32,6 +32,33 @@ test('adds a Global Indicator value and rejects a duplicate code', async ({ page
   );
 });
 
+test('adds a value at a chosen sort order and rejects an out-of-range position', async ({
+  page,
+}) => {
+  await mockKeycloak(page, 'tenant-admin');
+  await page.goto('/admin/masters');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  await page.getByRole('button', { name: /Title/ }).click();
+  const values = page.getByRole('table', { name: 'Values' });
+
+  await page.getByRole('button', { name: 'Add value' }).click();
+  await page.getByLabel('Code', { exact: true }).fill('PROF');
+  await page.getByLabel('Display text', { exact: true }).fill('Prof');
+  await page.getByLabel('Sort order (optional, 1 = first)').fill('1');
+  await page.getByRole('button', { name: 'Save value' }).click();
+  await expect(page.getByRole('status')).toHaveText('Value added.');
+  await expect(values.getByRole('row').nth(1)).toContainText('PROF');
+
+  await page.getByRole('button', { name: 'Add value' }).click();
+  await page.getByLabel('Code', { exact: true }).fill('REV');
+  await page.getByLabel('Display text', { exact: true }).fill('Rev');
+  await page.getByLabel('Sort order (optional, 1 = first)').fill('99');
+  await page.getByRole('button', { name: 'Save value' }).click();
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText(
+    'Enter a sort order from 1 to one more than the number of values',
+  );
+});
+
 test('system values cannot be deactivated', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/admin/masters');

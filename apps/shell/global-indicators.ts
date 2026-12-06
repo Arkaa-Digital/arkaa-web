@@ -112,6 +112,17 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
                 <input type="date" [class]="field" #from (input)="draft.activeFrom = from.value" />
               </label>
               <label class="grid gap-1">
+                Sort order (optional, 1 = first)
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  [class]="field"
+                  #order
+                  (input)="draft.sortOrder = order.value"
+                />
+              </label>
+              <label class="grid gap-1">
                 Standard code (optional)
                 <input [class]="field" #map (input)="draft.mapping = map.value" />
               </label>
@@ -137,7 +148,7 @@ export class GlobalIndicators {
   protected readonly message = signal('');
   protected readonly error = signal('');
   protected readonly drawerError = signal('');
-  protected draft = { code: '', display: '', activeFrom: '', mapping: '' };
+  protected draft = { code: '', display: '', activeFrom: '', mapping: '', sortOrder: '' };
 
   constructor() {
     void this.search('');
@@ -156,7 +167,7 @@ export class GlobalIndicators {
   protected async add() {
     const indicator = this.selected();
     if (!indicator) return;
-    const { code, display, activeFrom, mapping } = this.draft;
+    const { code, display, activeFrom, mapping, sortOrder } = this.draft;
     if (!code.trim() || !display.trim()) {
       this.drawerError.set('Enter a code and a display text');
       return;
@@ -167,6 +178,7 @@ export class GlobalIndicators {
         display: display.trim(),
         activeFrom: activeFrom || new Date().toISOString().slice(0, 10),
         mapping: mapping.trim() || null,
+        ...(sortOrder.trim() ? { sortOrder: Number(sortOrder) } : {}),
       });
       this.selected.set(detail);
       this.drawerError.set('');

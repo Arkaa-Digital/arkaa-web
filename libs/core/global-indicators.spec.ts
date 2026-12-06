@@ -39,6 +39,46 @@ describe('InMemoryGlobalIndicatorApi (MDM-S01/S02, BR-MDM-01)', () => {
     );
   });
 
+  it('adds a value at a chosen position and renumbers the rest', async () => {
+    const before = (await api.get('GI:TITLE')).values.map((v) => v.code);
+    const detail = await api.addValue('GI:TITLE', {
+      code: 'DR',
+      display: 'Dr',
+      activeFrom: '2026-12-01',
+      mapping: null,
+      sortOrder: 2,
+    });
+    expect(detail.values.map((v) => v.code)).toEqual([before[0], 'DR', ...before.slice(1)]);
+    expect(detail.values.map((v) => v.sortOrder)).toEqual(detail.values.map((_, i) => i + 1));
+  });
+
+  it.each([0, 99, 1.5])('rejects sort order %j and leaves the values unchanged', async (order) => {
+    const before = await api.get('GI:TITLE');
+    await expect(
+      api.addValue('GI:TITLE', {
+        code: 'DR',
+        display: 'Dr',
+        activeFrom: '2026-12-01',
+        mapping: null,
+        sortOrder: order,
+      }),
+    ).rejects.toEqual(new GlobalIndicatorError('invalid-position'));
+    expect(await api.get('GI:TITLE')).toEqual(before);
+  });
+
+  it('rejects a whitespace-only code', async () => {
+    const before = await api.get('GI:TITLE');
+    await expect(
+      api.addValue('GI:TITLE', {
+        code: '   ',
+        display: 'Blank',
+        activeFrom: '2026-12-01',
+        mapping: null,
+      }),
+    ).rejects.toEqual(new GlobalIndicatorError('empty-code'));
+    expect(await api.get('GI:TITLE')).toEqual(before);
+  });
+
   it('rejects a duplicate code in the same indicator', async () => {
     await expect(
       api.addValue('GI:TITLE', {

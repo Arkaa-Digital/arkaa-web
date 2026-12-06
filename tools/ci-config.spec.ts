@@ -55,7 +55,7 @@ describe('CI workflow', () => {
     const build = all.get('build') ?? '';
     expect(build).toContain(`${DEPLOY}angular-build.yml@`);
     expect(build).toMatch(/package-manager: pnpm\n/);
-    expect(build).toMatch(/extra-scripts: lint format:check e2e\n/);
+    expect(build).toMatch(/extra-scripts: lint format:check audit e2e\n/);
   });
 
   it('declares least-privilege permissions on every job', () => {
