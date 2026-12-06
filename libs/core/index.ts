@@ -102,6 +102,17 @@ export {
   validateFacility,
   validateProfile,
 } from './organisation';
+  GlobalIndicatorApi,
+  GlobalIndicatorError,
+  type GlobalIndicatorErrorCode,
+  type IndicatorDetail,
+  type IndicatorSummary,
+  indicatorErrorText,
+  type IndicatorValue,
+  InMemoryGlobalIndicatorApi,
+  moveCode,
+  type NewIndicatorValue,
+} from './global-indicators';
 export {
   checkPermission,
   holdsAdmin,
