@@ -46,7 +46,25 @@
             "polyfills": ["es-module-shims"]
           },
           "configurations": {
-            "production": {},
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "250kB",
+                  "maximumError": "300kB"
+                },
+                {
+                  "type": "anyScript",
+                  "maximumWarning": "130kB",
+                  "maximumError": "150kB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "6kB"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
@@ -109,7 +127,25 @@
             "polyfills": ["es-module-shims"]
           },
           "configurations": {
-            "production": {},
+            "production": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "250kB",
+                  "maximumError": "300kB"
+                },
+                {
+                  "type": "anyScript",
+                  "maximumWarning": "130kB",
+                  "maximumError": "150kB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "6kB"
+                }
+              ]
+            },
             "development": {
               "optimization": false,
               "extractLicenses": false,
