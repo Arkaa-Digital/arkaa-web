@@ -64,7 +64,11 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-WEB-017 part 1: `libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
+WEB-017 adds IAM-S03 Roles and permissions at `/admin/roles` (`apps/shell/roles.ts`, route and menu
+need `IAM.ROLE.VIEW`): role list with templates marked, clone under a new code and name, a
+permission grid by module and screen (one tick per action, no SA.*), the requires-MFA flag
+(forced on while admin permissions are ticked) and "Who has this role".
+`libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
 permissions and holders, clone under a new code and name, set permissions and the MFA flag, the
 permission catalogue by module and screen) and `InMemoryRoleApi` with synthetic default roles and
 users. `checkPermission` enforces BR-IAM-01 (MODULE.SCREEN.ACTION from the catalogue, including
