@@ -82,3 +82,15 @@ export {
   remoteMenu,
   withRemoteRoutes,
 } from './remotes';
+export {
+  InMemoryWorkflowApi,
+  validateWorkflow,
+  WorkflowApi,
+  WorkflowError,
+  type WorkflowErrorCode,
+  type WorkflowIssue,
+  type WorkflowStatus,
+  type WorkflowSummary,
+  type WorkflowTemplate,
+  type WorkflowVersion,
+} from './workflows';
