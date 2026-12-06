@@ -85,10 +85,20 @@ export {
   withRemoteRoutes,
 } from './remotes';
 export {
+  checkPermission,
+  holdsAdmin,
+  InMemoryRoleApi,
+  type PermissionEntry,
+  RoleApi,
+  type RoleDetail,
+  RoleError,
+  type RoleErrorCode,
+  type RoleSummary,
+} from './roles';
+export {
   editText,
   type EffectiveSetting,
   formatSetting,
-  InMemorySettingsApi,
   type OverrideChange,
   type OverrideLevel,
   resolveEffective,
@@ -102,3 +112,4 @@ export {
   type SettingValue,
   validateSetting,
 } from './settings';
+export { InMemorySettingsApi } from './settings-memory';

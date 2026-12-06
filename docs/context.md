@@ -64,6 +64,16 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-017 part 1: `libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
+permissions and holders, clone under a new code and name, set permissions and the MFA flag, the
+permission catalogue by module and screen) and `InMemoryRoleApi` with synthetic default roles and
+users. `checkPermission` enforces BR-IAM-01 (MODULE.SCREEN.ACTION from the catalogue, including
+module-specific actions) and BR-IAM-02 (SA.* never); default roles are read-only templates; a role
+holding admin-screen permissions must keep requires-MFA (BR-IAM-05). WEB-005 swaps in the HTTP
+adapter from CORE-007.
+
+Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
+
 WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps Ctrl+K
 (focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
 open dialog or drawer) and Ctrl+N / Ctrl+S (sent to the active screen, browser default blocked
@@ -86,11 +96,13 @@ WEB-014 adds CFG-S01 Configuration Centre at `/admin/settings` (`libs/admin/sett
 needs `CFG.SETTING.VIEW`, other roles get "Not available yet"; level, facility and department
 pickers show the effective value and its source). `libs/core/settings.ts` holds the `SettingsApi` port
 (list keys by module with search, get a key with its overrides, departments of a facility, set an
-override with an expected version) and `InMemorySettingsApi` with synthetic keys. Pure rules:
+override with an expected version). Pure rules:
 `resolveEffective` (BR-CFG-01, department → facility → tenant → default, pending values ignored),
 `validateSetting` (number range TC-CFG-04, boolean, enum, duration in whole minutes stored as
 `PT<n>M`) and `saveErrorText` (a stale save shows the newer value and keeps it). Keys with
-`requiresApproval` save as pending; a facility or department scope must belong to the tenant. WEB-006 swaps the adapter for the HTTP one from CORE-031.
+`requiresApproval` save as pending. `InMemorySettingsApi` (`libs/core/settings-memory.ts`) holds
+synthetic keys and overrides; a facility or department scope must belong to the tenant. WEB-006 swaps
+in the HTTP adapter from CORE-031.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
