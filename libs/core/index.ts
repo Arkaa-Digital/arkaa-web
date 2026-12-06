@@ -22,6 +22,7 @@ export {
 export { withArkaaHeaders } from './headers';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
+export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
 export { type ScreenShortcuts, type ShellShortcutActions, ShortcutMap } from './shortcuts';
 export { ShellShortcuts } from './shell-shortcuts';
 
@@ -84,6 +85,18 @@ export {
   remoteMenu,
   withRemoteRoutes,
 } from './remotes';
+export {
+  GlobalIndicatorApi,
+  GlobalIndicatorError,
+  type GlobalIndicatorErrorCode,
+  type IndicatorDetail,
+  type IndicatorSummary,
+  indicatorErrorText,
+  type IndicatorValue,
+  InMemoryGlobalIndicatorApi,
+  moveCode,
+  type NewIndicatorValue,
+} from './global-indicators';
 export {
   checkPermission,
   holdsAdmin,

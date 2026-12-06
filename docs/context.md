@@ -64,15 +64,27 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-WEB-017 part 1: `libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
+WEB-013 adds MDM-S01/S02 Global Indicators at `/admin/masters` (`apps/shell/global-indicators.ts`;
+the route needs `MDM.MASTER.VIEW`, other roles get "Not available yet"): indicators grouped by
+module with search and a system marker; per indicator add a value (drawer), relabel, move up or
+down and deactivate. `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port and
+`InMemoryGlobalIndicatorApi` with synthetic data; BR-MDM-01 (code unique per indicator, upper
+case, read-only; system values can be relabelled but not deactivated; display text required) is enforced in the adapter
+and must be enforced again by the CORE-032 HTTP API. WEB-006 swaps in the HTTP adapter.
+
+Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
+
+WEB-017 adds IAM-S03 Roles and permissions at `/admin/roles` (`apps/shell/roles.ts`, route and menu
+need `IAM.ROLE.VIEW`): role list with templates marked, clone under a new code and name, a
+permission grid by module and screen (one tick per action, no SA.*), the requires-MFA flag
+(forced on while admin permissions are ticked) and "Who has this role".
+`libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
 permissions and holders, clone under a new code and name, set permissions and the MFA flag, the
 permission catalogue by module and screen) and `InMemoryRoleApi` with synthetic default roles and
 users. `checkPermission` enforces BR-IAM-01 (MODULE.SCREEN.ACTION from the catalogue, including
-module-specific actions) and BR-IAM-02 (SA.* never); default roles are read-only templates; a role
+module-specific actions) and BR-IAM-02 (SA._ never); default roles are read-only templates; a role
 holding admin-screen permissions must keep requires-MFA (BR-IAM-05). WEB-005 swaps in the HTTP
 adapter from CORE-007.
-
-Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 
 WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps Ctrl+K
 (focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
@@ -92,6 +104,11 @@ reach the floor), and `pnpm audit --audit-level high`.
 build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
 `tools/quality-gates.spec.ts` checks the gates.
 
+WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
+warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
+CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
+the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+
 WEB-014 part 1: `libs/core/settings.ts` holds the `SettingsApi` port
 (list keys by module with search, get a key with its overrides, departments of a facility, set an
 override with an expected version). Pure rules:
@@ -101,6 +118,13 @@ override with an expected version). Pure rules:
 `requiresApproval` save as pending. `InMemorySettingsApi` (`libs/core/settings-memory.ts`) holds
 synthetic keys and overrides; a facility or department scope must belong to the tenant. WEB-006 swaps
 in the HTTP adapter from CORE-031.
+
+WEB-022 part 1 (frontend standard §6.1): production builds of `shell` and `template-remote` fail
+above the budgets in `angular.json` (initial 300 kB, any script 150 kB, any component style 6 kB;
+raw size, stricter than the compressed figures of the standard). Packages shared through Native
+Federation are emitted separately and are not counted by these budgets. Still to do in WEB-022:
+runtime `/assets/config.json`, interceptor chain in `core/http`, zoneless/OnPush and strict flags,
+80% coverage, then the core/shared/features folder move once the open web PRs have merged.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
