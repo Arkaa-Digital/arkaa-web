@@ -22,6 +22,7 @@ export {
 export { withArkaaHeaders } from './headers';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
+export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
 
 export interface ArkaaAuthConfig {
   /** Keycloak realm issuer, e.g. http://localhost:8080/realms/arkaa-dev */
