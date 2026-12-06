@@ -99,8 +99,7 @@ templates, clone a template into DRAFT v1, get a version's text, validate, save 
 version, test a version, publish). `validateWorkflow` checks the
 text form (known fields and step types, unique ids, references, bracketed conditions, an end step)
 and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: a test run moves a DRAFT
-without issues to TESTED, only a TESTED version publishes. WEB-016 part 2 adds the in-memory
-adapter; WEB-008 the HTTP one from CORE-016.
+without issues to TESTED, only a TESTED version publishes. `InMemoryWorkflowApi` (`libs/core/workflows-memory.ts`) holds synthetic workflows and templates; its test run checks validation only, and publishing retires the previous PUBLISHED version. WEB-008 swaps in the HTTP adapter and the CORE-016 dry run.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
