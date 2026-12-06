@@ -112,3 +112,4 @@ export {
   type SettingValue,
   validateSetting,
 } from './settings';
+export { InMemorySettingsApi } from './settings-memory';
