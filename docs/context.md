@@ -64,7 +64,12 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
+WEB-016 adds HUB-S01 Workflow Library at `/admin/workflows` (data table with Module and Status
+filters, "Clone a template" drawer) and the HUB-S02 text editor at `/admin/workflows/:id`
+(`apps/shell/workflows.ts`): published versions are read-only until "Edit as new draft",
+Validate lists issues by line, Save draft adds a version, Publish is enabled only for TESTED. The
+route and menu need `HUB.WORKFLOW.VIEW` (added to the tenant-admin mock with the `HUB` licence).
+`libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
 version, publish) and `InMemoryWorkflowApi` with synthetic workflows. `validateWorkflow` checks the
 text form (known fields and step types, unique ids, references, bracketed conditions, an end step)
