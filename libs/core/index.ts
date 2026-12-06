@@ -7,6 +7,7 @@ import {
   withAppInitializerAuthCheck,
 } from 'angular-auth-oidc-client';
 import { withArkaaHeaders } from './headers';
+import { errorInterceptor } from './http-errors';
 import { MockSessionApi, SessionApi } from './session';
 import { API_BASE_URL, ShellSession } from './shell-session';
 
@@ -20,6 +21,13 @@ export {
   type UserClaims,
 } from './session';
 export { withArkaaHeaders } from './headers';
+export {
+  AppError,
+  type AppErrorKind,
+  errorInterceptor,
+  type FieldError,
+  toAppError,
+} from './http-errors';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
 export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
@@ -74,7 +82,9 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
       },
       withAppInitializerAuthCheck(),
     ),
-    provideHttpClient(withInterceptors([authInterceptor(), arkaaHeadersInterceptor])),
+    provideHttpClient(
+      withInterceptors([authInterceptor(), arkaaHeadersInterceptor, errorInterceptor]),
+    ),
     { provide: API_BASE_URL, useValue: config.apiBaseUrl },
     { provide: SessionApi, useClass: MockSessionApi },
   ]);
