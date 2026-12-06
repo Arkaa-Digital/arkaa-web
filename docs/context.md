@@ -64,7 +64,7 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-WEB-014 adds CFG-S01 Configuration Centre at `/admin/settings` (`apps/shell/settings.ts`; the route
+WEB-014 adds CFG-S01 Configuration Centre at `/admin/settings` (`libs/admin/settings.ts`, unit-tested on the in-memory adapter; the route
 needs `CFG.SETTING.VIEW`, other roles get "Not available yet"; level, facility and department
 pickers show the effective value and its source). `libs/core/settings.ts` holds the `SettingsApi` port
 (list keys by module with search, get a key with its overrides, departments of a facility, set an

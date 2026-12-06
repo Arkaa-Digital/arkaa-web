@@ -73,7 +73,8 @@ bootstrapApplication(Shell, {
             canMatch: [canViewRemote],
             data: { permission: 'CFG.SETTING.VIEW' },
             providers: [{ provide: SettingsApi, useClass: InMemorySettingsApi }],
-            loadComponent: () => import('./settings').then((m) => m.ConfigurationCentre),
+            loadComponent: () =>
+              import('../../libs/admin/settings').then((m) => m.ConfigurationCentre),
           },
           { path: '**', component: NotReady },
         ],
