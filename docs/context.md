@@ -72,3 +72,15 @@ the returned function on destroy. The header "Shortcuts" button opens the help p
 
 Next: WEB-013 and WEB-014 build the Global Indicator and Configuration Centre screens on
 in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/007.
+
+WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
+accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
+below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
+existing files that Playwright covers are a recorded baseline by path, remove entries as unit tests
+reach the floor), and `pnpm audit --audit-level high`.
+`pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
+build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
+`tools/quality-gates.spec.ts` checks the gates.
+
+Next: admin screens WEB-005/006 need
+CORE-006/007 and CORE-010/011.
