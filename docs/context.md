@@ -103,5 +103,12 @@ reach the floor), and `pnpm audit --audit-level high`.
 build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
 `tools/quality-gates.spec.ts` checks the gates.
 
+WEB-022 part 1 (frontend standard §6.1): production builds of `shell` and `template-remote` fail
+above the budgets in `angular.json` (initial 300 kB, any script 150 kB, any component style 6 kB;
+raw size, stricter than the compressed figures of the standard). Packages shared through Native
+Federation are emitted separately and are not counted by these budgets. Still to do in WEB-022:
+runtime `/assets/config.json`, interceptor chain in `core/http`, zoneless/OnPush and strict flags,
+80% coverage, then the core/shared/features folder move once the open web PRs have merged.
+
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
