@@ -1,0 +1,122 @@
+import { Injectable } from '@angular/core';
+
+/** IAM-S01 user list. */
+export type UserStatus = 'INVITED' | 'ACTIVE' | 'DISABLED';
+
+export interface UserSummary {
+  id: string;
+  name: string;
+  login: string;
+  email: string;
+  status: UserStatus;
+  roles: string[];
+  lastLogin: string | null;
+}
+
+export interface UserQuery {
+  text?: string;
+  status?: UserStatus;
+  role?: string;
+}
+
+export interface Invite {
+  name: string;
+  email: string;
+  facilityId: string;
+  role: string;
+}
+
+export type UserErrorCode = 'not-found' | 'no-role' | 'invalid-email' | 'duplicate-email';
+
+export class UserError extends Error {
+  constructor(readonly code: UserErrorCode) {
+    super(code);
+  }
+}
+
+/** BR-IAM-08: no active role, no sign-in; BR-IAM-04: disabled users cannot sign in. */
+export const canSignIn = (user: Pick<UserSummary, 'status' | 'roles'>) =>
+  user.status !== 'DISABLED' && user.roles.length > 0;
+
+/** Port for IAM-S01; WEB-005 provides the HTTP adapter from CORE-007. */
+export abstract class UserApi {
+  abstract search(query: UserQuery): Promise<UserSummary[]>;
+  abstract invite(input: Invite): Promise<UserSummary>;
+  /** Users are disabled, never deleted (BR-IAM-04). */
+  abstract disable(id: string): Promise<UserSummary>;
+  abstract enable(id: string): Promise<UserSummary>;
+}
+
+const user = (
+  n: number,
+  login: string,
+  name: string,
+  roles: string[],
+  status: UserStatus = 'ACTIVE',
+): UserSummary => ({
+  id: `0190b000-0000-7000-8000-00000000000${n}`,
+  name,
+  login,
+  email: `${login}@example.test`,
+  status,
+  roles,
+  lastLogin: status === 'ACTIVE' ? '2026-12-01T09:00:00Z' : null,
+});
+
+/** Synthetic users only. */
+@Injectable()
+export class InMemoryUserApi extends UserApi {
+  private readonly users: UserSummary[] = [
+    user(1, 'admin.one', 'Admin One', ['tenant-admin']),
+    user(2, 'doctor.one', 'Doctor One', ['doctor']),
+    user(3, 'nurse.one', 'Nurse One', ['nurse']),
+    user(4, 'clerk.old', 'Former Clerk', ['front-office'], 'DISABLED'),
+  ];
+
+  async search({ text = '', status, role }: UserQuery) {
+    const term = text.trim().toLowerCase();
+    return structuredClone(
+      this.users.filter(
+        (u) =>
+          (!term || u.name.toLowerCase().includes(term) || u.login.includes(term)) &&
+          (!status || u.status === status) &&
+          (!role || u.roles.includes(role)),
+      ),
+    );
+  }
+
+  async invite({ name, email, role }: Invite) {
+    if (!role.trim()) throw new UserError('no-role');
+    const address = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw new UserError('invalid-email');
+    if (this.users.some((u) => u.email === address)) throw new UserError('duplicate-email');
+    const added: UserSummary = {
+      id: crypto.randomUUID(),
+      name: name.trim(),
+      login: address.split('@')[0],
+      email: address,
+      status: 'INVITED',
+      roles: [role],
+      lastLogin: null,
+    };
+    this.users.push(added);
+    return structuredClone(added);
+  }
+
+  async disable(id: string) {
+    this.find(id).status = 'DISABLED';
+    return structuredClone(this.find(id));
+  }
+
+  async enable(id: string) {
+    const target = this.find(id);
+    target.status = target.lastLogin ? 'ACTIVE' : 'INVITED';
+    return structuredClone(target);
+  }
+
+  private find(id: string) {
+    const found = this.users.find((u) => u.id === id);
+    if (!found) throw new UserError('not-found');
+    return found;
+  }
+}

@@ -82,3 +82,14 @@ export {
   remoteMenu,
   withRemoteRoutes,
 } from './remotes';
+export {
+  canSignIn,
+  InMemoryUserApi,
+  type Invite,
+  UserApi,
+  UserError,
+  type UserErrorCode,
+  type UserQuery,
+  type UserStatus,
+  type UserSummary,
+} from './users';
