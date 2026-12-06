@@ -96,7 +96,6 @@ export {
   type RoleSummary,
 } from './roles';
 export {
-  InMemoryWorkflowApi,
   validateWorkflow,
   WorkflowApi,
   WorkflowError,
