@@ -64,15 +64,27 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-WEB-017 part 1: `libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
+WEB-013 adds MDM-S01/S02 Global Indicators at `/admin/masters` (`apps/shell/global-indicators.ts`;
+the route needs `MDM.MASTER.VIEW`, other roles get "Not available yet"): indicators grouped by
+module with search and a system marker; per indicator add a value (drawer), relabel, move up or
+down and deactivate. `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port and
+`InMemoryGlobalIndicatorApi` with synthetic data; BR-MDM-01 (code unique per indicator, upper
+case, read-only; system values can be relabelled but not deactivated; display text required) is enforced in the adapter
+and must be enforced again by the CORE-032 HTTP API. WEB-006 swaps in the HTTP adapter.
+
+Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
+
+WEB-017 adds IAM-S03 Roles and permissions at `/admin/roles` (`apps/shell/roles.ts`, route and menu
+need `IAM.ROLE.VIEW`): role list with templates marked, clone under a new code and name, a
+permission grid by module and screen (one tick per action, no SA.*), the requires-MFA flag
+(forced on while admin permissions are ticked) and "Who has this role".
+`libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
 permissions and holders, clone under a new code and name, set permissions and the MFA flag, the
 permission catalogue by module and screen) and `InMemoryRoleApi` with synthetic default roles and
 users. `checkPermission` enforces BR-IAM-01 (MODULE.SCREEN.ACTION from the catalogue, including
-module-specific actions) and BR-IAM-02 (SA.* never); default roles are read-only templates; a role
+module-specific actions) and BR-IAM-02 (SA._ never); default roles are read-only templates; a role
 holding admin-screen permissions must keep requires-MFA (BR-IAM-05). WEB-005 swaps in the HTTP
 adapter from CORE-007.
-
-Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 
 WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps Ctrl+K
 (focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
@@ -92,10 +104,17 @@ reach the floor), and `pnpm audit --audit-level high`.
 build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
 `tools/quality-gates.spec.ts` checks the gates.
 
-WEB-014 adds the CFG-S01 Configuration Centre at `/admin/settings` (route needs `CFG.SETTING.VIEW`,
-other roles get "Not available yet"); the screen (`libs/admin/settings.ts`, unit-tested on
+WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
+warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
+CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
+the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+
+WEB-014 parts 3-4: the CFG-S01 Configuration Centre at `/admin/settings` (route needs
+`CFG.SETTING.VIEW`, other roles get "Not available yet"); the screen (`libs/admin/settings.ts`, unit-tested on
 the in-memory adapter) with level, facility and department pickers that show the effective value and
-its source. `libs/core/settings.ts` holds the `SettingsApi` port
+its source.
+
+WEB-014 part 1: `libs/core/settings.ts` holds the `SettingsApi` port
 (list keys by module with search, get a key with its overrides, departments of a facility, set an
 override with an expected version). Pure rules:
 `resolveEffective` (BR-CFG-01, department → facility → tenant → default, pending values ignored),
@@ -104,6 +123,36 @@ override with an expected version). Pure rules:
 `requiresApproval` save as pending. `InMemorySettingsApi` (`libs/core/settings-memory.ts`) holds
 synthetic keys and overrides; a facility or department scope must belong to the tenant. WEB-006 swaps
 in the HTTP adapter from CORE-031.
+
+WEB-016 part 3: HUB-S01 Workflow Library (data table with Module and Status
+filters, "Clone a template" drawer) and the HUB-S02 text editor
+(`libs/admin/workflows.ts`, unit-tested on the in-memory adapter): published versions are read-only until "Edit as new draft",
+Validate lists issues by line, Save draft adds a version, Run test moves a saved DRAFT without issues to TESTED, Publish is
+enabled only for a TESTED version with no unsaved edits.
+
+WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
+templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
+version, test a version, publish). `validateWorkflow` checks the
+text form (known fields and step types, unique ids, references, bracketed conditions, an end step)
+and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: a test run moves a DRAFT
+without issues to TESTED, only a TESTED version publishes. `InMemoryWorkflowApi` (`libs/core/workflows-memory.ts`) holds synthetic workflows and templates; its test run checks validation only, and publishing retires the previous PUBLISHED version. WEB-008 swaps in the HTTP adapter and the CORE-016 dry run.
+
+WEB-022 part 2 (frontend standard §5.1): every Arkaa API call carries `X-Correlation-Id`; every
+non-GET write carries an `Idempotency-Key` (a caller's key is kept for retries). `errorInterceptor`
+(`libs/core/http-errors.ts`, last in the chain) turns failures into a typed `AppError` (kind, status,
+code, field errors) from the RFC 9457 problem body and never passes on text that looks like a stack
+trace. Still to do: single-flight token refresh, offline and loading interceptors, timeouts.
+WEB-022 part 1 (frontend standard §6.1): production builds of `shell` and `template-remote` fail
+above the budgets in `angular.json` (initial 300 kB, any script 150 kB, any component style 6 kB;
+raw size, stricter than the compressed figures of the standard). Packages shared through Native
+Federation are emitted separately and are not counted by these budgets. Still to do in WEB-022:
+runtime `/assets/config.json`, interceptor chain in `core/http`, zoneless/OnPush and strict flags,
+80% coverage, then the core/shared/features folder move once the open web PRs have merged.
+
+WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
+(`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
+missing or invalid file stops start-up with a clear error. The development file is
+`apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
