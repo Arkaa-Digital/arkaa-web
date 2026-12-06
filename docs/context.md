@@ -119,12 +119,30 @@ override with an expected version). Pure rules:
 synthetic keys and overrides; a facility or department scope must belong to the tenant. WEB-006 swaps
 in the HTTP adapter from CORE-031.
 
+WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
+templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
+version, test a version, publish). `validateWorkflow` checks the
+text form (known fields and step types, unique ids, references, bracketed conditions, an end step)
+and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: a test run moves a DRAFT
+without issues to TESTED, only a TESTED version publishes. WEB-016 part 2 adds the in-memory
+adapter; WEB-008 the HTTP one from CORE-016.
+
+WEB-022 part 2 (frontend standard §5.1): every Arkaa API call carries `X-Correlation-Id`; every
+non-GET write carries an `Idempotency-Key` (a caller's key is kept for retries). `errorInterceptor`
+(`libs/core/http-errors.ts`, last in the chain) turns failures into a typed `AppError` (kind, status,
+code, field errors) from the RFC 9457 problem body and never passes on text that looks like a stack
+trace. Still to do: single-flight token refresh, offline and loading interceptors, timeouts.
 WEB-022 part 1 (frontend standard §6.1): production builds of `shell` and `template-remote` fail
 above the budgets in `angular.json` (initial 300 kB, any script 150 kB, any component style 6 kB;
 raw size, stricter than the compressed figures of the standard). Packages shared through Native
 Federation are emitted separately and are not counted by these budgets. Still to do in WEB-022:
 runtime `/assets/config.json`, interceptor chain in `core/http`, zoneless/OnPush and strict flags,
 80% coverage, then the core/shared/features folder move once the open web PRs have merged.
+
+WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
+(`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
+missing or invalid file stops start-up with a clear error. The development file is
+`apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
