@@ -12,7 +12,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "start:template": "ng serve template-remote"
+    "start:template": "ng serve template-remote",
+    "audit": "pnpm audit --audit-level high"
   },
   "dependencies": {
     "@angular/common": "~21.2.0",
@@ -25,7 +26,7 @@
     "@primeuix/themes": "^2.0.0",
     "angular-auth-oidc-client": "22.0.3",
     "es-module-shims": "1.10.1",
-    "fflate": "0.8.2",
+    "fflate": "0.8.3",
     "primeng": "^21.0.0",
     "rxjs": "^7.8.0"
   },
@@ -36,6 +37,7 @@
     "@angular/compiler-cli": "~21.2.0",
     "@playwright/test": "^1.58.0",
     "@tailwindcss/postcss": "^4.1.0",
+    "@vitest/coverage-v8": "4.1.12",
     "angular-eslint": "^21.0.0",
     "eslint": "^9.0.0",
     "postcss": "^8.5.0",
