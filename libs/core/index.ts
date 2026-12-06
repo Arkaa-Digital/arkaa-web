@@ -24,6 +24,8 @@ export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
 export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
 export { DRAFT_STORAGE, IDLE_SETTING, IdleSession } from './idle-session';
+export { type ScreenShortcuts, type ShellShortcutActions, ShortcutMap } from './shortcuts';
+export { ShellShortcuts } from './shell-shortcuts';
 
 export interface ArkaaAuthConfig {
   /** Keycloak realm issuer, e.g. http://localhost:8080/realms/arkaa-dev */
@@ -84,3 +86,26 @@ export {
   remoteMenu,
   withRemoteRoutes,
 } from './remotes';
+export {
+  GlobalIndicatorApi,
+  GlobalIndicatorError,
+  type GlobalIndicatorErrorCode,
+  type IndicatorDetail,
+  type IndicatorSummary,
+  indicatorErrorText,
+  type IndicatorValue,
+  InMemoryGlobalIndicatorApi,
+  moveCode,
+  type NewIndicatorValue,
+} from './global-indicators';
+export {
+  checkPermission,
+  holdsAdmin,
+  InMemoryRoleApi,
+  type PermissionEntry,
+  RoleApi,
+  type RoleDetail,
+  RoleError,
+  type RoleErrorCode,
+  type RoleSummary,
+} from './roles';

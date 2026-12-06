@@ -1,5 +1,14 @@
 import { NgComponentOutlet } from '@angular/common';
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  type ElementRef,
+  HostListener,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   buildMenu,
@@ -8,6 +17,8 @@ import {
   RemoteRegistry,
   remoteMenu,
   ShellSession,
+  ShellShortcuts,
+  ShortcutMap,
 } from '@arkaa/core';
 import { ThemeToggle } from '@arkaa/ui';
 import { SHELL_MENU } from './menu';
@@ -54,7 +65,15 @@ import { SHELL_MENU } from './menu';
             }
           </select>
         </label>
+        <input
+          #search
+          type="search"
+          aria-label="Search"
+          placeholder="Search (Ctrl+K)"
+          class="min-h-10 rounded border border-border bg-surface px-2"
+        />
         <span class="ml-auto">{{ session.user()?.username }}</span>
+        <button type="button" class="min-h-10 px-3" (click)="help.showModal()">Shortcuts</button>
         <arkaa-theme-toggle />
         <button type="button" class="min-h-10 px-3" (click)="session.signOut()">Sign out</button>
       </header>
@@ -110,6 +129,22 @@ import { SHELL_MENU } from './menu';
           <div class="p-6"><router-outlet /></div>
         </main>
       </div>
+      <dialog
+        #help
+        aria-labelledby="shortcut-help-title"
+        class="rounded border border-border bg-surface p-6"
+      >
+        <h2 id="shortcut-help-title" class="text-section font-semibold">Keyboard shortcuts</h2>
+        <dl class="my-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
+          @for (shortcut of shortcutHelp; track shortcut.keys) {
+            <dt>
+              <kbd>{{ shortcut.keys }}</kbd>
+            </dt>
+            <dd>{{ shortcut.action }}</dd>
+          }
+        </dl>
+        <form method="dialog"><button type="submit" class="min-h-10 px-3">Close</button></form>
+      </dialog>
     }
   `,
 })
@@ -129,6 +164,21 @@ export class Layout {
     ),
   );
 
+  protected readonly shortcutHelp = ShortcutMap.help;
+  private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
+  /** BR-SHL-06: Alt+n follows the visible menu, so hidden sections are skipped. */
+  private readonly shortcuts = inject(ShellShortcuts).attach({
+    focusSearch: () => this.search()?.nativeElement.focus(),
+    openSection: (index) => {
+      const item = this.menu()[index];
+      if (item) void this.router.navigateByUrl(item.route);
+    },
+    closeDrawer: () => {
+      const open = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
+      open.item(open.length - 1)?.close();
+    },
+  });
+
   constructor() {
     void this.start();
     // BR-SHL-02: the idle countdown runs once a facility is chosen, and restarts per facility.
@@ -136,6 +186,12 @@ export class Layout {
       if (this.facility()) this.idle.start();
       else this.idle.stop();
     });
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  protected onKeydown(event: KeyboardEvent) {
+    if (!this.facility()) return;
+    this.shortcuts.handle(event);
   }
 
   private async start() {
