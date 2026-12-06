@@ -128,8 +128,8 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
               </label>
             }
             <p>Effective here: {{ show(effective().value) }} (from {{ source() }})</p>
-            <label class="grid gap-1">
-              {{ valueLabel() }}
+            <div class="grid gap-1">
+              <span aria-hidden="true">{{ valueLabel() }}</span>
               @switch (setting.key.type) {
                 @case ('boolean') {
                   <select
@@ -164,7 +164,7 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
                   />
                 }
               }
-            </label>
+            </div>
             <button type="button" class="min-h-10 rounded border border-border" (click)="save()">
               Save
             </button>
