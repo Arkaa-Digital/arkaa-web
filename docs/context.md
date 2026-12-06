@@ -97,7 +97,7 @@ in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/0
 
 WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
 accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
-below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
+below 80% statements (raised from 70% by WEB-022) across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
 existing files that Playwright covers are a recorded baseline by path, remove entries as unit tests
 reach the floor), and `pnpm audit --audit-level high`.
 `pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
