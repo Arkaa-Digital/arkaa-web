@@ -154,3 +154,4 @@ export {
   type WorkflowTemplate,
   type WorkflowVersion,
 } from './workflows';
+export { InMemoryWorkflowApi } from './workflows-memory';
