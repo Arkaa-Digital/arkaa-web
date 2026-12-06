@@ -25,6 +25,13 @@ export { PatientBannerSlot } from './patient-banner';
 export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
 export { type ScreenShortcuts, type ShellShortcutActions, ShortcutMap } from './shortcuts';
 export { ShellShortcuts } from './shell-shortcuts';
+export {
+  loadRuntimeConfig,
+  parseRuntimeConfig,
+  type RuntimeConfig,
+  runtimeConfig,
+  RuntimeConfigError,
+} from './runtime-config';
 
 export interface ArkaaAuthConfig {
   /** Keycloak realm issuer, e.g. http://localhost:8080/realms/arkaa-dev */

@@ -123,5 +123,10 @@ Federation are emitted separately and are not counted by these budgets. Still to
 runtime `/assets/config.json`, interceptor chain in `core/http`, zoneless/OnPush and strict flags,
 80% coverage, then the core/shared/features folder move once the open web PRs have merged.
 
+WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
+(`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
+missing or invalid file stops start-up with a clear error. The development file is
+`apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
+
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
