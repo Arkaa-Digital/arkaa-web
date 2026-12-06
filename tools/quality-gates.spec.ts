@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { matchesGlob } from 'node:path';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
-import config from '../vitest.config';
+import config, { COVERAGE_BASELINE } from '../vitest.config';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { scripts: Record<string, string> };
 const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
@@ -25,6 +26,24 @@ describe('quality gates', () => {
     expect(coverage && 'thresholds' in coverage ? coverage.thresholds : undefined).toEqual({
       statements: 70,
     });
+  });
+
+  it('measures application and library sources, with exceptions recorded by path', () => {
+    const coverage = config.test?.coverage;
+    const include = (coverage && 'include' in coverage ? coverage.include : undefined) ?? [];
+    const exclude = (coverage && 'exclude' in coverage ? coverage.exclude : undefined) ?? [];
+    const measured = (file: string) =>
+      include.some((glob) => matchesGlob(file, glob)) &&
+      !exclude.some((glob) => matchesGlob(file, glob));
+
+    expect(measured('apps/shell/patient-search.ts')).toBe(true);
+    expect(measured('apps/template-remote/record-list.ts')).toBe(true);
+    expect(measured('libs/ui/new-widget.ts')).toBe(true);
+    expect(measured('apps/shell/menu.spec.ts')).toBe(false);
+    expect(measured('apps/shell/main.ts')).toBe(false);
+    for (const file of COVERAGE_BASELINE) {
+      expect(existsSync(file), file).toBe(true);
+    }
   });
 
   it('reports template accessibility problems as errors', async () => {

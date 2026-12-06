@@ -1,11 +1,16 @@
 import { defineConfig } from 'vitest/config';
 
+/** Application entry points only bootstrap Angular; they hold no logic to unit test. */
+export const ENTRY_POINTS = ['apps/**/main.ts', 'apps/**/bootstrap.ts'];
+
 /**
  * Coverage baseline recorded by WEB-010: these files existed before the gate and are exercised
  * by the Playwright suites (e2e/) rather than unit tests. New files are measured; remove an entry
  * once its unit tests reach the floor.
  */
-const COVERAGE_BASELINE = [
+export const COVERAGE_BASELINE = [
+  'apps/shell/layout.ts',
+  'apps/shell/menu.ts',
   'libs/core/shell-session.ts',
   'libs/ui/fields/date-age-field.ts',
   'libs/ui/fields/digits-field.ts',
@@ -24,13 +29,13 @@ const COVERAGE_BASELINE = [
 
 export default defineConfig({
   test: {
-    include: ['libs/**/*.spec.ts', 'tools/**/*.spec.ts'],
+    include: ['apps/**/*.spec.ts', 'libs/**/*.spec.ts', 'tools/**/*.spec.ts'],
     setupFiles: ['./vitest.setup.ts'],
     coverage: {
       enabled: true,
       provider: 'v8',
-      include: ['libs/**/*.ts'],
-      exclude: ['libs/**/*.spec.ts', 'libs/**/index.ts', ...COVERAGE_BASELINE],
+      include: ['apps/**/*.ts', 'libs/**/*.ts'],
+      exclude: ['**/*.spec.ts', 'libs/**/index.ts', ...ENTRY_POINTS, ...COVERAGE_BASELINE],
       reporter: ['text-summary', 'html', 'lcov'],
       thresholds: { statements: 70 },
     },
