@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   GlobalIndicatorApi,
   type IndicatorDetail,
@@ -12,6 +12,7 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
 /** MDM-S01 Global Indicator list and MDM-S02 detail (BR-MDM-01). */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-global-indicators',
   imports: [Drawer],
   template: `

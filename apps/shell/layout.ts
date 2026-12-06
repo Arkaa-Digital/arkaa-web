@@ -1,5 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
   computed,
   type ElementRef,
@@ -22,6 +23,7 @@ import { ThemeToggle } from '@arkaa/ui';
 import { SHELL_MENU } from './menu';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-layout',
   imports: [NgComponentOutlet, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggle],
   template: `
@@ -182,6 +184,7 @@ export class Layout {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-home',
   template: `<h1 class="text-page font-semibold">Welcome, {{ session.user()?.username }}</h1>
     <p>{{ session.facilities.current()?.name }}</p>`,
@@ -191,6 +194,7 @@ export class Home {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-not-ready',
   template: `<h1 class="text-page font-semibold">Not available yet</h1>
     <p>This screen arrives with its module.</p>`,

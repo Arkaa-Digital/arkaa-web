@@ -1,10 +1,11 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { FieldsDemo } from './fields/fields-demo';
 import { DrawerFormDemo } from './form/drawer-form-demo';
 import { TableDemo } from './table/table-demo';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-ui-catalog',
   imports: [ButtonModule, DrawerFormDemo, FieldsDemo, TableDemo],
   template: `

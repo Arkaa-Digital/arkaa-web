@@ -1,4 +1,11 @@
-import { Component, forwardRef, input, type OnDestroy, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  forwardRef,
+  input,
+  type OnDestroy,
+  signal,
+} from '@angular/core';
 import {
   type ControlValueAccessor,
   NG_VALIDATORS,
@@ -24,6 +31,7 @@ let nextId = 0;
 
 /** Repeating document rows: name, type, number and one file each (registration "Supporting Documents"). */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-file-repeater',
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => FileRepeater), multi: true },
@@ -132,7 +140,7 @@ export class FileRepeater implements ControlValueAccessor, Validator, OnDestroy 
   }
 
   protected remove(index: number) {
-    this.release(this.rows()[index].file);
+    this.release(this.rows()[index]?.file ?? null);
     this.keys.update((keys) => keys.filter((_, i) => i !== index));
     this.update(this.rows().filter((_, i) => i !== index));
   }
@@ -150,7 +158,7 @@ export class FileRepeater implements ControlValueAccessor, Validator, OnDestroy 
       element.value = '';
       return;
     }
-    this.release(this.rows()[index].file);
+    this.release(this.rows()[index]?.file ?? null);
     this.previews.set(file, URL.createObjectURL(file));
     this.patch(index, { file });
     this.onTouched();
