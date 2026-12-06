@@ -115,7 +115,9 @@ override with an expected version). Pure rules:
 `resolveEffective` (BR-CFG-01, department → facility → tenant → default, pending values ignored),
 `validateSetting` (number range TC-CFG-04, boolean, enum, duration in whole minutes stored as
 `PT<n>M`) and `saveErrorText` (a stale save shows the newer value and keeps it). Keys with
-`requiresApproval` save as pending. WEB-014 part 2 adds the in-memory adapter; WEB-006 the HTTP one from CORE-031.
+`requiresApproval` save as pending. `InMemorySettingsApi` (`libs/core/settings-memory.ts`) holds
+synthetic keys and overrides; a facility or department scope must belong to the tenant. WEB-006 swaps
+in the HTTP adapter from CORE-031.
 
 WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
