@@ -102,6 +102,19 @@ describe('InMemoryWorkflowApi', () => {
     ).toBe('PUBLISHED');
   });
 
+  it('moves a saved draft through test to publish (BR-HUB-02 lifecycle)', async () => {
+    const api = new InMemoryWorkflowApi();
+    const [draft] = await api.list({ status: 'DRAFT' });
+    const broken = await api.saveDraft(draft.id, 'name: x');
+    const failed = await api.test(draft.id, broken.version);
+    expect(failed.version.status).toBe('DRAFT');
+    expect(failed.issues.length).toBeGreaterThan(0);
+    const fixed = await api.saveDraft(draft.id, VALID);
+    expect((await api.test(draft.id, fixed.version)).version.status).toBe('TESTED');
+    expect((await api.publish(draft.id, fixed.version)).status).toBe('PUBLISHED');
+    await expect(api.test(draft.id, 99)).rejects.toEqual(new WorkflowError('not-found'));
+  });
+
   it('validates through the port and rejects unknown workflows', async () => {
     const api = new InMemoryWorkflowApi();
     expect(await api.validate('name: x\ntrigger: t\nsteps:')).toEqual([

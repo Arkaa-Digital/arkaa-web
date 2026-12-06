@@ -126,6 +126,9 @@ export class WorkflowLibrary {
           <button type="button" [class]="button" [disabled]="readOnly()" (click)="save()">
             Save draft
           </button>
+          <button type="button" [class]="button" [disabled]="!canTest()" (click)="test()">
+            Run test
+          </button>
           <button type="button" [class]="button" [disabled]="!canPublish()" (click)="publish()">
             Publish
           </button>
@@ -157,6 +160,10 @@ export class WorkflowEditor {
   protected readonly canPublish = computed(
     () => this.current()?.status === 'TESTED' && this.text() === this.current()?.text,
   );
+  /** A test runs on a saved DRAFT version. */
+  protected readonly canTest = computed(
+    () => this.current()?.status === 'DRAFT' && this.text() === this.current()?.text,
+  );
   protected readonly readOnly = signal(false);
   protected readonly issues = signal<WorkflowIssue[]>([]);
   protected readonly message = signal('');
@@ -184,6 +191,15 @@ export class WorkflowEditor {
   protected async save(): Promise<void> {
     this.show(await this.api.saveDraft(this.id(), this.text()));
     this.message.set(`Saved as DRAFT version ${this.current()?.version}.`);
+  }
+
+  protected async test(): Promise<void> {
+    const { version, issues } = await this.api.test(this.id(), this.current()!.version);
+    this.show(version);
+    this.issues.set(issues);
+    this.message.set(
+      issues.length ? 'Test failed; the version stays DRAFT.' : 'Test passed: TESTED.',
+    );
   }
 
   protected async publish(): Promise<void> {

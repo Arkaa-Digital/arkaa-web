@@ -72,6 +72,12 @@ describe('WorkflowEditor (HUB-S02)', () => {
     await editor['save']();
     expect(editor['message']()).toBe('Saved as DRAFT version 3.');
     expect(editor['readOnly']()).toBe(false);
+    expect(editor['canTest']()).toBe(true);
+    await editor['test']();
+    expect(editor['message']()).toBe('Test passed: TESTED.');
+    expect(editor['canPublish']()).toBe(true);
+    await editor['publish']();
+    expect(editor['current']()?.status).toBe('PUBLISHED');
   });
 
   it('refuses to publish a draft and publishes a tested version (BR-HUB-02)', async () => {
@@ -98,6 +104,22 @@ describe('WorkflowEditor (HUB-S02)', () => {
     await tested['publish']();
     expect(tested['message']()).toBe('Published.');
     expect(tested['current']()?.status).toBe('PUBLISHED');
+  });
+
+  it('keeps a failing version in DRAFT', async () => {
+    const api = new InMemoryWorkflowApi();
+    const editor = runInInjectionContext(
+      injector(api, 'wf-purchase').injector,
+      () => new WorkflowEditor(),
+    );
+    await flush();
+    editor['text'].set('name: x');
+    expect(editor['canTest']()).toBe(false);
+    await editor['save']();
+    await editor['test']();
+    expect(editor['message']()).toBe('Test failed; the version stays DRAFT.');
+    expect(editor['issues']().length).toBeGreaterThan(0);
+    expect(editor['current']()?.status).toBe('DRAFT');
   });
 
   it('reports an unknown workflow', async () => {

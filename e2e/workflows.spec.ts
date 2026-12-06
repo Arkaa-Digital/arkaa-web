@@ -37,6 +37,10 @@ test('opens a workflow, reports a validation error by line and saves a new draft
   await page.getByRole('button', { name: 'Save draft' }).click();
   await expect(page.getByText('Version 3 · DRAFT')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Publish' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Run test' }).click();
+  await expect(page.getByText('Version 3 · TESTED')).toBeVisible();
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByText('Version 3 · PUBLISHED')).toBeVisible();
 });
 
 test('publishes a tested version only while the text is saved', async ({ page }) => {

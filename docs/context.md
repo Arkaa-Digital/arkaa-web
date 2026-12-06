@@ -64,18 +64,38 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps Ctrl+K
+(focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
+open dialog or drawer) and Ctrl+N / Ctrl+S (sent to the active screen, browser default blocked
+when no handler). Screens call `inject(ShellShortcuts).register({ create, save })` and release
+the returned function on destroy. The header "Shortcuts" button opens the help panel.
+
+Next: WEB-013 and WEB-014 build the Global Indicator and Configuration Centre screens on
+in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/007.
+
+WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
+accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
+below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
+existing files that Playwright covers are a recorded baseline by path, remove entries as unit tests
+reach the floor), and `pnpm audit --audit-level high`.
+`pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
+build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
+`tools/quality-gates.spec.ts` checks the gates.
+
 WEB-016 adds HUB-S01 Workflow Library at `/admin/workflows` (data table with Module and Status
 filters, "Clone a template" drawer) and the HUB-S02 text editor at `/admin/workflows/:id`
 (`libs/admin/workflows.ts`, unit-tested on the in-memory adapter): published versions are read-only until "Edit as new draft",
-Validate lists issues by line, Save draft adds a version, Publish is enabled only for TESTED. The
+Validate lists issues by line, Save draft adds a version, Run test moves a saved DRAFT without issues to TESTED, Publish is
+enabled only for a TESTED version with no unsaved edits. The
 route and menu need `HUB.WORKFLOW.VIEW` (added to the tenant-admin mock with the `HUB` licence).
 `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
-version, publish) and `InMemoryWorkflowApi` with synthetic workflows. `validateWorkflow` checks the
+version, test a version, publish) and `InMemoryWorkflowApi` with synthetic workflows. `validateWorkflow` checks the
 text form (known fields and step types, unique ids, references, bracketed conditions, an end step)
-and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: only a
-TESTED version publishes; publishing retires the previous PUBLISHED version. WEB-008 swaps in the
+and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: a test run moves a DRAFT
+without issues to TESTED (the in-memory adapter checks validation only; WEB-008 calls the CORE-016
+dry run), only a TESTED version publishes; publishing retires the previous PUBLISHED version. WEB-008 swaps in the
 HTTP adapter.
 
-Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
+Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
