@@ -64,6 +64,24 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps Ctrl+K
+(focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
+open dialog or drawer) and Ctrl+N / Ctrl+S (sent to the active screen, browser default blocked
+when no handler). Screens call `inject(ShellShortcuts).register({ create, save })` and release
+the returned function on destroy. The header "Shortcuts" button opens the help panel.
+
+Next: WEB-013 and WEB-014 build the Global Indicator and Configuration Centre screens on
+in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/007.
+
+WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
+accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
+below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
+existing files that Playwright covers are a recorded baseline by path, remove entries as unit tests
+reach the floor), and `pnpm audit --audit-level high`.
+`pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
+build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
+`tools/quality-gates.spec.ts` checks the gates.
+
 WEB-014 adds CFG-S01 Configuration Centre at `/admin/settings` (`libs/admin/settings.ts`, unit-tested on the in-memory adapter; the route
 needs `CFG.SETTING.VIEW`, other roles get "Not available yet"; level, facility and department
 pickers show the effective value and its source). `libs/core/settings.ts` holds the `SettingsApi` port
@@ -72,7 +90,7 @@ override with an expected version) and `InMemorySettingsApi` with synthetic keys
 `resolveEffective` (BR-CFG-01, department → facility → tenant → default, pending values ignored),
 `validateSetting` (number range TC-CFG-04, boolean, enum, duration in whole minutes stored as
 `PT<n>M`) and `saveErrorText` (a stale save shows the newer value and keeps it). Keys with
-`requiresApproval` save as pending. WEB-006 swaps the adapter for the HTTP one from CORE-031.
+`requiresApproval` save as pending; a facility or department scope must belong to the tenant. WEB-006 swaps the adapter for the HTTP one from CORE-031.
 
-Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
+Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.

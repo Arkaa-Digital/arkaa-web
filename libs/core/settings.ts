@@ -55,7 +55,7 @@ export interface OverrideChange {
   expectedVersion: number;
 }
 
-export type SettingsErrorCode = 'unknown-key' | 'invalid-value' | 'conflict';
+export type SettingsErrorCode = 'unknown-key' | 'invalid-value' | 'invalid-scope' | 'conflict';
 
 export class SettingsError extends Error {
   constructor(
@@ -281,6 +281,7 @@ export class InMemorySettingsApi extends SettingsApi {
     const setting = this.find(key);
     const checked = validateSetting(setting.key, editText(setting.key, change.value));
     if ('error' in checked) throw new SettingsError('invalid-value');
+    if (!this.validScope(change)) throw new SettingsError('invalid-scope');
     let current = setting.overrides.find(
       (o) => o.level === change.level && o.scopeId === change.scopeId,
     );
@@ -298,6 +299,13 @@ export class InMemorySettingsApi extends SettingsApi {
     return { status: pending ? ('pending' as const) : ('active' as const), detail: copy(setting) };
   }
 
+  /** Tenant has no scope; a facility or department id must be one this tenant has. */
+  private validScope({ level, scopeId }: OverrideChange): boolean {
+    if (level === 'tenant') return scopeId === null;
+    if (level === 'facility') return scopeId !== null && scopeId in DEPARTMENTS;
+    return Object.values(DEPARTMENTS).some((list) => list.some((d) => d.id === scopeId));
+  }
+
   private find(key: string): SettingDetail {
     const setting = this.settings.find((s) => s.key.key === key);
     if (!setting) throw new SettingsError('unknown-key');
@@ -313,6 +321,7 @@ export function saveErrorText(key: SettingKey, error: unknown): string {
     const shown = latest === null || latest === undefined ? 'removed' : formatSetting(key, latest);
     return `Someone else saved a newer value (${shown}). Your change was not saved.`;
   }
+  if (error.code === 'invalid-scope') return 'Choose a facility or department of this tenant.';
   return error.code === 'unknown-key'
     ? 'This setting does not exist.'
     : 'That value is not allowed.';
