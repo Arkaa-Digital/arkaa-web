@@ -82,3 +82,13 @@ export {
   remoteMenu,
   withRemoteRoutes,
 } from './remotes';
+export {
+  GlobalIndicatorApi,
+  GlobalIndicatorError,
+  type GlobalIndicatorErrorCode,
+  type IndicatorDetail,
+  type IndicatorSummary,
+  type IndicatorValue,
+  InMemoryGlobalIndicatorApi,
+  type NewIndicatorValue,
+} from './global-indicators';
