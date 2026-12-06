@@ -10,6 +10,8 @@ export interface UserSummary {
   email: string;
   status: UserStatus;
   roles: string[];
+  /** Facilities the user is assigned to. */
+  facilityIds: string[];
   lastLogin: string | null;
 }
 
@@ -26,7 +28,17 @@ export interface Invite {
   role: string;
 }
 
-export type UserErrorCode = 'not-found' | 'no-role' | 'invalid-email' | 'duplicate-email';
+export type UserErrorCode =
+  'not-found' | 'no-role' | 'unknown-role' | 'no-facility' | 'invalid-email' | 'duplicate-email';
+
+/** Role codes a tenant administrator can assign (synthetic until CORE-007 lists them). */
+export const ROLE_CODES = ['tenant-admin', 'doctor', 'nurse', 'front-office'] as const;
+
+/** Facilities of the synthetic session (MockSessionApi). */
+const DEMO_FACILITIES = [
+  '0190a000-0000-7000-8000-000000000001',
+  '0190a000-0000-7000-8000-000000000002',
+];
 
 export class UserError extends Error {
   constructor(readonly code: UserErrorCode) {
@@ -60,12 +72,15 @@ const user = (
   email: `${login}@example.test`,
   status,
   roles,
+  facilityIds: [DEMO_FACILITIES[0]],
   lastLogin: status === 'ACTIVE' ? '2026-12-01T09:00:00Z' : null,
 });
 
 /** Synthetic users only. */
 @Injectable()
 export class InMemoryUserApi extends UserApi {
+  private readonly facilities: readonly string[] = DEMO_FACILITIES;
+
   private readonly users: UserSummary[] = [
     user(1, 'admin.one', 'Admin One', ['tenant-admin']),
     user(2, 'doctor.one', 'Doctor One', ['doctor']),
@@ -85,8 +100,10 @@ export class InMemoryUserApi extends UserApi {
     );
   }
 
-  async invite({ name, email, role }: Invite) {
+  async invite({ name, email, role, facilityId }: Invite) {
     if (!role.trim()) throw new UserError('no-role');
+    if (!(ROLE_CODES as readonly string[]).includes(role)) throw new UserError('unknown-role');
+    if (!this.facilities.includes(facilityId)) throw new UserError('no-facility');
     const address = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw new UserError('invalid-email');
     if (this.users.some((u) => u.email === address)) throw new UserError('duplicate-email');
@@ -97,6 +114,7 @@ export class InMemoryUserApi extends UserApi {
       email: address,
       status: 'INVITED',
       roles: [role],
+      facilityIds: [facilityId],
       lastLogin: null,
     };
     this.users.push(added);

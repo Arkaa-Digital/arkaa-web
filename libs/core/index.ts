@@ -85,6 +85,7 @@ export {
 export {
   canSignIn,
   InMemoryUserApi,
+  ROLE_CODES,
   type Invite,
   UserApi,
   UserError,

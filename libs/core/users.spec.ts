@@ -1,6 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { canSignIn, InMemoryUserApi, UserError } from './users';
 
+const MAIN = '0190a000-0000-7000-8000-000000000001';
+
 describe('InMemoryUserApi (IAM-S01)', () => {
   let api: InMemoryUserApi;
 
@@ -25,7 +27,25 @@ describe('InMemoryUserApi (IAM-S01)', () => {
       facilityId: '0190a000-0000-7000-8000-000000000001',
       role: 'doctor',
     });
-    expect(user).toMatchObject({ status: 'INVITED', roles: ['doctor'] });
+    expect(user).toMatchObject({ status: 'INVITED', roles: ['doctor'], facilityIds: [MAIN] });
+    const [listed] = await api.search({ text: 'new.doctor' });
+    expect(listed.facilityIds).toEqual([MAIN]);
+  });
+
+  it('refuses an unknown role and leaves the list unchanged', async () => {
+    const before = await api.search({});
+    await expect(
+      api.invite({ name: 'X', email: 'x.role@example.test', facilityId: MAIN, role: 'superuser' }),
+    ).rejects.toEqual(new UserError('unknown-role'));
+    expect(await api.search({})).toEqual(before);
+  });
+
+  it('refuses a facility outside the tenant and leaves the list unchanged', async () => {
+    const before = await api.search({});
+    await expect(
+      api.invite({ name: 'X', email: 'x.fac@example.test', facilityId: 'other', role: 'doctor' }),
+    ).rejects.toEqual(new UserError('no-facility'));
+    expect(await api.search({})).toEqual(before);
   });
 
   it('BR-IAM-08: refuses an invite without an active role', async () => {
@@ -35,7 +55,7 @@ describe('InMemoryUserApi (IAM-S01)', () => {
   });
 
   it('refuses an invalid or duplicate email', async () => {
-    const base = { name: 'Someone', facilityId: 'x', role: 'doctor' };
+    const base = { name: 'Someone', facilityId: MAIN, role: 'doctor' };
     await expect(api.invite({ ...base, email: 'bad' })).rejects.toEqual(
       new UserError('invalid-email'),
     );

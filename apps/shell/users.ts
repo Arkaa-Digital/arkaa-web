@@ -5,6 +5,7 @@ import {
   UserApi,
   UserError,
   type UserErrorCode,
+  ROLE_CODES,
   type UserStatus,
   type UserSummary,
 } from '@arkaa/core';
@@ -15,6 +16,8 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
 const ERRORS: Record<UserErrorCode, string> = {
   'not-found': 'This user no longer exists',
   'no-role': 'Choose a role: a user without an active role cannot sign in',
+  'unknown-role': 'Choose a role from the list',
+  'no-facility': 'Choose a facility for this user',
   'invalid-email': 'Enter a valid email address',
   'duplicate-email': 'A user with this email already exists',
 };
@@ -134,7 +137,7 @@ export class Users {
   private readonly api = inject(UserApi);
   protected readonly session = inject(ShellSession);
   protected readonly field = field;
-  protected readonly roles = ['tenant-admin', 'doctor', 'nurse', 'front-office'];
+  protected readonly roles = ROLE_CODES;
   protected readonly users = signal<UserSummary[]>([]);
   protected readonly text = signal('');
   protected readonly status = signal<UserStatus | ''>('');
