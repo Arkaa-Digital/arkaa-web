@@ -130,6 +130,28 @@ describe('InMemorySettingsApi.setOverride', () => {
     expect(resolveEffective(await api.get(DISCOUNT), {}).value).toBe(8);
   });
 
+  it('rejects a level and scope that do not belong together', async () => {
+    const api = new InMemorySettingsApi();
+    const before = await api.get(DISCOUNT);
+    const [billing] = await api.departments(MAIN);
+    const bad = [
+      { level: 'tenant' as const, scopeId: MAIN },
+      { level: 'facility' as const, scopeId: null },
+      { level: 'facility' as const, scopeId: billing.id },
+      { level: 'facility' as const, scopeId: 'unknown-facility' },
+      { level: 'department' as const, scopeId: CITY },
+    ];
+    for (const scope of bad) {
+      await expect(
+        api.setOverride(DISCOUNT, { ...scope, value: 4, expectedVersion: 0 }),
+      ).rejects.toEqual(new SettingsError('invalid-scope'));
+    }
+    expect(await api.get(DISCOUNT)).toEqual(before);
+    expect(saveErrorText(before.key, new SettingsError('invalid-scope'))).toBe(
+      'Choose a facility or department of this tenant.',
+    );
+  });
+
   it('saves keys that need a second approver as pending, not active', async () => {
     const api = new InMemorySettingsApi();
     const result = await api.setOverride('cfg:num.patient.reset', {
