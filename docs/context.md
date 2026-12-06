@@ -69,7 +69,8 @@ profile; TEN-S02 facilities: list, add, edit, deactivate with an effective date)
 `InMemoryOrganisationApi` with synthetic data (facility ids match `MockSessionApi`). Fields follow
 the data dictionary (`tenant_master`, `facility_master`; no PAN column). Rules: `validateProfile`,
 `validateFacility`, `isGstin` (format only); BR-TEN-01 facility code upper-cased, unique per tenant
-and never changed by an edit; BR-TEN-02 no delete. WEB-005 swaps in the HTTP adapter from CORE-006.
+and never changed by an edit; BR-TEN-02 no delete, a facility stays active until its effective date in
+its own time zone (`localDate` in `libs/core/local-date.ts`), so a future date is a scheduled deactivation. WEB-005 swaps in the HTTP adapter from CORE-006.
 WEB-013 part 1: `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port (MDM-S01/S02:
 list by module with search, get, add value, relabel, reorder, deactivate) and
 `InMemoryGlobalIndicatorApi` with synthetic data. BR-MDM-01 (code unique per indicator, upper

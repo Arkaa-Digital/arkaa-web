@@ -97,10 +97,25 @@ describe('InMemoryOrganisationApi', () => {
   });
 
   it('BR-TEN-02: deactivates with an effective date and keeps the facility listed', async () => {
+    api.now = () => new Date('2027-01-01T06:00:00Z');
     const [, city] = await api.facilities();
     await api.deactivateFacility(city.id, '2027-01-01');
     const listed = (await api.facilities()).find((f) => f.id === city.id);
     expect(listed).toMatchObject({ active: false, inactiveFrom: '2027-01-01' });
+  });
+
+  it('BR-TEN-02: a future effective date keeps the facility active until that local date', async () => {
+    const [, city] = await api.facilities();
+    api.now = () => new Date('2026-12-31T12:00:00Z'); // 17:30 on 31 Dec in Asia/Kolkata
+    const scheduled = await api.deactivateFacility(city.id, '2027-01-01');
+    expect(scheduled).toMatchObject({ active: true, inactiveFrom: '2027-01-01' });
+    expect((await api.facilities())[1]).toMatchObject({ active: true });
+
+    api.now = () => new Date('2026-12-31T19:00:00Z'); // 00:30 on 1 Jan in Asia/Kolkata
+    expect((await api.facilities())[1]).toMatchObject({
+      active: false,
+      inactiveFrom: '2027-01-01',
+    });
   });
 
   it.each(['', '   ', '2027-02-30', '01-01-2027'])(
