@@ -73,4 +73,15 @@ holding admin-screen permissions must keep requires-MFA (BR-IAM-05). WEB-005 swa
 adapter from CORE-007.
 
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
+
+WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
+accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
+below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
+existing files that Playwright covers are a recorded baseline by path, remove entries as unit tests
+reach the floor), and `pnpm audit --audit-level high`.
+`pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
+build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
+`tools/quality-gates.spec.ts` checks the gates.
+
+Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
