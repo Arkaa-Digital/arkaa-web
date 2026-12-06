@@ -64,5 +64,12 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-018 adds IAM-S01 Users at `/admin/users` (`apps/shell/users.ts`; the route needs
+`IAM.USER.VIEW`): search, status filter, invite in the drawer (name, email, facility, one role),
+disable and enable. `libs/core/users.ts` holds the `UserApi` port and `InMemoryUserApi` with
+synthetic users (`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite
+needs a role and `canSignIn` is false without an active role. MFA reset waits for the auth
+service; WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
+
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
