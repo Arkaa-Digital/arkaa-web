@@ -60,6 +60,35 @@ this is not a field`;
 });
 
 describe('InMemoryWorkflowApi', () => {
+  it('takes a user-created workflow from DRAFT through TESTED to PUBLISHED', async () => {
+    const api = new InMemoryWorkflowApi();
+    const [template] = await api.templates();
+    const copy = await api.cloneTemplate(template.code);
+    const draft = await api.saveDraft(copy.id, VALID);
+    expect(draft.status).toBe('DRAFT');
+    const tested = await api.test(copy.id, draft.version);
+    expect(tested).toMatchObject({ issues: [], version: { status: 'TESTED' } });
+    const published = await api.publish(copy.id, draft.version);
+    expect(published.status).toBe('PUBLISHED');
+    expect((await api.list()).find((w) => w.id === copy.id)).toMatchObject({
+      status: 'PUBLISHED',
+      version: draft.version,
+    });
+  });
+
+  it('keeps a user-created draft with issues in DRAFT and refuses to publish it', async () => {
+    const api = new InMemoryWorkflowApi();
+    const [template] = await api.templates();
+    const copy = await api.cloneTemplate(template.code);
+    const draft = await api.saveDraft(copy.id, 'name: Broken');
+    const result = await api.test(copy.id, draft.version);
+    expect(result.issues.length).toBeGreaterThan(0);
+    expect(result.version.status).toBe('DRAFT');
+    await expect(api.publish(copy.id, draft.version)).rejects.toEqual(
+      new WorkflowError('not-tested'),
+    );
+  });
+
   it('lists workflows filtered by module and status', async () => {
     const api = new InMemoryWorkflowApi();
     const all = await api.list();
