@@ -64,5 +64,12 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-015 part 1: `libs/core/organisation.ts` holds the `OrganisationApi` port (TEN-S01 tenant
+profile; TEN-S02 facilities: list, add, edit, deactivate with an effective date) and
+`InMemoryOrganisationApi` with synthetic data (facility ids match `MockSessionApi`). Fields follow
+the data dictionary (`tenant_master`, `facility_master`; no PAN column). Rules: `validateProfile`,
+`validateFacility`, `isGstin` (format only); BR-TEN-01 facility code upper-cased, unique per tenant
+and never changed by an edit; BR-TEN-02 no delete. WEB-005 swaps in the HTTP adapter from CORE-006.
+
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
