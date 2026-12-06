@@ -22,6 +22,7 @@ export {
 export { withArkaaHeaders } from './headers';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
+export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
 export { type ScreenShortcuts, type ShellShortcutActions, ShortcutMap } from './shortcuts';
 export { ShellShortcuts } from './shell-shortcuts';
 
