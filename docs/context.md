@@ -103,5 +103,10 @@ reach the floor), and `pnpm audit --audit-level high`.
 build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
 `tools/quality-gates.spec.ts` checks the gates.
 
+WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
+(`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
+missing or invalid file stops start-up with a clear error. The development file is
+`apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
+
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.

@@ -43,7 +43,13 @@
             "tsConfig": "apps/shell/tsconfig.app.json",
             "styles": ["apps/shell/styles.css"],
             "outputPath": "dist/shell",
-            "polyfills": ["es-module-shims"]
+            "polyfills": ["es-module-shims"],
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "apps/shell/public"
+              }
+            ]
           },
           "configurations": {
             "production": {},
