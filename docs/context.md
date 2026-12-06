@@ -64,5 +64,11 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-011 idle sign-out (BR-SHL-02): `libs/core` `IdleTimer`, `DraftStore` and `IdleSession`. The
+shell starts the countdown once a facility is chosen (default 15 minutes, `IDLE_SETTING` token;
+`cfg:session.idle_minutes` from the settings API after CORE-031), warns one minute before, then
+saves registered form values per user and facility on the device and signs out. Forms call
+`IdleSession.register(key, read)` and `claim(key)`; drafts are offered once, to the same user only.
+
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
