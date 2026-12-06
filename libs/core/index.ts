@@ -7,6 +7,7 @@ import {
   withAppInitializerAuthCheck,
 } from 'angular-auth-oidc-client';
 import { withArkaaHeaders } from './headers';
+import { errorInterceptor } from './http-errors';
 import { MockSessionApi, SessionApi } from './session';
 import { API_BASE_URL, ShellSession } from './shell-session';
 
@@ -20,10 +21,25 @@ export {
   type UserClaims,
 } from './session';
 export { withArkaaHeaders } from './headers';
+export {
+  AppError,
+  type AppErrorKind,
+  errorInterceptor,
+  type FieldError,
+  toAppError,
+} from './http-errors';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
+export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
 export { type ScreenShortcuts, type ShellShortcutActions, ShortcutMap } from './shortcuts';
 export { ShellShortcuts } from './shell-shortcuts';
+export {
+  loadRuntimeConfig,
+  parseRuntimeConfig,
+  type RuntimeConfig,
+  runtimeConfig,
+  RuntimeConfigError,
+} from './runtime-config';
 
 export interface ArkaaAuthConfig {
   /** Keycloak realm issuer, e.g. http://localhost:8080/realms/arkaa-dev */
@@ -66,7 +82,9 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
       },
       withAppInitializerAuthCheck(),
     ),
-    provideHttpClient(withInterceptors([authInterceptor(), arkaaHeadersInterceptor])),
+    provideHttpClient(
+      withInterceptors([authInterceptor(), arkaaHeadersInterceptor, errorInterceptor]),
+    ),
     { provide: API_BASE_URL, useValue: config.apiBaseUrl },
     { provide: SessionApi, useClass: MockSessionApi },
   ]);
@@ -125,3 +143,33 @@ export {
   type RoleErrorCode,
   type RoleSummary,
 } from './roles';
+export {
+  editText,
+  type EffectiveSetting,
+  formatSetting,
+  type OverrideChange,
+  type OverrideLevel,
+  resolveEffective,
+  saveErrorText,
+  SettingsApi,
+  SettingsError,
+  type SettingDetail,
+  type SettingKey,
+  type SettingOverride,
+  type SettingScope,
+  type SettingValue,
+  validateSetting,
+} from './settings';
+export { InMemorySettingsApi } from './settings-memory';
+export {
+  validateWorkflow,
+  WorkflowApi,
+  WorkflowError,
+  type WorkflowErrorCode,
+  type WorkflowIssue,
+  type WorkflowStatus,
+  type WorkflowSummary,
+  type WorkflowTemplate,
+  type WorkflowVersion,
+} from './workflows';
+export { InMemoryWorkflowApi } from './workflows-memory';
