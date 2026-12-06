@@ -88,7 +88,9 @@ export {
   type GlobalIndicatorErrorCode,
   type IndicatorDetail,
   type IndicatorSummary,
+  indicatorErrorText,
   type IndicatorValue,
   InMemoryGlobalIndicatorApi,
+  moveCode,
   type NewIndicatorValue,
 } from './global-indicators';

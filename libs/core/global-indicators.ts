@@ -33,12 +33,37 @@ export interface NewIndicatorValue {
 }
 
 export type GlobalIndicatorErrorCode =
-  'not-found' | 'duplicate-code' | 'locked-value' | 'invalid-order';
+  'not-found' | 'duplicate-code' | 'locked-value' | 'invalid-order' | 'empty-display';
 
 export class GlobalIndicatorError extends Error {
   constructor(readonly code: GlobalIndicatorErrorCode) {
     super(code);
   }
+}
+
+const ERROR_TEXT: Record<GlobalIndicatorErrorCode, string> = {
+  'not-found': 'This indicator or value no longer exists',
+  'duplicate-code': 'This code is already used in this indicator',
+  'locked-value': 'System values can be relabelled but not deactivated',
+  'invalid-order': 'The order no longer matches the values; reload and try again',
+  'empty-display': 'Enter a display text',
+};
+
+/** User-facing text for an adapter error (unknown errors get a generic message). */
+export function indicatorErrorText(error: unknown): string {
+  return error instanceof GlobalIndicatorError
+    ? ERROR_TEXT[error.code]
+    : 'Something went wrong; try again';
+}
+
+/** Moves one code up (-1) or down (+1); unchanged at either end. */
+export function moveCode(codes: readonly string[], code: string, step: -1 | 1): string[] {
+  const order = [...codes];
+  const from = order.indexOf(code);
+  const to = from + step;
+  if (from < 0 || to < 0 || to >= order.length) return order;
+  [order[from], order[to]] = [order[to], order[from]];
+  return order;
 }
 
 /** Port for MDM-S01/S02; WEB-006 provides the HTTP adapter from CORE-032. */
@@ -126,6 +151,7 @@ export class InMemoryGlobalIndicatorApi extends GlobalIndicatorApi {
   async addValue(indicator: string, input: NewIndicatorValue) {
     const target = this.find(indicator);
     const code = input.code.trim().toUpperCase();
+    if (!input.display.trim()) throw new GlobalIndicatorError('empty-display');
     if (target.values.some((v) => v.code === code))
       throw new GlobalIndicatorError('duplicate-code');
     const sortOrder = Math.max(0, ...target.values.map((v) => v.sortOrder)) + 1;
@@ -134,7 +160,8 @@ export class InMemoryGlobalIndicatorApi extends GlobalIndicatorApi {
   }
 
   async relabel(indicator: string, code: string, display: string) {
-    this.value(indicator, code).display = display;
+    if (!display.trim()) throw new GlobalIndicatorError('empty-display');
+    this.value(indicator, code).display = display.trim();
     return this.get(indicator);
   }
 
