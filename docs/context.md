@@ -64,5 +64,13 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
+WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
+accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
+below 70% statements (`vitest.config.ts`; existing component files that Playwright covers are a
+recorded baseline, remove entries as unit tests reach the floor), and `pnpm audit --audit-level high`.
+`pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
+build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
+`tools/quality-gates.spec.ts` checks the gates.
+
+Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
