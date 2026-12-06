@@ -64,5 +64,13 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-014 part 1: `libs/core/settings.ts` holds the `SettingsApi` port
+(list keys by module with search, get a key with its overrides, departments of a facility, set an
+override with an expected version) and `InMemorySettingsApi` with synthetic keys. Pure rules:
+`resolveEffective` (BR-CFG-01, department → facility → tenant → default, pending values ignored),
+`validateSetting` (number range TC-CFG-04, boolean, enum, duration in whole minutes stored as
+`PT<n>M`) and `saveErrorText` (a stale save shows the newer value and keeps it). Keys with
+`requiresApproval` save as pending. WEB-006 swaps the adapter for the HTTP one from CORE-031.
+
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
