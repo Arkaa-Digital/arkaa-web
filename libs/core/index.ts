@@ -102,6 +102,7 @@ export {
   validateFacility,
   validateProfile,
 } from './organisation';
+export {
   GlobalIndicatorApi,
   GlobalIndicatorError,
   type GlobalIndicatorErrorCode,
