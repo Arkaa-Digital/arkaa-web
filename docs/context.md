@@ -22,7 +22,16 @@ PKCE S256, redirect `http://localhost:4200/*`, web origin `http://localhost:4200
 realm only has the password-grant `arkaa-dev` client, so this is a follow-up for arkaa-deploy.
 
 Use Node.js 24 and Corepack: `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm start`.
-PR CI runs lint, formatting, Vitest, the production build and Playwright.
+WEB-009: CI (`.github/workflows/ci.yml`) only calls the arkaa-deploy shared workflows, pinned by
+commit SHA: `angular-build` (pnpm; Vitest, then lint, format check and Playwright, then the
+production build) on every PR and push; on PRs `image-check` builds and scans the image
+without publishing it; on pushes to main and tags, `image-build` publishes
+`ghcr.io/arkaa-digital/arkaa-web@sha256:...`, `trivy-scan` checks it, and `release` runs for `v*` tags.
+Every job has its own least-privilege permissions; `tools/ci-config.spec.ts` checks this.
+The `Dockerfile` builds the shell and serves it with Alpine's nginx package (upgraded at build
+time, so rebuilds take security fixes) as the non-root `nginx` user on port 8080
+(`docker/nginx.conf`: SPA fallback, no caching of `index.html`/`importmap.json`/`remoteEntry.json`).
+The template remote is not in the image; it stays a local sample on port 4201.
 
 WEB-004 part 1 adds field components to `libs/ui` (shown in the `/ui` catalog):
 `arkaa-digits-field` (mobile +91 10 digits, pincode 6 digits, Aadhaar 12 digits shown masked
@@ -55,4 +64,5 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-Next: admin screens WEB-005/006 need CORE-006/007 and CORE-010/011.
+Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
+CORE-006/007 and CORE-010/011.

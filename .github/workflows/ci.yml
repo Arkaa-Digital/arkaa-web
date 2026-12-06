@@ -1,21 +1,51 @@
 name: Web CI
-on: pull_request
-permissions:
-  contents: read
 
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+
+permissions: {}
+
+# Shared workflows from arkaa-deploy (docs/workflows.md), pinned by commit SHA.
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-node@v6
-        with:
-          node-version: 24
-      - run: corepack enable
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm format:check
-      - run: pnpm test
-      - run: pnpm build
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
+  build:
+    permissions:
+      contents: read
+    uses: Arkaa-Digital/arkaa-deploy/.github/workflows/angular-build.yml@0fd0daae5f621096bafcdbe5949138daf760a7bb
+    with:
+      package-manager: pnpm
+      extra-scripts: lint format:check e2e
+
+  # Pull requests build and scan the image without publishing it.
+  image-check:
+    needs: build
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: Arkaa-Digital/arkaa-deploy/.github/workflows/image-check.yml@0fd0daae5f621096bafcdbe5949138daf760a7bb
+
+  image:
+    needs: build
+    if: github.event_name == 'push'
+    permissions:
+      contents: read
+      packages: write
+    uses: Arkaa-Digital/arkaa-deploy/.github/workflows/image-build.yml@0fd0daae5f621096bafcdbe5949138daf760a7bb
+
+  scan:
+    needs: image
+    permissions:
+      contents: read
+      packages: read
+    uses: Arkaa-Digital/arkaa-deploy/.github/workflows/trivy-scan.yml@0fd0daae5f621096bafcdbe5949138daf760a7bb
+    with:
+      image: ${{ needs.image.outputs.image }}
+
+  release:
+    needs: scan
+    if: github.ref_type == 'tag'
+    permissions:
+      contents: write
+    uses: Arkaa-Digital/arkaa-deploy/.github/workflows/release.yml@0fd0daae5f621096bafcdbe5949138daf760a7bb
