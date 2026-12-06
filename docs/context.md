@@ -69,7 +69,7 @@ the route needs `MDM.MASTER.VIEW`, other roles get "Not available yet"): indicat
 module with search and a system marker; per indicator add a value (drawer), relabel, move up or
 down and deactivate. `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port and
 `InMemoryGlobalIndicatorApi` with synthetic data; BR-MDM-01 (code unique per indicator, upper
-case, read-only; system values can be relabelled but not deactivated) is enforced in the adapter
+case, read-only; system values can be relabelled but not deactivated; display text required) is enforced in the adapter
 and must be enforced again by the CORE-032 HTTP API. WEB-006 swaps in the HTTP adapter.
 
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
