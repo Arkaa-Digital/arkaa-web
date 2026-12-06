@@ -37,7 +37,7 @@ describe('CI workflow', () => {
   });
 
   it('calls only the shared workflows, pinned by commit SHA', () => {
-    expect([...all.keys()]).toEqual(['build', 'image', 'scan', 'release']);
+    expect([...all.keys()]).toEqual(['build', 'image-check', 'image', 'scan', 'release']);
     for (const [name, block] of all) {
       expect(block, name).toMatch(new RegExp(`uses: ${DEPLOY}[a-z-]+\\.yml@[0-9a-f]{40}\\n`));
       expect(block, name).not.toMatch(/\n\s+(steps|run):/);
@@ -54,6 +54,7 @@ describe('CI workflow', () => {
   it('declares least-privilege permissions on every job', () => {
     const expected: Record<string, string[]> = {
       build: ['contents: read'],
+      'image-check': ['contents: read'],
       image: ['contents: read', 'packages: write'],
       scan: ['contents: read', 'packages: read'],
       release: ['contents: write'],
@@ -64,6 +65,13 @@ describe('CI workflow', () => {
       expect(granted?.[1].trim().split(/\n\s*/), name).toEqual(expected[name]);
     }
     expect(workflow.match(/packages: write/g)).toHaveLength(1);
+  });
+
+  it('builds and scans the image on pull requests without publishing it', () => {
+    const check = all.get('image-check') ?? '';
+    expect(check).toContain(`${DEPLOY}image-check.yml@`);
+    expect(check).toMatch(/needs: build\n\s+if: github.event_name == 'pull_request'\n/);
+    expect(check).not.toContain('packages:');
   });
 
   it('publishes only on push, scans the digest and releases only tags', () => {

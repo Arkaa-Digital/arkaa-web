@@ -24,7 +24,8 @@ realm only has the password-grant `arkaa-dev` client, so this is a follow-up for
 Use Node.js 24 and Corepack: `corepack enable`, `pnpm install --frozen-lockfile`, `pnpm start`.
 WEB-009: CI (`.github/workflows/ci.yml`) only calls the arkaa-deploy shared workflows, pinned by
 commit SHA: `angular-build` (pnpm; Vitest, then lint, format check and Playwright, then the
-production build) on every PR and push; on pushes to main and tags, `image-build` publishes
+production build) on every PR and push; on PRs `image-check` builds and scans the image
+without publishing it; on pushes to main and tags, `image-build` publishes
 `ghcr.io/arkaa-digital/arkaa-web@sha256:...`, `trivy-scan` checks it, and `release` runs for `v*` tags.
 Every job has its own least-privilege permissions; `tools/ci-config.spec.ts` checks this.
 The `Dockerfile` builds the shell and serves it from unprivileged nginx on port 8080

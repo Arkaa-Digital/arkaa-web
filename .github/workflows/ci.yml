@@ -18,6 +18,14 @@ jobs:
       package-manager: pnpm
       extra-scripts: lint format:check e2e
 
+  # Pull requests build and scan the image without publishing it.
+  image-check:
+    needs: build
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+    uses: Arkaa-Digital/arkaa-deploy/.github/workflows/image-check.yml@27d85c098ffb95a203a83871eb8e21514a3ae77b
+
   image:
     needs: build
     if: github.event_name == 'push'
