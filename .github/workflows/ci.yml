@@ -16,7 +16,7 @@ jobs:
     uses: Arkaa-Digital/arkaa-deploy/.github/workflows/angular-build.yml@0fd0daae5f621096bafcdbe5949138daf760a7bb
     with:
       package-manager: pnpm
-      extra-scripts: lint format:check e2e
+      extra-scripts: lint format:check audit e2e
 
   # Pull requests build and scan the image without publishing it.
   image-check:
