@@ -5,10 +5,12 @@ import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
   canViewRemote,
   InMemoryOrganisationApi,
+  InMemoryRoleApi,
   OrganisationApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
+  RoleApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
@@ -74,6 +76,14 @@ bootstrapApplication(Shell, {
             data: { permission: 'TEN.ORG.VIEW' },
             providers: [{ provide: OrganisationApi, useClass: InMemoryOrganisationApi }],
             loadComponent: () => import('./organisation').then((m) => m.Organisation),
+          },
+          {
+            // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
+            path: 'admin/roles',
+            canMatch: [canViewRemote],
+            data: { permission: 'IAM.ROLE.VIEW' },
+            providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
+            loadComponent: () => import('./roles').then((m) => m.Roles),
           },
           { path: '**', component: NotReady },
         ],

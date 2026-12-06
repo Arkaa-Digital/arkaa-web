@@ -22,6 +22,8 @@ export {
 export { withArkaaHeaders } from './headers';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
+export { type ScreenShortcuts, type ShellShortcutActions, ShortcutMap } from './shortcuts';
+export { ShellShortcuts } from './shell-shortcuts';
 
 export interface ArkaaAuthConfig {
   /** Keycloak realm issuer, e.g. http://localhost:8080/realms/arkaa-dev */
@@ -101,3 +103,26 @@ export {
   validateProfile,
 } from './organisation';
 export { localDate } from './local-date';
+export {
+  GlobalIndicatorApi,
+  GlobalIndicatorError,
+  type GlobalIndicatorErrorCode,
+  type IndicatorDetail,
+  type IndicatorSummary,
+  indicatorErrorText,
+  type IndicatorValue,
+  InMemoryGlobalIndicatorApi,
+  moveCode,
+  type NewIndicatorValue,
+} from './global-indicators';
+export {
+  checkPermission,
+  holdsAdmin,
+  InMemoryRoleApi,
+  type PermissionEntry,
+  RoleApi,
+  type RoleDetail,
+  RoleError,
+  type RoleErrorCode,
+  type RoleSummary,
+} from './roles';

@@ -189,6 +189,9 @@ export class InMemoryOrganisationApi extends OrganisationApi {
 
   async deactivateFacility(id: string, from: string) {
     const target = this.find(id);
+    if (!isIsoDate(from)) {
+      throw new OrganisationError('invalid', { inactiveFrom: 'Enter a valid effective date' });
+    }
     target.active = false;
     target.inactiveFrom = from;
     return structuredClone(target);
@@ -214,4 +217,11 @@ export class InMemoryOrganisationApi extends OrganisationApi {
     if (!found) throw new OrganisationError('not-found');
     return found;
   }
+}
+
+/** True for a real calendar date written as YYYY-MM-DD. */
+export function isIsoDate(value: string | null | undefined): boolean {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }

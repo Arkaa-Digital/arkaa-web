@@ -72,6 +72,44 @@ profile; TEN-S02 facilities: list, add, edit, deactivate with an effective date)
 the data dictionary (`tenant_master`, `facility_master`; no PAN column). Rules: `validateProfile`,
 `validateFacility`, `isGstin` (format only); BR-TEN-01 facility code upper-cased, unique per tenant
 and never changed by an edit; BR-TEN-02 no delete. WEB-005 swaps in the HTTP adapter from CORE-006.
+WEB-013 part 1: `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port (MDM-S01/S02:
+list by module with search, get, add value, relabel, reorder, deactivate) and
+`InMemoryGlobalIndicatorApi` with synthetic data. BR-MDM-01 (code unique per indicator, upper
+case, read-only; system values can be relabelled but not deactivated; display text required) is
+enforced in the adapter and must be enforced again by the CORE-032 HTTP API. Screen helpers:
+`moveCode`, `indicatorErrorText`. WEB-006 swaps in the HTTP adapter.
 
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
+
+WEB-017 adds IAM-S03 Roles and permissions at `/admin/roles` (`apps/shell/roles.ts`, route and menu
+need `IAM.ROLE.VIEW`): role list with templates marked, clone under a new code and name, a
+permission grid by module and screen (one tick per action, no SA.*), the requires-MFA flag
+(forced on while admin permissions are ticked) and "Who has this role".
+`libs/core/roles.ts` holds the `RoleApi` port (list roles, get a role with its
+permissions and holders, clone under a new code and name, set permissions and the MFA flag, the
+permission catalogue by module and screen) and `InMemoryRoleApi` with synthetic default roles and
+users. `checkPermission` enforces BR-IAM-01 (MODULE.SCREEN.ACTION from the catalogue, including
+module-specific actions) and BR-IAM-02 (SA._ never); default roles are read-only templates; a role
+holding admin-screen permissions must keep requires-MFA (BR-IAM-05). WEB-005 swaps in the HTTP
+adapter from CORE-007.
+
+WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps Ctrl+K
+(focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
+open dialog or drawer) and Ctrl+N / Ctrl+S (sent to the active screen, browser default blocked
+when no handler). Screens call `inject(ShellShortcuts).register({ create, save })` and release
+the returned function on destroy. The header "Shortcuts" button opens the help panel.
+
+Next: WEB-013 and WEB-014 build the Global Indicator and Configuration Centre screens on
+in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/007.
+
+WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
+accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
+below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
+existing files that Playwright covers are a recorded baseline by path, remove entries as unit tests
+reach the floor), and `pnpm audit --audit-level high`.
+`pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
+build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
+`tools/quality-gates.spec.ts` checks the gates.
+
+Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
