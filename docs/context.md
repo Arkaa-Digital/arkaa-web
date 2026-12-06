@@ -104,6 +104,27 @@ reach the floor), and `pnpm audit --audit-level high`.
 build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
 `tools/quality-gates.spec.ts` checks the gates.
 
+WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
+warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
+CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
+the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+
+WEB-014 part 1: `libs/core/settings.ts` holds the `SettingsApi` port
+(list keys by module with search, get a key with its overrides, departments of a facility, set an
+override with an expected version). Pure rules:
+`resolveEffective` (BR-CFG-01, department → facility → tenant → default, pending values ignored),
+`validateSetting` (number range TC-CFG-04, boolean, enum, duration in whole minutes stored as
+`PT<n>M`) and `saveErrorText` (a stale save shows the newer value and keeps it). Keys with
+`requiresApproval` save as pending. WEB-014 part 2 adds the in-memory adapter; WEB-006 the HTTP one from CORE-031.
+
+WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
+templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
+version, test a version, publish). `validateWorkflow` checks the
+text form (known fields and step types, unique ids, references, bracketed conditions, an end step)
+and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: a test run moves a DRAFT
+without issues to TESTED, only a TESTED version publishes. WEB-016 part 2 adds the in-memory
+adapter; WEB-008 the HTTP one from CORE-016.
+
 WEB-022 part 2 (frontend standard §5.1): every Arkaa API call carries `X-Correlation-Id`; every
 non-GET write carries an `Idempotency-Key` (a caller's key is kept for retries). `errorInterceptor`
 (`libs/core/http-errors.ts`, last in the chain) turns failures into a typed `AppError` (kind, status,
@@ -115,6 +136,11 @@ raw size, stricter than the compressed figures of the standard). Packages shared
 Federation are emitted separately and are not counted by these budgets. Still to do in WEB-022:
 runtime `/assets/config.json`, interceptor chain in `core/http`, zoneless/OnPush and strict flags,
 80% coverage, then the core/shared/features folder move once the open web PRs have merged.
+
+WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
+(`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
+missing or invalid file stops start-up with a clear error. The development file is
+`apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.

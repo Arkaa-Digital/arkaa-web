@@ -11,6 +11,7 @@ import {
   provideArkaaRemotes,
   type RemoteModule,
   RoleApi,
+  runtimeConfig,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
@@ -41,11 +42,7 @@ const loadRemote = (remote: RemoteModule): Promise<Routes> =>
 
 bootstrapApplication(Shell, {
   providers: [
-    provideArkaaAuth({
-      authority: 'http://localhost:8080/realms/arkaa-dev',
-      clientId: 'arkaa-web',
-      apiBaseUrl: '/api/',
-    }),
+    provideArkaaAuth(runtimeConfig()),
     provideArkaaRemotes({
       // Development address of the sample remote (pnpm start:template).
       templateBaseUrl: `${window.location.protocol}//${window.location.hostname}:4201/`,
