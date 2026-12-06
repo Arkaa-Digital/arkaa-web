@@ -2,7 +2,14 @@ import { loadRemoteModule } from '@angular-architects/native-federation';
 import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
-import { provideArkaaAuth, provideArkaaRemotes, type RemoteModule } from '@arkaa/core';
+import {
+  canViewRemote,
+  GlobalIndicatorApi,
+  InMemoryGlobalIndicatorApi,
+  provideArkaaAuth,
+  provideArkaaRemotes,
+  type RemoteModule,
+} from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
@@ -60,6 +67,14 @@ bootstrapApplication(Shell, {
         canActivate: [autoLoginPartialRoutesGuard],
         children: [
           { path: '', pathMatch: 'full', component: Home },
+          {
+            // MDM-S01/S02; WEB-006 swaps in the HTTP adapter from CORE-032.
+            path: 'admin/masters',
+            canMatch: [canViewRemote],
+            data: { permission: 'MDM.MASTER.VIEW' },
+            providers: [{ provide: GlobalIndicatorApi, useClass: InMemoryGlobalIndicatorApi }],
+            loadComponent: () => import('./global-indicators').then((m) => m.GlobalIndicators),
+          },
           { path: '**', component: NotReady },
         ],
       },

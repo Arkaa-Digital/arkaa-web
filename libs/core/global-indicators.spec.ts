@@ -1,5 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { GlobalIndicatorError, InMemoryGlobalIndicatorApi } from './global-indicators';
+import {
+  GlobalIndicatorError,
+  indicatorErrorText,
+  InMemoryGlobalIndicatorApi,
+  moveCode,
+} from './global-indicators';
 
 describe('InMemoryGlobalIndicatorApi (MDM-S01/S02, BR-MDM-01)', () => {
   let api: InMemoryGlobalIndicatorApi;
@@ -73,5 +78,35 @@ describe('InMemoryGlobalIndicatorApi (MDM-S01/S02, BR-MDM-01)', () => {
 
   it('reports an unknown indicator', async () => {
     await expect(api.get('GI:NOPE')).rejects.toEqual(new GlobalIndicatorError('not-found'));
+  });
+
+  it('refuses an empty display text when adding or relabelling', async () => {
+    const empty = new GlobalIndicatorError('empty-display');
+    await expect(
+      api.addValue('GI:TITLE', {
+        code: 'DR',
+        display: ' ',
+        activeFrom: '2026-12-01',
+        mapping: null,
+      }),
+    ).rejects.toEqual(empty);
+    await expect(api.relabel('GI:TITLE', 'MR', '')).rejects.toEqual(empty);
+  });
+});
+
+describe('Global Indicator screen helpers', () => {
+  it('moves a code up or down and leaves the ends unchanged', () => {
+    expect(moveCode(['A', 'B', 'C'], 'B', -1)).toEqual(['B', 'A', 'C']);
+    expect(moveCode(['A', 'B', 'C'], 'B', 1)).toEqual(['A', 'C', 'B']);
+    expect(moveCode(['A', 'B', 'C'], 'A', -1)).toEqual(['A', 'B', 'C']);
+    expect(moveCode(['A', 'B', 'C'], 'C', 1)).toEqual(['A', 'B', 'C']);
+  });
+
+  it('turns adapter errors into readable text', () => {
+    expect(indicatorErrorText(new GlobalIndicatorError('duplicate-code'))).toBe(
+      'This code is already used in this indicator',
+    );
+    expect(indicatorErrorText(new GlobalIndicatorError('locked-value'))).toContain('System values');
+    expect(indicatorErrorText(new Error('boom'))).toBe('Something went wrong; try again');
   });
 });
