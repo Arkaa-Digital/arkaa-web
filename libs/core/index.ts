@@ -85,6 +85,17 @@ export {
   withRemoteRoutes,
 } from './remotes';
 export {
+  checkPermission,
+  holdsAdmin,
+  InMemoryRoleApi,
+  type PermissionEntry,
+  RoleApi,
+  type RoleDetail,
+  RoleError,
+  type RoleErrorCode,
+  type RoleSummary,
+} from './roles';
+export {
   InMemoryWorkflowApi,
   validateWorkflow,
   WorkflowApi,
