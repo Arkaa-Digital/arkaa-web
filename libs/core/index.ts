@@ -103,6 +103,18 @@ export {
   withRemoteRoutes,
 } from './remotes';
 export {
+  canSignIn,
+  InMemoryUserApi,
+  ROLE_CODES,
+  type Invite,
+  UserApi,
+  UserError,
+  type UserErrorCode,
+  type UserQuery,
+  type UserStatus,
+  type UserSummary,
+} from './users';
+export {
   GlobalIndicatorApi,
   GlobalIndicatorError,
   type GlobalIndicatorErrorCode,
