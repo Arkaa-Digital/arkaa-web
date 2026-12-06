@@ -104,6 +104,19 @@ reach the floor), and `pnpm audit --audit-level high`.
 build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in build tools remain.
 `tools/quality-gates.spec.ts` checks the gates.
 
+WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
+warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
+CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
+the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+
+WEB-014 part 1: `libs/core/settings.ts` holds the `SettingsApi` port
+(list keys by module with search, get a key with its overrides, departments of a facility, set an
+override with an expected version). Pure rules:
+`resolveEffective` (BR-CFG-01, department → facility → tenant → default, pending values ignored),
+`validateSetting` (number range TC-CFG-04, boolean, enum, duration in whole minutes stored as
+`PT<n>M`) and `saveErrorText` (a stale save shows the newer value and keeps it). Keys with
+`requiresApproval` save as pending. WEB-014 part 2 adds the in-memory adapter; WEB-006 the HTTP one from CORE-031.
+
 WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
 version, test a version, publish). `validateWorkflow` checks the
