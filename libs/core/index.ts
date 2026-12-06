@@ -99,7 +99,6 @@ export {
   editText,
   type EffectiveSetting,
   formatSetting,
-  InMemorySettingsApi,
   type OverrideChange,
   type OverrideLevel,
   resolveEffective,
