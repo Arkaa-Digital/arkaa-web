@@ -53,6 +53,14 @@ export abstract class WorkflowApi {
   abstract validate(text: string): Promise<WorkflowIssue[]>;
   /** Saves the text as a new DRAFT version; existing versions never change. */
   abstract saveDraft(id: string, text: string): Promise<WorkflowVersion>;
+  /**
+   * Test run of a DRAFT version (BR-HUB-02): a version without validation issues becomes TESTED.
+   * The in-memory adapter checks validation only; WEB-008 runs the CORE-016 dry run here.
+   */
+  abstract test(
+    id: string,
+    version: number,
+  ): Promise<{ version: WorkflowVersion; issues: WorkflowIssue[] }>;
   /** BR-HUB-02: only a TESTED version can be published. */
   abstract publish(id: string, version: number): Promise<WorkflowVersion>;
 }
@@ -266,6 +274,14 @@ export class InMemoryWorkflowApi extends WorkflowApi {
     };
     versions.push(draft);
     return { ...draft };
+  }
+
+  async test(id: string, version: number) {
+    const target = this.find(id).versions.find((v) => v.version === version);
+    if (!target) throw new WorkflowError('not-found');
+    const issues = validateWorkflow(target.text);
+    if (!issues.length && target.status === 'DRAFT') target.status = 'TESTED';
+    return { version: { ...target }, issues };
   }
 
   async publish(id: string, version: number) {

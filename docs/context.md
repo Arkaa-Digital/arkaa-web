@@ -66,10 +66,11 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
 
 WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
-version, publish) and `InMemoryWorkflowApi` with synthetic workflows. `validateWorkflow` checks the
+version, test a version, publish) and `InMemoryWorkflowApi` with synthetic workflows. `validateWorkflow` checks the
 text form (known fields and step types, unique ids, references, bracketed conditions, an end step)
-and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: only a
-TESTED version publishes; publishing retires the previous PUBLISHED version. WEB-008 swaps in the
+and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: a test run moves a DRAFT
+without issues to TESTED (the in-memory adapter checks validation only; WEB-008 calls the CORE-016
+dry run), only a TESTED version publishes; publishing retires the previous PUBLISHED version. WEB-008 swaps in the
 HTTP adapter.
 
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
