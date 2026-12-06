@@ -44,6 +44,13 @@ describe('CI workflow', () => {
     }
   });
 
+  it('pins every shared workflow to the same arkaa-deploy commit', () => {
+    const pins = new Set(
+      workflow.match(/(?<=arkaa-deploy\/\.github\/workflows\/[a-z-]+\.yml@)[0-9a-f]{40}/g),
+    );
+    expect(pins.size).toBe(1);
+  });
+
   it('builds with pnpm and the extra checks', () => {
     const build = all.get('build') ?? '';
     expect(build).toContain(`${DEPLOY}angular-build.yml@`);
