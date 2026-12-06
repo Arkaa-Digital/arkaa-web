@@ -116,6 +116,14 @@ override with an expected version). Pure rules:
 `validateSetting` (number range TC-CFG-04, boolean, enum, duration in whole minutes stored as
 `PT<n>M`) and `saveErrorText` (a stale save shows the newer value and keeps it). Keys with
 `requiresApproval` save as pending. WEB-014 part 2 adds the in-memory adapter; WEB-006 the HTTP one from CORE-031.
+
+WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
+templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
+version, test a version, publish). `validateWorkflow` checks the
+text form (known fields and step types, unique ids, references, bracketed conditions, an end step)
+and reports line numbers; the server re-checks and compiles CEL in CORE-016. BR-HUB-02: a test run moves a DRAFT
+without issues to TESTED, only a TESTED version publishes. WEB-016 part 2 adds the in-memory
+adapter; WEB-008 the HTTP one from CORE-016.
 WEB-022 part 1 (frontend standard §6.1): production builds of `shell` and `template-remote` fail
 above the budgets in `angular.json` (initial 300 kB, any script 150 kB, any component style 6 kB;
 raw size, stricter than the compressed figures of the standard). Packages shared through Native

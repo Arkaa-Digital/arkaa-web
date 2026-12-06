@@ -132,3 +132,14 @@ export {
   type SettingValue,
   validateSetting,
 } from './settings';
+export {
+  validateWorkflow,
+  WorkflowApi,
+  WorkflowError,
+  type WorkflowErrorCode,
+  type WorkflowIssue,
+  type WorkflowStatus,
+  type WorkflowSummary,
+  type WorkflowTemplate,
+  type WorkflowVersion,
+} from './workflows';
