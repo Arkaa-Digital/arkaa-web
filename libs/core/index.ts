@@ -9,6 +9,7 @@ import {
 import { withArkaaHeaders } from './headers';
 import { errorInterceptor } from './http-errors';
 import { loadingInterceptor, offlineInterceptor, resilienceInterceptor } from './http-resilience';
+import { refreshOn401Interceptor } from './token-refresh';
 import { MockSessionApi, SessionApi } from './session';
 import { API_BASE_URL, ShellSession } from './shell-session';
 
@@ -38,6 +39,7 @@ export {
   resilienceInterceptor,
   retryDelay,
 } from './http-resilience';
+export { refreshOn401Interceptor, TokenRefresh } from './token-refresh';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
 export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
@@ -92,11 +94,12 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
       },
       withAppInitializerAuthCheck(),
     ),
-    // Frontend standard §5.1 order: token, correlation and idempotency headers, offline,
+    // Frontend standard §5.1 order: token (single-flight refresh on 401), correlation and idempotency headers, offline,
     // typed errors, progress, then timeout and retries closest to the network.
     provideHttpClient(
       withInterceptors([
         authInterceptor(),
+        refreshOn401Interceptor,
         arkaaHeadersInterceptor,
         offlineInterceptor,
         errorInterceptor,
