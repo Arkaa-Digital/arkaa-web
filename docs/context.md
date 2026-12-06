@@ -64,5 +64,11 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
-CORE-006/007 and CORE-010/011.
+WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps Ctrl+K
+(focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
+open dialog or drawer) and Ctrl+N / Ctrl+S (sent to the active screen, browser default blocked
+when no handler). Screens call `inject(ShellShortcuts).register({ create, save })` and release
+the returned function on destroy. The header "Shortcuts" button opens the help panel.
+
+Next: WEB-013 and WEB-014 build the Global Indicator and Configuration Centre screens on
+in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/007.
