@@ -91,18 +91,16 @@ describe('production image', () => {
   });
 
   it('serves static files as a non-root user on port 8080', () => {
-    expect(dockerfile).toMatch(/^FROM nginxinc\/nginx-unprivileged:[\w.-]+$/m);
-    expect(dockerfile).toContain('COPY --from=build /src/dist/shell/browser /usr/share/nginx/html');
-    expect(dockerfile).toMatch(/^RUN apk upgrade --no-cache$/m);
-    expect(
-      dockerfile
-        .trim()
-        .split('\n')
-        .filter((line) => line.startsWith('USER '))
-        .at(-1),
-    ).toBe('USER 101');
-    expect(dockerfile).toMatch(/^EXPOSE 8080$/m);
+    const runtime = dockerfile.slice(dockerfile.lastIndexOf('\nFROM '));
+    expect(runtime).toMatch(/^\nFROM alpine:[\w.-]+\n/);
+    expect(runtime).toContain('RUN apk upgrade --no-cache && apk add --no-cache nginx\n');
+    expect(runtime).toContain('COPY --from=build /src/dist/shell/browser /usr/share/nginx/html');
+    expect(runtime.match(/^USER .*$/gm)).toEqual(['USER nginx']);
+    expect(runtime.indexOf('RUN nginx -t')).toBeGreaterThan(runtime.indexOf('USER nginx'));
+    expect(runtime).toMatch(/^EXPOSE 8080$/m);
     expect(nginx).toMatch(/listen 8080;/);
+    expect(nginx).not.toMatch(/^\s*user /m);
+    expect(nginx).toContain('pid /tmp/nginx.pid;');
   });
 
   it('falls back to index.html and never caches the entry files', () => {

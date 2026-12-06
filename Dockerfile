@@ -8,11 +8,12 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm exec ng build shell
 
-FROM nginxinc/nginx-unprivileged:stable-alpine-slim
-# Pick up Alpine security fixes released after the base image was built.
-USER root
-RUN apk upgrade --no-cache
-COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
+# Alpine's own nginx package, so a rebuild picks up every security fix.
+FROM alpine:3
+RUN apk upgrade --no-cache && apk add --no-cache nginx
+COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /src/dist/shell/browser /usr/share/nginx/html
-USER 101
+USER nginx
+RUN nginx -t
 EXPOSE 8080
+CMD ["nginx", "-g", "daemon off;"]

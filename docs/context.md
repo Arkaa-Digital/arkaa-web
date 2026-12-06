@@ -28,7 +28,8 @@ production build) on every PR and push; on PRs `image-check` builds and scans th
 without publishing it; on pushes to main and tags, `image-build` publishes
 `ghcr.io/arkaa-digital/arkaa-web@sha256:...`, `trivy-scan` checks it, and `release` runs for `v*` tags.
 Every job has its own least-privilege permissions; `tools/ci-config.spec.ts` checks this.
-The `Dockerfile` builds the shell and serves it from unprivileged nginx on port 8080
+The `Dockerfile` builds the shell and serves it with Alpine's nginx package (upgraded at build
+time, so rebuilds take security fixes) as the non-root `nginx` user on port 8080
 (`docker/nginx.conf`: SPA fallback, no caching of `index.html`/`importmap.json`/`remoteEntry.json`).
 The template remote is not in the image; it stays a local sample on port 4201.
 
