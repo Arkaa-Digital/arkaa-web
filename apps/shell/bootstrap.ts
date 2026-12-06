@@ -2,7 +2,14 @@ import { loadRemoteModule } from '@angular-architects/native-federation';
 import { Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
-import { provideArkaaAuth, provideArkaaRemotes, type RemoteModule } from '@arkaa/core';
+import {
+  canViewRemote,
+  InMemoryRoleApi,
+  provideArkaaAuth,
+  provideArkaaRemotes,
+  type RemoteModule,
+  RoleApi,
+} from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
@@ -60,6 +67,14 @@ bootstrapApplication(Shell, {
         canActivate: [autoLoginPartialRoutesGuard],
         children: [
           { path: '', pathMatch: 'full', component: Home },
+          {
+            // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
+            path: 'admin/roles',
+            canMatch: [canViewRemote],
+            data: { permission: 'IAM.ROLE.VIEW' },
+            providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
+            loadComponent: () => import('./roles').then((m) => m.Roles),
+          },
           { path: '**', component: NotReady },
         ],
       },
