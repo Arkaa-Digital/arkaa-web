@@ -103,6 +103,18 @@ describe('InMemoryOrganisationApi', () => {
     expect(listed).toMatchObject({ active: false, inactiveFrom: '2027-01-01' });
   });
 
+  it.each(['', '   ', '2027-02-30', '01-01-2027'])(
+    'BR-TEN-02: rejects effective date %j and leaves the facility active',
+    async (from) => {
+      const [, city] = await api.facilities();
+      await expect(api.deactivateFacility(city.id, from)).rejects.toMatchObject({
+        code: 'invalid',
+      });
+      const listed = (await api.facilities()).find((f) => f.id === city.id);
+      expect(listed).toMatchObject({ active: true, inactiveFrom: null });
+    },
+  );
+
   it('reports an unknown facility', async () => {
     await expect(api.deactivateFacility('missing', '2027-01-01')).rejects.toEqual(
       new OrganisationError('not-found'),
