@@ -70,6 +70,12 @@ disable and enable. `libs/core/users.ts` holds the `UserApi` port and `InMemoryU
 synthetic users (`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite
 needs a role and `canSignIn` is false without an active role. MFA reset waits for the auth
 service; WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
+WEB-013 part 1: `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port (MDM-S01/S02:
+list by module with search, get, add value, relabel, reorder, deactivate) and
+`InMemoryGlobalIndicatorApi` with synthetic data. BR-MDM-01 (code unique per indicator, upper
+case, read-only; system values can be relabelled but not deactivated; display text required) is
+enforced in the adapter and must be enforced again by the CORE-032 HTTP API. Screen helpers:
+`moveCode`, `indicatorErrorText`. WEB-006 swaps in the HTTP adapter.
 
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 
