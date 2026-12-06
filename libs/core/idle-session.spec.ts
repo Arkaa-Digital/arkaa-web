@@ -84,4 +84,30 @@ describe('IdleSession', () => {
     next.start();
     expect(next.restored()).toBeNull();
   });
+
+  it('signs out even when a form reader throws, keeping the other drafts', () => {
+    const { idle, signOut, storage } = idleSession();
+    idle.start();
+    idle.register('broken-form', () => {
+      throw new Error('reader failed');
+    });
+    idle.register('patient-form', () => ({ firstName: 'Test' }));
+    vi.advanceTimersByTime(15 * 60_000);
+    expect(signOut).toHaveBeenCalledOnce();
+    const next = idleSession(storage).idle;
+    next.start();
+    expect(next.claim('patient-form')).toEqual({ firstName: 'Test' });
+  });
+
+  it('signs out even when the device storage refuses the draft', () => {
+    const storage = memoryStorage();
+    storage.setItem = () => {
+      throw new Error('quota exceeded');
+    };
+    const { idle, signOut } = idleSession(storage);
+    idle.start();
+    idle.register('patient-form', () => ({ firstName: 'Test' }));
+    vi.advanceTimersByTime(15 * 60_000);
+    expect(signOut).toHaveBeenCalledOnce();
+  });
 });

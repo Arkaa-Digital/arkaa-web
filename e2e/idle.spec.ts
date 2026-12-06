@@ -24,3 +24,49 @@ test('warns before idle sign-out, stays signed in on request, then signs out (TC
   await page.clock.fastForward('01:00');
   await logout;
 });
+
+test('keeps an open form on the device at idle sign-out and reopens it after the next sign-in (BR-SHL-02)', async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await page.clock.install();
+  await mockKeycloak(page, 'tenant-admin');
+  // After sign-out land on a static file of the app origin, so its device storage can be read.
+  await page.route('**/logout**', (route) =>
+    route.fulfill({ status: 302, headers: { location: `${baseURL}/assets/config.json` } }),
+  );
+  const logout = page.waitForRequest((request) => request.url().includes('/logout'));
+  await page.goto('/admin/masters');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  await page.getByRole('button', { name: /Title/ }).click();
+  await page.getByRole('button', { name: 'Add value' }).click();
+  await page.getByLabel('Code', { exact: true }).fill('PROF');
+  await page.getByLabel('Display text', { exact: true }).fill('Prof');
+  await page.clock.fastForward('15:01');
+  await logout;
+  let kept: [string, string][] = [];
+  await expect
+    .poll(async () => {
+      kept = await page
+        .evaluate(() =>
+          Object.entries(localStorage).filter(([key]) => key.startsWith('arkaa.draft.')),
+        )
+        .catch(() => []);
+      return kept.length;
+    })
+    .toBe(1);
+
+  const next = await browser.newContext({ baseURL });
+  await next.addInitScript((entries) => {
+    for (const [key, value] of entries) localStorage.setItem(key, value);
+  }, kept);
+  const again = await next.newPage();
+  await mockKeycloak(again, 'tenant-admin');
+  await again.goto('/admin/masters');
+  await again.getByRole('button', { name: 'Main Hospital' }).click();
+  const drawer = again.getByRole('dialog');
+  await expect(drawer.getByLabel('Code', { exact: true })).toHaveValue('PROF');
+  await expect(drawer.getByLabel('Display text', { exact: true })).toHaveValue('Prof');
+  await next.close();
+});

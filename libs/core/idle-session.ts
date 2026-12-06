@@ -79,15 +79,32 @@ export class IdleSession {
     this.warning.set(false);
   }
 
+  /** Sign-out is unconditional: a failing form reader or storage only loses that draft. */
   private timeout(): void {
-    const owner = this.owner();
-    if (owner) {
-      const values: Drafts = {};
-      this.forms.forEach((read, key) => (values[key] = read()));
-      this.drafts.save(owner.userId, owner.facilityId, values);
+    try {
+      this.saveDrafts();
+    } finally {
+      this.stop();
+      this.session.signOut();
     }
-    this.stop();
-    this.session.signOut();
+  }
+
+  private saveDrafts(): void {
+    const owner = this.owner();
+    if (!owner) return;
+    const values: Drafts = {};
+    this.forms.forEach((read, key) => {
+      try {
+        values[key] = read();
+      } catch {
+        // Keep the other forms' drafts.
+      }
+    });
+    try {
+      this.drafts.save(owner.userId, owner.facilityId, values);
+    } catch {
+      // Storage full or blocked: sign out without drafts.
+    }
   }
 
   private owner(): { userId: string; facilityId: string } | null {
