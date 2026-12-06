@@ -45,7 +45,6 @@ const ADMIN = [
   'IAM.ROLE.VIEW',
   'CFG.SETTING.VIEW',
   'MDM.MASTER.VIEW',
-  'HUB.WORKFLOW.VIEW',
 ];
 
 /** Synthetic data only, until CORE-007 provides GET /session. */
@@ -59,7 +58,7 @@ export class MockSessionApi extends SessionApi {
         { id: '0190a000-0000-7000-8000-000000000002', name: 'City Clinic' },
       ],
       permissions: admin ? ADMIN : [],
-      licences: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL'],
+      licences: ['TEN', 'IAM', 'CFG', 'MDM', 'TPL'],
     });
   }
 }

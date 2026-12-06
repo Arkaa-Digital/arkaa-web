@@ -18,11 +18,5 @@ export const SHELL_MENU: MenuItem[] = [
   },
   { label: 'Settings', route: '/admin/settings', permission: 'CFG.SETTING.VIEW', module: 'CFG' },
   { label: 'Masters', route: '/admin/masters', permission: 'MDM.MASTER.VIEW', module: 'MDM' },
-  {
-    label: 'Workflows',
-    route: '/admin/workflows',
-    permission: 'HUB.WORKFLOW.VIEW',
-    module: 'HUB',
-  },
   { label: 'Registration', route: '/patients', permission: 'PAT.REG.VIEW', module: 'PAT' },
 ];
