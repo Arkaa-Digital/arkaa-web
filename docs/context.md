@@ -108,6 +108,14 @@ WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer`
 warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
 CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
 the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+
+WEB-014 part 1: `libs/core/settings.ts` holds the `SettingsApi` port
+(list keys by module with search, get a key with its overrides, departments of a facility, set an
+override with an expected version). Pure rules:
+`resolveEffective` (BR-CFG-01, department → facility → tenant → default, pending values ignored),
+`validateSetting` (number range TC-CFG-04, boolean, enum, duration in whole minutes stored as
+`PT<n>M`) and `saveErrorText` (a stale save shows the newer value and keeps it). Keys with
+`requiresApproval` save as pending. WEB-014 part 2 adds the in-memory adapter; WEB-006 the HTTP one from CORE-031.
 WEB-022 part 1 (frontend standard §6.1): production builds of `shell` and `template-remote` fail
 above the budgets in `angular.json` (initial 300 kB, any script 150 kB, any component style 6 kB;
 raw size, stricter than the compressed figures of the standard). Packages shared through Native

@@ -108,3 +108,20 @@ export {
   type RoleErrorCode,
   type RoleSummary,
 } from './roles';
+export {
+  editText,
+  type EffectiveSetting,
+  formatSetting,
+  type OverrideChange,
+  type OverrideLevel,
+  resolveEffective,
+  saveErrorText,
+  SettingsApi,
+  SettingsError,
+  type SettingDetail,
+  type SettingKey,
+  type SettingOverride,
+  type SettingScope,
+  type SettingValue,
+  validateSetting,
+} from './settings';
