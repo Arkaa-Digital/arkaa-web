@@ -29,7 +29,14 @@ export interface Invite {
 }
 
 export type UserErrorCode =
-  'not-found' | 'no-role' | 'unknown-role' | 'no-facility' | 'invalid-email' | 'duplicate-email';
+  | 'not-found'
+  | 'no-name'
+  | 'no-role'
+  | 'unknown-role'
+  | 'no-facility'
+  | 'invalid-email'
+  | 'duplicate-email'
+  | 'duplicate-login';
 
 /** Role codes a tenant administrator can assign (synthetic until CORE-007 lists them). */
 export const ROLE_CODES = ['tenant-admin', 'doctor', 'nurse', 'front-office'] as const;
@@ -101,16 +108,20 @@ export class InMemoryUserApi extends UserApi {
   }
 
   async invite({ name, email, role, facilityId }: Invite) {
+    if (!name.trim()) throw new UserError('no-name');
     if (!role.trim()) throw new UserError('no-role');
     if (!(ROLE_CODES as readonly string[]).includes(role)) throw new UserError('unknown-role');
     if (!this.facilities.includes(facilityId)) throw new UserError('no-facility');
     const address = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) throw new UserError('invalid-email');
     if (this.users.some((u) => u.email === address)) throw new UserError('duplicate-email');
+    // The login is the email's local part; two addresses with the same local part are refused.
+    const login = address.split('@')[0] ?? '';
+    if (this.users.some((u) => u.login === login)) throw new UserError('duplicate-login');
     const added: UserSummary = {
       id: crypto.randomUUID(),
       name: name.trim(),
-      login: address.split('@')[0],
+      login,
       email: address,
       status: 'INVITED',
       roles: [role],

@@ -20,6 +20,8 @@ const ERRORS: Record<UserErrorCode, string> = {
   'no-facility': 'Choose a facility for this user',
   'invalid-email': 'Enter a valid email address',
   'duplicate-email': 'A user with this email already exists',
+  'duplicate-login': 'A user with this sign-in name already exists',
+  'no-name': 'Enter a name',
 };
 
 /** IAM-S01 user list: search, filter by status, invite, disable and enable. */
