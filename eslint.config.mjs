@@ -1,5 +1,45 @@
 import angular from 'angular-eslint';
+import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
+import importX from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
+
+/** Libraries other code may reach only through their public `index.ts` (frontend standard §2.1). */
+const LIBS = ['core', 'ui', 'remote-template'];
+const TARGETS = ['./apps', './libs/admin', ...LIBS.map((lib) => `./libs/${lib}`)];
+const throughIndex = TARGETS.flatMap((target) =>
+  LIBS.filter((lib) => target !== `./libs/${lib}`).map((lib) => ({
+    target,
+    from: `./libs/${lib}`,
+    // The UI catalog is a lazy route entry of the shell, so it stays out of the eager index.
+    except:
+      target === './apps' && lib === 'ui' ? ['./index.ts', './ui-catalog.ts'] : ['./index.ts'],
+    message: `Import @arkaa/${lib} (its index.ts), not its internals.`,
+  })),
+);
+
+/**
+ * Dependency rules of frontend standard §2.1 and ADR-027 for the current folders:
+ * libs/core = core, libs/ui = shared/ui, libs/admin = feature screens, libs/remote-template = plug-in.
+ */
+const zones = [
+  { target: './libs', from: './apps', message: 'Libraries never import from an app.' },
+  {
+    target: './libs/ui',
+    from: ['./libs/core', './libs/admin', './libs/remote-template'],
+    message: 'The shared design system imports only shared code.',
+  },
+  {
+    target: './libs/core',
+    from: ['./libs/admin', './libs/remote-template'],
+    message: 'Core never imports screens or plug-ins.',
+  },
+  {
+    target: './libs/remote-template',
+    from: './libs/admin',
+    message: 'A plug-in never imports another feature; use a published facade or routing.',
+  },
+  ...throughIndex,
+];
 
 export default tseslint.config(
   { ignores: ['.angular/', 'coverage/', 'dist/', 'playwright-report/', 'test-results/'] },
@@ -10,6 +50,20 @@ export default tseslint.config(
     rules: {
       // Frontend standard §1: every component uses OnPush change detection.
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
+    },
+  },
+  {
+    files: ['**/*.ts'],
+    plugins: { 'import-x': importX },
+    settings: {
+      // Without these the plugin skips .ts files when it follows imports, so no-cycle sees nothing.
+      'import-x/extensions': ['.ts'],
+      'import-x/parsers': { '@typescript-eslint/parser': ['.ts'] },
+      'import-x/resolver-next': [createTypeScriptImportResolver({ project: './tsconfig.json' })],
+    },
+    rules: {
+      'import-x/no-restricted-paths': ['error', { zones }],
+      'import-x/no-cycle': ['error', { ignoreExternal: true }],
     },
   },
   {
