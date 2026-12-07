@@ -97,7 +97,7 @@ in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/0
 
 WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
 accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
-below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
+below 80% statements (raised from 70% by WEB-022) across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
 existing files that Playwright covers are a recorded baseline by path, remove entries as unit tests
 reach the floor), and `pnpm audit --audit-level high`.
 `pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
@@ -107,9 +107,13 @@ build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in b
 WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
 warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
 CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
-the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+the same user only). Part 2: `IdleSession` (`libs/core/idle-session.ts`) starts the countdown once
+a facility is chosen (`IDLE_SETTING` token), shows the warning dialog, saves registered form values
+and always signs out, even when a form's reader fails. Forms call `IdleSession.register(key, read)`
+and `claim(key)`; the Patient banner demo form in the shell layout is the first registered form.
 
-WEB-014 part 3: the CFG-S01 Configuration Centre screen (`libs/admin/settings.ts`, unit-tested on
+WEB-014 parts 3-4: the CFG-S01 Configuration Centre at `/admin/settings` (route needs
+`CFG.SETTING.VIEW`, other roles get "Not available yet"); the screen (`libs/admin/settings.ts`, unit-tested on
 the in-memory adapter) with level, facility and department pickers that show the effective value and
 its source.
 
@@ -123,11 +127,12 @@ override with an expected version). Pure rules:
 synthetic keys and overrides; a facility or department scope must belong to the tenant. WEB-006 swaps
 in the HTTP adapter from CORE-031.
 
-WEB-016 part 3: HUB-S01 Workflow Library (data table with Module and Status
+WEB-016 parts 3-4: HUB-S01 Workflow Library at `/admin/workflows` (data table with Module and Status
 filters, "Clone a template" drawer) and the HUB-S02 text editor
 (`libs/admin/workflows.ts`, unit-tested on the in-memory adapter): published versions are read-only until "Edit as new draft",
 Validate lists issues by line, Save draft adds a version, Run test moves a saved DRAFT without issues to TESTED, Publish is
-enabled only for a TESTED version with no unsaved edits.
+enabled only for a TESTED version with no unsaved edits. The route and menu need `HUB.WORKFLOW.VIEW`
+(added to the tenant-admin mock with the `HUB` licence); the editor is at `/admin/workflows/:id`.
 
 WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
