@@ -201,6 +201,7 @@ display name and tenant name from that response. Browser tests stub the endpoint
 `e2e/keycloak-mock.ts`; `e2e/session.spec.ts` covers sign-in, session and sign-out.
 
 Run sign-in locally:
+
 1. arkaa-deploy `make up`: Keycloak on `http://localhost:8080`, realm `arkaa-dev`, public client
    `arkaa-web` (PKCE S256, redirect `http://localhost:4200/*`); tokens carry the `tenant_id` claim
    and the `arkaa-platform` audience.
@@ -213,4 +214,4 @@ Run sign-in locally:
 3. Here `pnpm start` and open `http://localhost:4200`; sign in as `tenant-admin`. The shell calls
    `apiBaseUrl` `/api/` from `apps/shell/public/assets/config.json` on its own origin, and the dev
    server forwards `/api` to `http://localhost:8081` (`apps/shell/proxy.conf.json`).
-DEP-014 (`make demo`) serves the shell and `/api/` from one origin and runs the stack end to end.
+   DEP-014 (`make demo`) serves the shell and `/api/` from one origin and runs the stack end to end.
