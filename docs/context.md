@@ -175,3 +175,13 @@ WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
+
+WEB-024 (approved theme, in progress on `feature/WEB-024-theme`): `libs/ui/tokens.css` carries the approved
+white and orange palette (status chips, clinical flags, beige, borders, compact type: page title 22px,
+card radius 10px) plus dark and `.arkaa-high-contrast` variants; `tools/theme-tokens.spec.ts` checks the
+values, WCAG AA contrast for every text pair (7:1 in high contrast) and that no hex colours sit outside
+the tokens. Primary is #BC5B00, the canvas #C25E00 darkened to reach 4.5:1 with white button text.
+The shell has the 60px top bar (self-hosted logo, facility switcher, patient search with Ctrl K,
+online/pending indicator from `ConnectionStatus`, avatar) and the 220px menu with the active item on
+accent-soft; dense tables use tabular numbers. Next in WEB-024: sign-in screen to the canvas artboard,
+high-contrast toggle, card radius on remaining screens.

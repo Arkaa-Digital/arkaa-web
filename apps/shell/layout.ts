@@ -13,6 +13,7 @@ import {
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
   buildMenu,
+  ConnectionStatus,
   IdleSession,
   PatientBannerSlot,
   RemoteRegistry,
@@ -52,12 +53,14 @@ import { SHELL_MENU } from './menu';
         }
       </main>
     } @else {
-      <header class="flex flex-wrap items-center gap-4 border-b border-border bg-surface px-4 py-2">
-        <span class="text-section font-semibold">Arkaa</span>
-        <label class="flex items-center gap-2">
+      <header
+        class="flex min-h-[60px] flex-wrap items-center gap-4 border-b border-border bg-surface px-5 py-2"
+      >
+        <img src="brand/arkaa-logo.webp" alt="Arkaa Digital" class="h-10 w-auto" />
+        <label class="flex items-center gap-2 text-dense text-text-muted">
           Facility
           <select
-            class="min-h-10 rounded border border-border bg-surface px-2"
+            class="h-9 rounded-lg border border-border-strong bg-surface px-3 text-dense text-text"
             (change)="choose($any($event.target).value)"
           >
             @for (option of session.facilities.available(); track option.id) {
@@ -67,17 +70,41 @@ import { SHELL_MENU } from './menu';
             }
           </select>
         </label>
-        <input
-          #search
-          type="search"
-          aria-label="Search"
-          placeholder="Search (Ctrl+K)"
-          class="min-h-10 rounded border border-border bg-surface px-2"
-        />
-        <span class="ml-auto">{{ session.user()?.username }}</span>
+        <div
+          class="flex h-[38px] max-w-[560px] flex-[1_1_320px] items-center gap-2 rounded-lg border border-border-strong bg-surface-muted px-3"
+        >
+          <input
+            #search
+            type="search"
+            aria-label="Search"
+            placeholder="Search patient by name, UHID or mobile"
+            class="min-w-0 flex-1 bg-transparent text-dense outline-none"
+          />
+          <kbd class="rounded border border-border-strong px-1.5 text-caption text-text-subtle"
+            >Ctrl K</kbd
+          >
+        </div>
+        <span
+          role="status"
+          class="ml-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption"
+          [class]="
+            connection.online()
+              ? 'bg-status-done text-status-done-text'
+              : 'bg-status-waiting text-status-waiting-text'
+          "
+        >
+          <span aria-hidden="true" class="size-2 rounded-full bg-current"></span>
+          {{ connection.label() }}
+        </span>
         <button type="button" class="min-h-10 px-3" (click)="help.showModal()">Shortcuts</button>
         <arkaa-theme-toggle />
         <button type="button" class="min-h-10 px-3" (click)="session.signOut()">Sign out</button>
+        <span
+          role="img"
+          [attr.aria-label]="'Account: ' + (session.user()?.username ?? '')"
+          class="flex size-9 items-center justify-center rounded-full bg-brand text-dense font-semibold text-primary-contrast"
+          >{{ initials() }}</span
+        >
       </header>
       @if (idle.warning()) {
         <div
@@ -108,15 +135,18 @@ import { SHELL_MENU } from './menu';
           </button>
         </div>
       }
-      <div class="flex min-h-[calc(100vh-57px)]">
-        <nav aria-label="Main" class="w-56 shrink-0 border-r border-border bg-surface p-2">
-          <ul class="grid gap-1">
+      <div class="flex min-h-[calc(100vh-60px)]">
+        <nav
+          aria-label="Main"
+          class="w-[220px] shrink-0 border-r border-border bg-surface px-3 py-4"
+        >
+          <ul class="grid gap-0.5">
             @for (item of menu(); track item.route) {
               <li>
                 <a
-                  class="block rounded px-3 py-2"
+                  class="flex h-[38px] items-center rounded-lg px-3 hover:bg-row-hover"
                   [routerLink]="item.route"
-                  routerLinkActive="bg-background font-semibold"
+                  routerLinkActive="bg-accent-soft font-semibold text-accent-text"
                   [routerLinkActiveOptions]="{ exact: true }"
                   >{{ item.label }}</a
                 >
@@ -154,6 +184,16 @@ export class Layout {
   protected readonly session = inject(ShellSession);
   protected readonly banner = inject(PatientBannerSlot);
   protected readonly idle = inject(IdleSession);
+  protected readonly connection = inject(ConnectionStatus);
+  /** Avatar initials from the signed-in username (for example tenant-admin -> TA). */
+  protected readonly initials = computed(() =>
+    (this.session.user()?.username ?? '')
+      .split(/[^A-Za-z0-9]+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((part) => part.charAt(0).toUpperCase())
+      .join(''),
+  );
   private readonly router = inject(Router);
   protected readonly error = signal('');
   protected readonly facility = this.session.facilities.current;
