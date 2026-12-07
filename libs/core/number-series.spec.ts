@@ -41,9 +41,13 @@ describe('patternIssues (BR-NUM-04)', () => {
     expect(patternIssues('UH{DD}{SEQ:5}', false)).toContain('unknown-token');
   });
 
-  it('checks the fixed part of a GST pattern; code tokens add their code length', () => {
-    expect(patternIssues('INV/{FAC}/{FY}/{SEQ:5}', true)).toEqual([]);
-    expect(patternIssues('INVOICE/{FAC}/{FY}/{SEQ:5}', true)).toContain('too-long');
+  it('counts code tokens at their longest code, so a GST pattern cannot overflow', () => {
+    // {FAC} may resolve to a 20-character facility code: over 16 whatever the rest is.
+    expect(patternIssues('INV/{FAC}/{FY}/{SEQ:5}', true)).toContain('too-long');
+    expect(patternIssues('{DEPT}{SEQ:1}', true)).toContain('too-long');
+    expect(patternIssues('{TENANT}{SEQ:1}', true)).toContain('too-long');
+    // Non-GST patterns are not length-limited.
+    expect(patternIssues('INV/{FAC}/{FY}/{SEQ:5}', false)).toEqual([]);
   });
 });
 
@@ -58,6 +62,14 @@ describe('InMemoryNumberSeriesApi (NUM-S01)', () => {
     const list = await api.list();
     expect(list.length).toBeGreaterThan(0);
     expect(list.every((s) => 'lastIssued' in s)).toBe(true);
+  });
+
+  it('reads one series with its last issued number', async () => {
+    expect(await api.get('UHID')).toMatchObject({ code: 'UHID', lastIssued: 'UH00000042' });
+  });
+
+  it('reports an unknown series code', async () => {
+    await expect(api.get('NO-SUCH')).rejects.toEqual(new NumberSeriesError('not-found'));
   });
 
   it('creates a series', async () => {

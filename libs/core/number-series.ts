@@ -40,14 +40,13 @@ export class NumberSeriesError extends Error {
 
 /** Spec 1, NUM pattern tokens. {FY} is four digits (e.g. 2627). */
 const TOKEN_WIDTH: Record<string, number> = { YYYY: 4, YY: 2, FY: 4, MM: 2 };
-/** Code tokens: their width is the tenant, facility or department code, known only at allocation. */
-const CODE_TOKENS = ['TENANT', 'FAC', 'DEPT'];
+/** Code tokens count at their longest allowed code (data dictionary code columns). */
+const CODE_MAX: Record<string, number> = { TENANT: 30, FAC: 20, DEPT: 20 };
 const TOKEN = /\{(TENANT|FAC|DEPT|YYYY|YY|FY|MM|SEQ:(\d{1,2}))\}/g;
 
 /**
  * BR-NUM-04: GST invoice numbers are at most 16 characters of letters, digits, / and -.
- * The screen checks the fixed width (text, dates, sequence); code tokens add their code length,
- * which the service checks when it allocates (CORE-011).
+ * The longest possible number is checked, so code tokens count at their maximum length.
  */
 export function patternIssues(pattern: string, gstInvoice: boolean): string[] {
   const issues: string[] = [];
@@ -57,9 +56,8 @@ export function patternIssues(pattern: string, gstInvoice: boolean): string[] {
   if (!gstInvoice) return issues;
   if (/[^A-Za-z0-9/{}-]/.test(literal)) issues.push('bad-characters');
   let width = literal.length;
-  for (const [, token, seq] of pattern.matchAll(TOKEN)) {
-    if (CODE_TOKENS.includes(token as string)) continue;
-    width += seq ? Number(seq) : (TOKEN_WIDTH[token as string] as number);
+  for (const [, token = '', seq] of pattern.matchAll(TOKEN)) {
+    width += seq ? Number(seq) : (CODE_MAX[token] ?? TOKEN_WIDTH[token] ?? 0);
   }
   if (width > 16) issues.push('too-long');
   return issues;
@@ -68,6 +66,8 @@ export function patternIssues(pattern: string, gstInvoice: boolean): string[] {
 /** Port for NUM-S01; WEB-006 provides the HTTP adapter from CORE-011. */
 export abstract class NumberSeriesApi {
   abstract list(): Promise<NumberSeries[]>;
+  /** One series with its last issued number. */
+  abstract get(code: string): Promise<NumberSeries>;
   abstract create(input: NewNumberSeries): Promise<NumberSeries>;
   /** BR-NUM-05: only before the first number of the current period. */
   abstract changePattern(code: string, pattern: string): Promise<NumberSeries>;
@@ -101,6 +101,12 @@ export class InMemoryNumberSeriesApi extends NumberSeriesApi {
 
   async list() {
     return structuredClone(this.series);
+  }
+
+  async get(code: string) {
+    const found = this.series.find((s) => s.code === code);
+    if (!found) throw new NumberSeriesError('not-found');
+    return structuredClone(found);
   }
 
   async create(input: NewNumberSeries) {
