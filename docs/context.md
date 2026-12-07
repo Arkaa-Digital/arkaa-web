@@ -89,7 +89,7 @@ and must be enforced again by the CORE-032 HTTP API. WEB-006 swaps in the HTTP a
 
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 
-WEB-017 adds IAM-S03 Roles and permissions at `/admin/roles` (`apps/shell/roles.ts`, route and menu
+WEB-017 adds IAM-S03 Roles and permissions at `/admin/roles` (WEB-022 moved it to `apps/shell/src/app/features/admin/feature-roles`, roles and catalogue in `RolesStore`; route and menu
 need `IAM.ROLE.VIEW`): role list with templates marked, clone under a new code and name, a
 permission grid by module and screen (one tick per action, no SA.*), the requires-MFA flag
 (forced on while admin permissions are ticked) and "Who has this role".

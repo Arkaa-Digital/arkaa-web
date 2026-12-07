@@ -6,13 +6,11 @@ import {
   canViewRemote,
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
-  InMemoryRoleApi,
   InMemorySettingsApi,
   InMemoryWorkflowApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
-  RoleApi,
   runtimeConfig,
   SettingsApi,
   WorkflowApi,
@@ -23,6 +21,8 @@ import { Home, Layout, NotReady } from './layout';
 import {
   NUMBER_SERIES_ROUTE_PROVIDERS,
   numberSeriesPage,
+  ROLES_ROUTE_PROVIDERS,
+  rolesPage,
   USERS_ROUTE_PROVIDERS,
   usersPage,
 } from './src/app/features/admin';
@@ -172,8 +172,8 @@ bootstrapApplication(Shell, {
             path: 'admin/roles',
             canMatch: [canViewRemote],
             data: { permission: 'IAM.ROLE.VIEW' },
-            providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
-            loadComponent: () => import('./roles').then((m) => m.Roles),
+            providers: ROLES_ROUTE_PROVIDERS,
+            loadComponent: rolesPage,
           },
           {
             // NUM-S01; WEB-006 swaps in the HTTP adapter from CORE-011.
