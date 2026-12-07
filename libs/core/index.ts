@@ -119,6 +119,7 @@ export {
 export {
   type Contact,
   FACILITY_TYPES,
+  facilityToday,
   type FacilityRecord,
   type FacilityType,
   type FieldErrors,
@@ -134,6 +135,7 @@ export {
   validateFacility,
   validateProfile,
 } from './organisation';
+export { localDate } from './local-date';
 export {
   canSignIn,
   InMemoryUserApi,

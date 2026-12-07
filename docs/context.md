@@ -64,6 +64,10 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-015 adds TEN-S01/S02 at `/admin/organisation` (`apps/shell/organisation.ts`; the route needs
+`TEN.ORG.VIEW`, other roles get "Not available yet"): tenant profile form and facility table with
+add/edit in the drawer and deactivate (effective today in the facility's time zone, or the
+tenant's when it inherits one; `facilityToday` is shared by screen and adapter). `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
 WEB-015 part 1: `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
 profile; TEN-S02 facilities: list, add, edit, deactivate with an effective date) and
 `InMemoryOrganisationApi` with synthetic data (facility ids match `MockSessionApi`). Fields follow
