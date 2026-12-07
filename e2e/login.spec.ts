@@ -24,6 +24,7 @@ test('signs in with Authorization Code + PKCE, picks a facility and remembers it
     'Users and roles',
     'Roles and permissions',
     'Settings',
+    'Number series',
     'Masters',
     'Workflows',
     'Module template',

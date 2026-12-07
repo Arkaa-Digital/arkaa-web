@@ -6,7 +6,9 @@ import {
   canViewRemote,
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
+  InMemoryNumberSeriesApi,
   InMemoryOrganisationApi,
+  NumberSeriesApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
   InMemoryUserApi,
@@ -131,6 +133,14 @@ bootstrapApplication(Shell, {
             data: { permission: 'IAM.ROLE.VIEW' },
             providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
             loadComponent: () => import('./roles').then((m) => m.Roles),
+          },
+          {
+            // NUM-S01; WEB-006 swaps in the HTTP adapter from CORE-011.
+            path: 'admin/number-series',
+            canMatch: [canViewRemote],
+            data: { permission: 'CFG.NUM.VIEW' },
+            providers: [{ provide: NumberSeriesApi, useClass: InMemoryNumberSeriesApi }],
+            loadComponent: () => import('./number-series').then((m) => m.NumberSeriesScreen),
           },
           {
             // CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031.
