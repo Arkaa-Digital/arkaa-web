@@ -31,6 +31,7 @@ export const COVERAGE_BASELINE = [
 ];
 
 export default defineConfig({
+  // Same public library entry points as the tsconfig paths.
   resolve: { alias: { '@arkaa/core': lib('core'), '@arkaa/ui': lib('ui') } },
   test: {
     include: ['apps/**/*.spec.ts', 'libs/**/*.spec.ts', 'tools/**/*.spec.ts'],

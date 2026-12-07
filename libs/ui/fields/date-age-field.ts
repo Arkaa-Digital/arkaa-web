@@ -1,4 +1,13 @@
-import { Component, DestroyRef, inject, computed, forwardRef, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  computed,
+  forwardRef,
+  input,
+  signal,
+} from '@angular/core';
 import {
   type AbstractControl,
   type ControlValueAccessor,
@@ -20,7 +29,7 @@ export interface DateAge extends Age {
 const iso = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 const parse = (value: string) => {
-  const [y, m, d] = value.split('-').map(Number);
+  const [y = 0, m = 1, d = 1] = value.split('-').map(Number);
   return new Date(y, m - 1, d);
 };
 const EMPTY: DateAge = { dateOfBirth: null, years: 0, months: 0, days: 0, estimated: false };
@@ -28,6 +37,7 @@ let nextId = 0;
 
 /** Date of birth with age in years, months and days; either side fills the other. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-date-age-field',
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DateAgeField), multi: true },

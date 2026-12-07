@@ -1,5 +1,6 @@
 import { NgComponentOutlet } from '@angular/common';
 import {
+  ChangeDetectionStrategy,
   Component,
   computed,
   effect,
@@ -13,6 +14,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import {
   buildMenu,
   IdleSession,
+  LoadingIndicator,
   PatientBannerSlot,
   RemoteRegistry,
   remoteMenu,
@@ -24,6 +26,7 @@ import { ThemeToggle } from '@arkaa/ui';
 import { SHELL_MENU } from './menu';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-layout',
   host: {
     '(document:pointerdown)': 'idle.activity()',
@@ -106,6 +109,9 @@ import { SHELL_MENU } from './menu';
           </button>
         </div>
       }
+      @if (loading.busy()) {
+        <div role="progressbar" aria-label="Loading" class="h-1 animate-pulse bg-primary"></div>
+      }
       <div class="flex min-h-[calc(100vh-57px)]">
         <nav aria-label="Main" class="w-56 shrink-0 border-r border-border bg-surface p-2">
           <ul class="grid gap-1">
@@ -151,6 +157,7 @@ import { SHELL_MENU } from './menu';
 export class Layout {
   protected readonly session = inject(ShellSession);
   protected readonly banner = inject(PatientBannerSlot);
+  protected readonly loading = inject(LoadingIndicator);
   protected readonly idle = inject(IdleSession);
   private readonly router = inject(Router);
   protected readonly error = signal('');
@@ -224,6 +231,7 @@ export class Layout {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-home',
   template: `<h1 class="text-page font-semibold">Welcome, {{ session.user()?.username }}</h1>
     <p>{{ session.facilities.current()?.name }}</p>`,
@@ -233,6 +241,7 @@ export class Home {
 }
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-not-ready',
   template: `<h1 class="text-page font-semibold">Not available yet</h1>
     <p>This screen arrives with its module.</p>`,

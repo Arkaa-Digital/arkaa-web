@@ -68,6 +68,7 @@ WEB-015 adds TEN-S01/S02 at `/admin/organisation` (`apps/shell/organisation.ts`;
 `TEN.ORG.VIEW`, other roles get "Not available yet"): tenant profile form and facility table with
 add/edit in the drawer and deactivate (effective today in the facility's time zone, or the
 tenant's when it inherits one; `facilityToday` is shared by screen and adapter). `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
+WEB-015 part 1: `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
 profile; TEN-S02 facilities: list, add, edit, deactivate with an effective date) and
 `InMemoryOrganisationApi` with synthetic data (facility ids match `MockSessionApi`). Fields follow
 the data dictionary (`tenant_master`, `facility_master`; no PAN column). Rules: `validateProfile`,
@@ -156,7 +157,18 @@ WEB-022 part 2 (frontend standard §5.1): every Arkaa API call carries `X-Correl
 non-GET write carries an `Idempotency-Key` (a caller's key is kept for retries). `errorInterceptor`
 (`libs/core/http-errors.ts`, last in the chain) turns failures into a typed `AppError` (kind, status,
 code, field errors) from the RFC 9457 problem body and never passes on text that looks like a stack
-trace. Still to do: single-flight token refresh, offline and loading interceptors, timeouts.
+trace. Part 3 (`libs/core/http-resilience.ts`): every API call times out (15 s default,
+`REQUEST_TIMEOUT_MS` per request, e.g. 8 s for search); GET/HEAD/OPTIONS are retried after network
+errors only, at most 3 times with backoff and jitter (writes never); `offlineInterceptor` fails API
+calls at once while the device is offline (outbox routing comes with the offline engine);
+`LoadingIndicator` shows a progress bar under the header only for calls longer than 300 ms. Chain:
+auth, headers, then `API_INTERCEPTORS` (`libs/core/http-chain.ts`): typed errors, 401 refresh,
+offline, loading, timeout/retry (one deadline per attempt). Part 4
+(`libs/core/token-refresh.ts`): on 401 from the API the session is refreshed once (`TokenRefresh`,
+shared by concurrent requests; only a late request with the replaced token reuses the new one, so a
+new sign-in never gets an earlier session's token; a 401 for a token of an ended sign-in is passed
+on without refresh or retry) and the request is retried once with its original
+idempotency key; a failed refresh or a second 401 returns the original 401.
 WEB-022 part 1 (frontend standard §6.1): production builds of `shell` and `template-remote` fail
 above the budgets in `angular.json` (initial 300 kB, any script 150 kB, any component style 6 kB;
 raw size, stricter than the compressed figures of the standard). Packages shared through Native
@@ -164,10 +176,25 @@ Federation are emitted separately and are not counted by these budgets. Still to
 runtime `/assets/config.json`, interceptor chain in `core/http`, zoneless/OnPush and strict flags,
 80% coverage, then the core/shared/features folder move once the open web PRs have merged.
 
+WEB-022 part 3 (frontend standard §1): `tsconfig.json` adds `noImplicitOverride`,
+`noPropertyAccessFromIndexSignature`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`
+to `strict`; every component uses `ChangeDetectionStrategy.OnPush` and ESLint
+(`prefer-on-push-component-change-detection`) fails the build otherwise; `tools/strict-onpush.spec.ts`
+checks both. WEB-022 zoneless slice: both entry points call `provideZonelessChangeDetection()`
+explicitly and no zone.js is installed or loaded (`tools/zoneless.spec.ts`). Still to do in WEB-022: 80% coverage,
+self-hosted icons, token storage (owner question on #47), then the core/shared/features folder move.
+
 WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
 (`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
 missing or invalid file stops start-up with a clear error. The development file is
 `apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
+
+WEB-022 dependency rules (frontend standard §2.1, ADR-027): `eslint.config.mjs` fails the lint for
+`import-x/no-cycle` and for `import-x/no-restricted-paths` zones: libraries never import apps;
+`libs/ui` (shared) imports no core, screen or plug-in code; `libs/core` imports no screens or
+plug-ins; the plug-in never imports `libs/admin`; outside its own folder a library is reached only
+through `@arkaa/<lib>` (its `index.ts`; the lazy UI catalog route is the one exception).
+`tools/lint-boundaries.spec.ts` checks the rules; vitest resolves `@arkaa/core` and `@arkaa/ui`.
 
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users

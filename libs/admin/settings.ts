@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   editText,
   formatSetting,
@@ -11,13 +11,14 @@ import {
   type SettingScope,
   type SettingValue,
   validateSetting,
-} from '../core/settings';
-import { ShellSession } from '../core/shell-session';
+  ShellSession,
+} from '@arkaa/core';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
 /** CFG-S01 Configuration Centre: browse settings, see where a value comes from, override it. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-configuration-centre',
   template: `
     <section class="grid gap-6 p-6 lg:grid-cols-[18rem_1fr]">
