@@ -199,3 +199,14 @@ export {
   type WorkflowVersion,
 } from './workflows';
 export { InMemoryWorkflowApi } from './workflows-memory';
+export {
+  InMemoryRunMonitorApi,
+  maskPayload,
+  RunMonitorApi,
+  RunMonitorError,
+  type RunDetail,
+  type RunMonitorErrorCode,
+  type RunStatus,
+  type RunStep,
+  type RunSummary,
+} from './run-monitor';
