@@ -1,0 +1,156 @@
+import { Injectable } from '@angular/core';
+
+/** HUB-S03 workflow run monitor. */
+export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+
+export interface RunStep {
+  name: string;
+  status: RunStatus;
+  at: string;
+  error: string | null;
+}
+
+export interface RunSummary {
+  id: string;
+  workflow: string;
+  version: number;
+  status: RunStatus;
+  startedAt: string;
+  triggerEventId: string;
+  attempt: number;
+}
+
+export interface RunDetail extends RunSummary {
+  steps: RunStep[];
+  payload: Record<string, unknown>;
+  /** Dotted paths of payload fields marked as patient data (BR-HUB-06). */
+  patientFields: string[];
+}
+
+export type RunMonitorErrorCode = 'not-found' | 'not-allowed';
+
+export class RunMonitorError extends Error {
+  constructor(readonly code: RunMonitorErrorCode) {
+    super(code);
+  }
+}
+
+const MASK = '***';
+
+/**
+ * BR-HUB-06: a copy of the payload with every marked patient-data field masked. Only own data
+ * properties are followed and replaced, so a path never reaches inherited or prototype objects.
+ */
+export function maskPayload(
+  payload: Record<string, unknown>,
+  paths: string[],
+): Record<string, unknown> {
+  const copy = structuredClone(payload);
+  for (const path of paths) {
+    const keys = path.split('.');
+    let node: unknown = copy;
+    for (const key of keys.slice(0, -1)) {
+      node =
+        node !== null && typeof node === 'object' && Object.hasOwn(node, key)
+          ? (node as Record<string, unknown>)[key]
+          : undefined;
+    }
+    const last = keys[keys.length - 1]!;
+    if (node !== null && typeof node === 'object' && Object.hasOwn(node, last)) {
+      (node as Record<string, unknown>)[last] = MASK;
+    }
+  }
+  return copy;
+}
+
+/** Port for HUB-S03; WEB-008 provides the HTTP adapter from CORE-017. */
+export abstract class RunMonitorApi {
+  abstract runs(filter?: { status?: RunStatus }): Promise<RunSummary[]>;
+  abstract run(id: string): Promise<RunDetail>;
+  /** BR-HUB-03: same run, same trigger event id; only failed runs. */
+  abstract retry(id: string): Promise<RunDetail>;
+  /** Only running runs. */
+  abstract cancel(id: string): Promise<RunDetail>;
+}
+
+function seed(
+  id: string,
+  workflow: string,
+  status: RunStatus,
+  startedAt: string,
+  steps: [string, RunStatus, string | null][],
+): RunDetail {
+  return {
+    id,
+    workflow,
+    version: 1,
+    status,
+    startedAt,
+    triggerEventId: `evt-${id}`,
+    attempt: 1,
+    steps: steps.map(([name, s, error]) => ({ name, status: s, at: startedAt, error })),
+    payload: { orderId: `ORD-${id}`, patient: { name: 'Synthetic Patient', uhid: 'UH-0000' } },
+    patientFields: ['patient.name', 'patient.uhid'],
+  };
+}
+
+const summary = (run: RunDetail): RunSummary => ({
+  id: run.id,
+  workflow: run.workflow,
+  version: run.version,
+  status: run.status,
+  startedAt: run.startedAt,
+  triggerEventId: run.triggerEventId,
+  attempt: run.attempt,
+});
+
+/** Synthetic runs only, kept per adapter instance. */
+@Injectable()
+export class InMemoryRunMonitorApi extends RunMonitorApi {
+  private readonly store: RunDetail[] = [
+    seed('run-3', 'Lab result notification', 'RUNNING', '2026-12-07T09:30:00Z', [
+      ['Receive result', 'COMPLETED', null],
+      ['Notify ward', 'RUNNING', null],
+    ]),
+    seed('run-2', 'Discharge summary export', 'FAILED', '2026-12-07T09:00:00Z', [
+      ['Build document', 'COMPLETED', null],
+      ['Send to archive', 'FAILED', 'Archive endpoint did not answer'],
+    ]),
+    seed('run-1', 'Invoice reminder', 'COMPLETED', '2026-12-07T08:00:00Z', [
+      ['Select invoices', 'COMPLETED', null],
+      ['Send reminder', 'COMPLETED', null],
+    ]),
+  ];
+
+  async runs(filter: { status?: RunStatus } = {}) {
+    return this.store
+      .filter((r) => !filter.status || r.status === filter.status)
+      .sort((a, b) => b.startedAt.localeCompare(a.startedAt))
+      .map((r) => structuredClone(summary(r)));
+  }
+
+  async run(id: string) {
+    return structuredClone(this.find(id));
+  }
+
+  async retry(id: string) {
+    const run = this.find(id);
+    if (run.status !== 'FAILED') throw new RunMonitorError('not-allowed');
+    run.status = 'RUNNING';
+    run.attempt += 1;
+    return structuredClone(run);
+  }
+
+  async cancel(id: string) {
+    const run = this.find(id);
+    if (run.status !== 'RUNNING') throw new RunMonitorError('not-allowed');
+    run.status = 'CANCELLED';
+    return structuredClone(run);
+  }
+
+  private find(id: string) {
+    const run = this.store.find((r) => r.id === id);
+    if (!run) throw new RunMonitorError('not-found');
+    return run;
+  }
+}

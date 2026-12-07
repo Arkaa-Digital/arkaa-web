@@ -212,4 +212,25 @@ export {
   type WorkflowVersion,
 } from './workflows';
 export { InMemoryWorkflowApi } from './workflows-memory';
+export {
+  InMemoryRunMonitorApi,
+  maskPayload,
+  RunMonitorApi,
+  RunMonitorError,
+  type RunDetail,
+  type RunMonitorErrorCode,
+  type RunStatus,
+  type RunStep,
+  type RunSummary,
+} from './run-monitor';
+export {
+  InMemoryTaskInboxApi,
+  TaskInboxApi,
+  TaskInboxError,
+  type TaskAction,
+  type TaskActor,
+  type TaskInboxErrorCode,
+  type TaskStatus,
+  type WorkflowTask,
+} from './task-inbox';
 export * from './organisation-structure';
