@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet } from '@angular/router';
 import { REMOTE_ROUTES } from '@arkaa/remote-template';
@@ -12,6 +12,6 @@ import { REMOTE_ROUTES } from '@arkaa/remote-template';
 })
 class RemoteApp {}
 
-bootstrapApplication(RemoteApp, { providers: [provideRouter(REMOTE_ROUTES)] }).catch(
-  (error: unknown) => console.error(error),
-);
+bootstrapApplication(RemoteApp, {
+  providers: [provideZonelessChangeDetection(), provideRouter(REMOTE_ROUTES)],
+}).catch((error: unknown) => console.error(error));

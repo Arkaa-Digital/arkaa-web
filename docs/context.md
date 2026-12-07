@@ -157,8 +157,9 @@ WEB-022 part 3 (frontend standard §1): `tsconfig.json` adds `noImplicitOverride
 `noPropertyAccessFromIndexSignature`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`
 to `strict`; every component uses `ChangeDetectionStrategy.OnPush` and ESLint
 (`prefer-on-push-component-change-detection`) fails the build otherwise; `tools/strict-onpush.spec.ts`
-checks both. Angular 21 runs zoneless by default (no zone.js). Still to do in WEB-022: 80% coverage,
-self-hosted fonts and icons, then the core/shared/features folder move.
+checks both. WEB-022 zoneless slice: both entry points call `provideZonelessChangeDetection()`
+explicitly and no zone.js is installed or loaded (`tools/zoneless.spec.ts`). Still to do in WEB-022: 80% coverage,
+self-hosted icons, token storage (owner question on #47), then the core/shared/features folder move.
 
 WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
 (`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
