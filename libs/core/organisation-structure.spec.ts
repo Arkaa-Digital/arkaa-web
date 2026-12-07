@@ -85,6 +85,18 @@ describe('InMemoryOrganisationStructureApi: departments and cost centres', () =>
     await rejects(api.updateDepartment('missing', department), 'not-found');
   });
 
+  it('rejects an unknown facility with or without a cost centre', async () => {
+    const api = new InMemoryOrganisationStructureApi();
+    const [mainCentre] = await api.costCentres(MAIN);
+    const unknown = '0190a000-0000-7000-8000-0000000000ff';
+    await rejects(api.addDepartment(unknown, department), 'not-found');
+    await rejects(
+      api.addDepartment(unknown, { ...department, costCentreId: mainCentre!.id }),
+      'not-found',
+    );
+    expect(await api.departments(unknown)).toEqual([]);
+  });
+
   it('returns copies and keeps data separate per adapter instance', async () => {
     const one = new InMemoryOrganisationStructureApi();
     const [listed] = await one.departments(MAIN);
