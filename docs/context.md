@@ -145,7 +145,18 @@ WEB-022 part 2 (frontend standard §5.1): every Arkaa API call carries `X-Correl
 non-GET write carries an `Idempotency-Key` (a caller's key is kept for retries). `errorInterceptor`
 (`libs/core/http-errors.ts`, last in the chain) turns failures into a typed `AppError` (kind, status,
 code, field errors) from the RFC 9457 problem body and never passes on text that looks like a stack
-trace. Still to do: single-flight token refresh, offline and loading interceptors, timeouts.
+trace. Part 3 (`libs/core/http-resilience.ts`): every API call times out (15 s default,
+`REQUEST_TIMEOUT_MS` per request, e.g. 8 s for search); GET/HEAD/OPTIONS are retried after network
+errors only, at most 3 times with backoff and jitter (writes never); `offlineInterceptor` fails API
+calls at once while the device is offline (outbox routing comes with the offline engine);
+`LoadingIndicator` shows a progress bar under the header only for calls longer than 300 ms. Chain:
+auth, headers, then `API_INTERCEPTORS` (`libs/core/http-chain.ts`): typed errors, 401 refresh,
+offline, loading, timeout/retry (one deadline per attempt). Part 4
+(`libs/core/token-refresh.ts`): on 401 from the API the session is refreshed once (`TokenRefresh`,
+shared by concurrent requests; only a late request with the replaced token reuses the new one, so a
+new sign-in never gets an earlier session's token; a 401 for a token of an ended sign-in is passed
+on without refresh or retry) and the request is retried once with its original
+idempotency key; a failed refresh or a second 401 returns the original 401.
 WEB-022 part 1 (frontend standard §6.1): production builds of `shell` and `template-remote` fail
 above the budgets in `angular.json` (initial 300 kB, any script 150 kB, any component style 6 kB;
 raw size, stricter than the compressed figures of the standard). Packages shared through Native
@@ -165,6 +176,13 @@ WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/con
 (`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
 missing or invalid file stops start-up with a clear error. The development file is
 `apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
+
+WEB-022 dependency rules (frontend standard §2.1, ADR-027): `eslint.config.mjs` fails the lint for
+`import-x/no-cycle` and for `import-x/no-restricted-paths` zones: libraries never import apps;
+`libs/ui` (shared) imports no core, screen or plug-in code; `libs/core` imports no screens or
+plug-ins; the plug-in never imports `libs/admin`; outside its own folder a library is reached only
+through `@arkaa/<lib>` (its `index.ts`; the lazy UI catalog route is the one exception).
+`tools/lint-boundaries.spec.ts` checks the rules; vitest resolves `@arkaa/core` and `@arkaa/ui`.
 
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users

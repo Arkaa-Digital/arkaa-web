@@ -11,8 +11,8 @@ import {
   type SettingScope,
   type SettingValue,
   validateSetting,
-} from '../core/settings';
-import { ShellSession } from '../core/shell-session';
+  ShellSession,
+} from '@arkaa/core';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 

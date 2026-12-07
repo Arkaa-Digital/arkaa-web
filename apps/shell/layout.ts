@@ -14,6 +14,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import {
   buildMenu,
   IdleSession,
+  LoadingIndicator,
   PatientBannerSlot,
   RemoteRegistry,
   remoteMenu,
@@ -108,6 +109,9 @@ import { SHELL_MENU } from './menu';
           </button>
         </div>
       }
+      @if (loading.busy()) {
+        <div role="progressbar" aria-label="Loading" class="h-1 animate-pulse bg-primary"></div>
+      }
       <div class="flex min-h-[calc(100vh-57px)]">
         <nav aria-label="Main" class="w-56 shrink-0 border-r border-border bg-surface p-2">
           <ul class="grid gap-1">
@@ -153,6 +157,7 @@ import { SHELL_MENU } from './menu';
 export class Layout {
   protected readonly session = inject(ShellSession);
   protected readonly banner = inject(PatientBannerSlot);
+  protected readonly loading = inject(LoadingIndicator);
   protected readonly idle = inject(IdleSession);
   private readonly router = inject(Router);
   protected readonly error = signal('');
