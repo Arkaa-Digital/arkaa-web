@@ -6,8 +6,9 @@ PrimeNG button in light and dark modes.
 
 WEB-002 adds sign-in and the shell frame:
 
-- `libs/core`: `provideArkaaAuth` (Keycloak OIDC, Authorization Code + PKCE S256, tokens in
-  session storage, refresh tokens), `ShellSession` (user, tenant, facility, permissions,
+- `libs/core`: `provideArkaaAuth` (Keycloak OIDC, Authorization Code + PKCE S256, access and
+  refresh tokens in memory only via `TokenMemoryStorage`; session storage keeps only the redirect
+  flow data, so a reload signs in again silently), `ShellSession` (user, tenant, facility, permissions,
   licences), `FacilityStore` (last facility remembered per user on the device), `buildMenu`
   (BR-SHL-01: VIEW permission and licence), `PatientBannerSlot`, and an interceptor adding
   `X-Tenant-Id`, `X-Facility-Id`, `traceparent` and `Idempotency-Key` (POST) to `/api/` calls.
@@ -184,6 +185,12 @@ checks both. WEB-022 zoneless slice: both entry points call `provideZonelessChan
 explicitly and no zone.js is installed or loaded (`tools/zoneless.spec.ts`). Still to do in WEB-022: 80% coverage,
 self-hosted icons, token storage (owner question on #47), then the core/shared/features folder move.
 
+WEB-022 self-hosted assets (frontend standard: fonts and icons self-hosted): Inter comes from the
+installed `@fontsource-variable/inter` package and is bundled with the shell; no page, stylesheet
+or component loads a stylesheet, font, icon or script from another origin, and
+`tools/self-hosted-assets.spec.ts` fails the build if one does. The shell uses no icon font yet; an
+icon set added later must be bundled the same way.
+
 WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
 (`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
 missing or invalid file stops start-up with a clear error. The development file is
@@ -212,7 +219,9 @@ with ward types, gender rule, room category and bed class from GI-0016 Bed Class
 class); ward codes and room/bed numbers are upper-cased, unique per facility or ward and unchanged by
 edits; a bed's room must be in its ward. BR-TEN-06 (`canSetBedState`): the screen may set BLOCKED or
 MAINTENANCE with a reason and return to ACTIVE; RETIRED (deactivation) is not offered until the
-occupancy check exists. Part 3 adds the screens.
+occupancy check exists. Part 3 adds TEN-S03 `/admin/departments` (`apps/shell/departments.ts`, permission
+`TEN.S03.VIEW`): departments of the current facility with type, specialty and cost centre; add and
+edit in the drawer, the code is read-only once saved. Part 4 adds the TEN-S04 ward, room and bed screen.
 
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
@@ -230,6 +239,10 @@ at their longest dictionary code length, so a GST pattern cannot overflow; every
 has exactly one {SEQ:n} with n from 1 to 12; other tokens are refused); BR-NUM-01 unique code,
 BR-NUM-02 reset rules and BR-NUM-05 (pattern locked after the first number of the period) are
 checked in the adapter. Part 2 adds the NUM-S01 screen; WEB-006 swaps in the CORE-011 adapter.
+WEB-019 part 2: `/admin/number-series` (`apps/shell/number-series.ts`, permission `CFG.NUM.VIEW`)
+lists series with module, pattern, scope, reset rule, gap-free flag and last number issued. With
+`CFG.NUM.EDIT` a drawer creates a series or changes the pattern of an unused one; pattern problems
+show while typing, a used pattern is read-only with the reason (BR-NUM-05), gap-free is display only.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
@@ -252,3 +265,9 @@ cancel of running runs) and `maskPayload` for fields marked as patient data (BR-
 `libs/core/task-inbox.ts` holds the `TaskInboxApi` port (HUB-S04: open tasks for the user or their
 roles, soonest due first; approve, reject with a required comment, complete). Both have in-memory
 adapters with synthetic data. Next: part 2 adds the two screens, routes and the browser flow.
+WEB-021 part 2: `/admin/workflow-runs` (`apps/shell/run-monitor.ts`, permission `HUB.S03.VIEW`)
+lists runs by status; a drawer shows the step history and the payload masked with `maskPayload`
+(BR-HUB-06), retries failed runs (same trigger event id, BR-HUB-03) and cancels running ones.
+`/my-tasks` (`apps/shell/my-tasks.ts`, permission `HUB.S04.VIEW`, granted to all staff in the synthetic
+session) lists open tasks for the user or their roles, soonest due first, with approve, reject
+(comment required) and complete.
