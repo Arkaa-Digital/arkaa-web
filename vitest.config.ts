@@ -20,13 +20,11 @@ export const COVERAGE_BASELINE = [
   'libs/ui/fields/fields-demo.ts',
   'libs/ui/fields/file-repeater.ts',
   'libs/ui/fields/photo-capture.ts',
-  'libs/ui/fields/touched.ts',
   'libs/ui/form/drawer-form-demo.ts',
   'libs/ui/form/drawer.ts',
   'libs/ui/form/form-section.ts',
   'libs/ui/table/data-table.ts',
   'libs/ui/table/table-demo.ts',
-  'libs/ui/theme-toggle.ts',
   'libs/ui/ui-catalog.ts',
 ];
 
