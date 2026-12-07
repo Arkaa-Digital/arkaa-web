@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
   WorkflowApi,
@@ -18,6 +18,7 @@ const option = (code: string) => ({ code, label: code });
 
 /** HUB-S01 Workflow Library: workflows by module and status; clone an Arkaa template. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-workflow-library',
   imports: [DataTable, Drawer],
   template: `
@@ -74,8 +75,8 @@ export class WorkflowLibrary {
   ];
   protected readonly source = async ({ text, filters }: TableQuery) => {
     const rows = await this.api.list({
-      module: filters['module'] || undefined,
-      status: (filters['status'] || undefined) as WorkflowStatus | undefined,
+      ...(filters['module'] ? { module: filters['module'] } : {}),
+      ...(filters['status'] ? { status: filters['status'] as WorkflowStatus } : {}),
     });
     const term = text.trim().toLowerCase();
     return { rows: rows.filter((w) => w.name.toLowerCase().includes(term)), nextCursor: null };
@@ -99,6 +100,7 @@ export class WorkflowLibrary {
 
 /** HUB-S02 text editor: validate with line numbers, save a new DRAFT, publish a TESTED version. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-workflow-editor',
   template: `
     <section class="grid max-w-4xl gap-4 p-6">

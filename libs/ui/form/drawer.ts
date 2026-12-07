@@ -1,9 +1,19 @@
-import { Component, type ElementRef, effect, input, model, output, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type ElementRef,
+  effect,
+  input,
+  model,
+  output,
+  viewChild,
+} from '@angular/core';
 
 let nextId = 0;
 
 /** Side drawer on the native modal dialog: focus stays inside, Esc closes, focus returns to the opener. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-drawer',
   template: `
     <dialog

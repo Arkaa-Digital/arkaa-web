@@ -1,4 +1,11 @@
-import { Component, type ElementRef, signal, viewChild, viewChildren } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  type ElementRef,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DateAgeField, type DateAge } from '../fields/date-age-field';
 import { DigitsField } from '../fields/digits-field';
@@ -7,6 +14,7 @@ import { FormSection } from './form-section';
 
 /** Catalog entry: drawer form with collapsible sections and section error flags. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-drawer-form-demo',
   imports: [DateAgeField, DigitsField, Drawer, FormSection, ReactiveFormsModule],
   template: `

@@ -25,7 +25,9 @@ export class FacilityStore {
     this.facilities.set(facilities);
     const remembered = this.read();
     const known = facilities.some((facility) => facility.id === remembered);
-    this.selectedId.set(known ? remembered : facilities.length === 1 ? facilities[0].id : null);
+    this.selectedId.set(
+      known ? remembered : facilities.length === 1 ? (facilities[0]?.id ?? null) : null,
+    );
   }
 
   select(facilityId: string): void {
