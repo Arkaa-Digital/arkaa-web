@@ -14,7 +14,7 @@ export interface NewNumberSeries {
   code: string;
   /** Owning module (BR-NUM-01). */
   module: string;
-  /** Literal text plus tokens {FY}, {YYYY}, {MM}, {DD}, {FACILITY}, {SEQ:n}. */
+  /** Literal text plus tokens {TENANT}, {FAC}, {DEPT}, {YYYY}, {YY}, {FY}, {MM}, {SEQ:n}. */
   pattern: string;
   scope: 'TENANT' | 'FACILITY';
   resetRule: ResetRule;
@@ -38,19 +38,28 @@ export class NumberSeriesError extends Error {
   }
 }
 
-const TOKEN_WIDTH: Record<string, number> = { FY: 5, YYYY: 4, MM: 2, DD: 2, FACILITY: 6 };
-const TOKEN = /\{(FY|YYYY|MM|DD|FACILITY|SEQ:(\d{1,2}))\}/g;
+/** Spec 1, NUM pattern tokens. {FY} is four digits (e.g. 2627). */
+const TOKEN_WIDTH: Record<string, number> = { YYYY: 4, YY: 2, FY: 4, MM: 2 };
+/** Code tokens: their width is the tenant, facility or department code, known only at allocation. */
+const CODE_TOKENS = ['TENANT', 'FAC', 'DEPT'];
+const TOKEN = /\{(TENANT|FAC|DEPT|YYYY|YY|FY|MM|SEQ:(\d{1,2}))\}/g;
 
-/** BR-NUM-04: GST invoice numbers are at most 16 characters of letters, digits, / and -. */
+/**
+ * BR-NUM-04: GST invoice numbers are at most 16 characters of letters, digits, / and -.
+ * The screen checks the fixed width (text, dates, sequence); code tokens add their code length,
+ * which the service checks when it allocates (CORE-011).
+ */
 export function patternIssues(pattern: string, gstInvoice: boolean): string[] {
   const issues: string[] = [];
   if (!/\{SEQ:\d{1,2}\}/.test(pattern)) issues.push('no-sequence');
-  if (!gstInvoice) return issues;
   const literal = pattern.replace(TOKEN, '');
-  if (/[^A-Za-z0-9/-]/.test(literal)) issues.push('bad-characters');
+  if (/[{}]/.test(literal)) issues.push('unknown-token');
+  if (!gstInvoice) return issues;
+  if (/[^A-Za-z0-9/{}-]/.test(literal)) issues.push('bad-characters');
   let width = literal.length;
   for (const [, token, seq] of pattern.matchAll(TOKEN)) {
-    width += seq ? Number(seq) : TOKEN_WIDTH[token];
+    if (CODE_TOKENS.includes(token as string)) continue;
+    width += seq ? Number(seq) : (TOKEN_WIDTH[token as string] as number);
   }
   if (width > 16) issues.push('too-long');
   return issues;

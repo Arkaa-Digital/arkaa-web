@@ -177,7 +177,8 @@ WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 WEB-019 part 1: `libs/core/number-series.ts` holds the `NumberSeriesApi` port (list with the last
 number issued, create, change pattern) and `InMemoryNumberSeriesApi` with synthetic series.
 `patternIssues` enforces BR-NUM-04 for GST invoice series (at most 16 characters; letters, digits,
-/ and -; token widths {FY}=5, {YYYY}=4, {MM}/{DD}=2, {FACILITY}=6, {SEQ:n}=n); BR-NUM-01 unique code,
+/ and -; spec tokens only: {YYYY}=4, {YY}=2, {FY}=4, {MM}=2, {SEQ:n}=n; {TENANT}/{FAC}/{DEPT} add their
+code length, checked by the service at allocation; other tokens are refused); BR-NUM-01 unique code,
 BR-NUM-02 reset rules and BR-NUM-05 (pattern locked after the first number of the period) are
 checked in the adapter. Part 2 adds the NUM-S01 screen; WEB-006 swaps in the CORE-011 adapter.
 

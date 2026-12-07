@@ -30,7 +30,20 @@ describe('patternIssues (BR-NUM-04)', () => {
   });
 
   it('does not limit non-GST patterns', () => {
-    expect(patternIssues('UHID_{FACILITY}_{SEQ:10}', false)).toEqual([]);
+    expect(patternIssues('UHID_{FAC}_{SEQ:10}', false)).toEqual([]);
+  });
+
+  it('accepts exactly the spec tokens and counts {FY} as four digits (e.g. 2627)', () => {
+    expect(patternIssues('{TENANT}-{FAC}-{DEPT}-{YYYY}{YY}{MM}-{SEQ:2}', false)).toEqual([]);
+    expect(patternIssues('INVOIC/{FY}/{SEQ:4}', true)).toEqual([]);
+    expect(patternIssues('INVOIC/{FY}/{SEQ:5}', true)).toContain('too-long');
+    expect(patternIssues('UH{FACILITY}{SEQ:5}', false)).toContain('unknown-token');
+    expect(patternIssues('UH{DD}{SEQ:5}', false)).toContain('unknown-token');
+  });
+
+  it('checks the fixed part of a GST pattern; code tokens add their code length', () => {
+    expect(patternIssues('INV/{FAC}/{FY}/{SEQ:5}', true)).toEqual([]);
+    expect(patternIssues('INVOICE/{FAC}/{FY}/{SEQ:5}', true)).toContain('too-long');
   });
 });
 
