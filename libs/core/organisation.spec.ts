@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  facilityToday,
   InMemoryOrganisationApi,
   isGstin,
   type NewFacility,
@@ -54,6 +55,20 @@ describe('organisation rules (TEN-S01/S02)', () => {
       stateCode: 'Choose a state',
       gstin: 'Enter a 15-character GSTIN, e.g. 00AAAAA0000A1Z0',
     });
+  });
+});
+
+describe('facilityToday (BR-TEN-02)', () => {
+  // 20:00 UTC on 31 Dec is already 1 Jan in Kolkata (UTC+05:30) but still 31 Dec in New York.
+  const nearMidnight = new Date('2026-12-31T20:00:00Z');
+
+  it('uses the tenant time zone when the facility inherits it, across the UTC day boundary', () => {
+    expect(facilityToday('', 'Asia/Kolkata', nearMidnight)).toBe('2027-01-01');
+    expect(facilityToday(undefined, 'Asia/Kolkata', nearMidnight)).toBe('2027-01-01');
+  });
+
+  it("prefers the facility's own time zone", () => {
+    expect(facilityToday('America/New_York', 'Asia/Kolkata', nearMidnight)).toBe('2026-12-31');
   });
 });
 

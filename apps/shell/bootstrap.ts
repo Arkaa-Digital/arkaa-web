@@ -6,10 +6,12 @@ import {
   canViewRemote,
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
+  InMemoryOrganisationApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
   InMemoryUserApi,
   InMemoryWorkflowApi,
+  OrganisationApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
@@ -86,6 +88,14 @@ bootstrapApplication(Shell, {
             data: { permission: 'MDM.MASTER.VIEW' },
             providers: [{ provide: GlobalIndicatorApi, useClass: InMemoryGlobalIndicatorApi }],
             loadComponent: () => import('./global-indicators').then((m) => m.GlobalIndicators),
+          },
+          {
+            // TEN-S01/S02; WEB-005 swaps in the HTTP adapter from CORE-006.
+            path: 'admin/organisation',
+            canMatch: [canViewRemote],
+            data: { permission: 'TEN.ORG.VIEW' },
+            providers: [{ provide: OrganisationApi, useClass: InMemoryOrganisationApi }],
+            loadComponent: () => import('./organisation').then((m) => m.Organisation),
           },
           {
             // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.
