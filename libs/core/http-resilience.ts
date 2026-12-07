@@ -6,7 +6,7 @@ import {
   type HttpRequest,
 } from '@angular/common/http';
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { defer, finalize, Observable, retry, throwError, timeout, timer } from 'rxjs';
+import { defer, finalize, Observable, retry, throwError, timer } from 'rxjs';
 import { isApiUrl } from './headers';
 import { API_BASE_URL } from './shell-session';
 
@@ -44,6 +44,18 @@ export const offlineInterceptor: HttpInterceptorFn = (request, next) => {
   return next(request);
 };
 
+/** Fails `source` with `error()` when it has not completed `ms` after subscription. */
+export function withDeadline<T>(source: Observable<T>, ms: number, error: () => unknown) {
+  return new Observable<T>((subscriber) => {
+    const id = setTimeout(() => subscriber.error(error()), ms);
+    const inner = source.subscribe(subscriber);
+    return () => {
+      clearTimeout(id);
+      inner.unsubscribe();
+    };
+  });
+}
+
 /**
  * §5.1 timeouts and retries: every API call has a timeout; only idempotent requests are retried,
  * only after network errors (status 0), at most 3 times with backoff and jitter.
@@ -51,10 +63,12 @@ export const offlineInterceptor: HttpInterceptorFn = (request, next) => {
 export const resilienceInterceptor: HttpInterceptorFn = (request, next) => {
   if (!forApi(request)) return next(request);
   const limit = request.context.get(REQUEST_TIMEOUT_MS);
-  const attempt = defer(() => next(request)).pipe(
-    // `each` bounds the wait after every event, so a request-sent event followed by silence
-    // still times out.
-    timeout({ each: limit, with: () => throwError(() => failure(request, 'Timeout')) }),
+  // One deadline per attempt, counted from the start: neither a request-sent event followed by
+  // silence nor a stream of progress events keeps the request open past the limit.
+  const attempt = withDeadline(
+    defer(() => next(request)),
+    limit,
+    () => failure(request, 'Timeout'),
   );
   if (!IDEMPOTENT.has(request.method)) return attempt;
   return attempt.pipe(
