@@ -28,12 +28,14 @@ import { API_BASE_URL } from './shell-session';
 import { TokenRefresh } from './token-refresh';
 
 const refreshed = () => of({ isAuthenticated: true, accessToken: 'new' });
+/** The active sign-in's access token, the one the failing requests carry. */
+const active = () => of('old');
 
 /** The registered chain after the token interceptor: Arkaa headers, then API_INTERCEPTORS. */
 function chain(
   online: boolean,
   backend: HttpHandlerFn,
-  oidc = { forceRefreshSession: vi.fn(refreshed) },
+  oidc: object = { getAccessToken: active, forceRefreshSession: vi.fn(refreshed) },
 ) {
   const injector = Injector.create({
     providers: [
@@ -86,7 +88,7 @@ describe('API interceptor chain', () => {
         ? of<HttpEvent<unknown>>(new HttpResponse({ status: 201 }))
         : throwError(() => new HttpErrorResponse({ status: 401 })),
     );
-    const oidc = { forceRefreshSession: vi.fn(refreshed) };
+    const oidc = { getAccessToken: active, forceRefreshSession: vi.fn(refreshed) };
     const write = new HttpRequest(
       'POST',
       '/api/v1/patients',
@@ -107,6 +109,7 @@ describe('API interceptor chain', () => {
   it('reports a refused refresh as a typed unauthenticated error', async () => {
     const backend = vi.fn(() => throwError(() => new HttpErrorResponse({ status: 401 })));
     const oidc = {
+      getAccessToken: active,
       forceRefreshSession: vi.fn(() => of({ isAuthenticated: false, accessToken: '' })),
     };
     await expect(firstValueFrom(chain(true, backend, oidc)(get()))).rejects.toMatchObject({

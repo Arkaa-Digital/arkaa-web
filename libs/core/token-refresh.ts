@@ -9,6 +9,7 @@ import {
   of,
   shareReplay,
   switchMap,
+  take,
   throwError,
 } from 'rxjs';
 import { isApiUrl } from './headers';
@@ -21,6 +22,8 @@ const tokenOf = (request: HttpRequest<unknown>) =>
  * One token refresh at a time; requests that fail meanwhile wait for it (frontend standard §5.1 (2)).
  * State is bound to the token lineage: a refreshed token is reused only by requests that carried
  * the token it replaced, so a new sign-in never receives a token from an earlier session.
+ * A request refused with a token that is neither the active one nor the one it replaced belongs to
+ * an earlier sign-in: it is neither refreshed nor retried.
  */
 @Injectable({ providedIn: 'root' })
 export class TokenRefresh {
@@ -32,7 +35,18 @@ export class TokenRefresh {
 
   /** A fresh access token for a request refused with `used`; refreshes unless `used` was already replaced. */
   tokenAfter(used: string | null): Observable<string> {
-    if (used !== null && used === this.replaced && this.latest) return of(this.latest);
+    return this.oidc.getAccessToken().pipe(
+      take(1),
+      switchMap((current) => this.forSession(used, current || null)),
+    );
+  }
+
+  private forSession(used: string | null, current: string | null): Observable<string> {
+    if (used === null || current === null) {
+      return throwError(() => new Error('no active session'));
+    }
+    if (used === this.replaced && this.latest === current) return of(current);
+    if (used !== current) return throwError(() => new Error('request from an earlier session'));
     if (this.inFlight && this.inFlightFor === used) return this.inFlight;
     this.inFlightFor = used;
     const refresh: Observable<string> = this.oidc.forceRefreshSession().pipe(

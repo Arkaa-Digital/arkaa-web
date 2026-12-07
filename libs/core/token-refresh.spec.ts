@@ -8,7 +8,7 @@ import {
 } from '@angular/common/http';
 import { Injector, runInInjectionContext } from '@angular/core';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
-import { firstValueFrom, forkJoin, Observable, of, Subject, throwError } from 'rxjs';
+import { firstValueFrom, forkJoin, Observable, of, Subject, tap, throwError } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
 import { API_BASE_URL } from './shell-session';
 import { refreshOn401Interceptor, TokenRefresh } from './token-refresh';
@@ -17,8 +17,22 @@ const bearer = (request: HttpRequest<unknown>) => request.headers.get('Authoriza
 const unauthorized = () => throwError(() => new HttpErrorResponse({ status: 401 }));
 const ok = () => of<HttpEvent<unknown>>(new HttpResponse({ status: 200 }));
 
-function setup(refresh: () => Observable<unknown>) {
-  const oidc = { forceRefreshSession: vi.fn(refresh) };
+type Refreshed = { isAuthenticated: boolean; accessToken: string } | undefined;
+
+/** OIDC double: `session.current` is the active access token; a successful refresh replaces it. */
+function setup(refresh: () => Observable<unknown>, current = 'old') {
+  const session = { current };
+  const oidc = {
+    getAccessToken: vi.fn(() => of(session.current)),
+    forceRefreshSession: vi.fn(() =>
+      refresh().pipe(
+        tap((result) => {
+          const r = result as Refreshed;
+          if (r?.isAuthenticated && r.accessToken) session.current = r.accessToken;
+        }),
+      ),
+    ),
+  };
   const injector = Injector.create({
     providers: [
       { provide: API_BASE_URL, useValue: '/api/' },
@@ -28,7 +42,7 @@ function setup(refresh: () => Observable<unknown>) {
   });
   const call = (request: HttpRequest<unknown>, next: HttpHandlerFn) =>
     runInInjectionContext(injector, () => refreshOn401Interceptor(request, next));
-  return { oidc, call };
+  return { oidc, call, session };
 }
 
 const api = (token = 'old') =>
@@ -96,18 +110,43 @@ describe('refreshOn401Interceptor', () => {
 
   it('never hands a token from an earlier session to a new sign-in', async () => {
     let issued = 0;
-    const { oidc, call } = setup(() => of({ isAuthenticated: true, accessToken: `t${++issued}` }));
+    const { oidc, call, session } = setup(
+      () => of({ isAuthenticated: true, accessToken: `t${++issued}` }),
+      'first-session',
+    );
     const accepts = (token: string) =>
       vi.fn((request: HttpRequest<unknown>) =>
         bearer(request) === `Bearer ${token}` ? ok() : unauthorized(),
       );
     await firstValueFrom(call(api('first-session'), accepts('t1')));
     // Sign-out, then sign-in: the new session's token expires and is refused.
+    session.current = 'second-session';
     const second = accepts('t2');
     await expect(firstValueFrom(call(api('second-session'), second))).resolves.toBeInstanceOf(
       HttpResponse,
     );
     expect(oidc.forceRefreshSession).toHaveBeenCalledTimes(2);
     expect(bearer(second.mock.calls[1]![0])).toBe('Bearer t2');
+  });
+
+  it('neither refreshes nor retries a request from a sign-in that has ended', async () => {
+    const { oidc, call, session } = setup(
+      () => of({ isAuthenticated: true, accessToken: 'new' }),
+      'first-session',
+    );
+    // The request left with the first sign-in; its 401 arrives after sign-out and a new sign-in.
+    session.current = 'second-session';
+    const refused = vi.fn(unauthorized);
+    await expect(firstValueFrom(call(api('first-session'), refused))).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(oidc.forceRefreshSession).not.toHaveBeenCalled();
+    expect(refused).toHaveBeenCalledOnce();
+  });
+
+  it('passes the 401 on when nobody is signed in', async () => {
+    const { oidc, call } = setup(() => of({ isAuthenticated: true, accessToken: 'new' }), '');
+    await expect(firstValueFrom(call(api(), unauthorized))).rejects.toMatchObject({ status: 401 });
+    expect(oidc.forceRefreshSession).not.toHaveBeenCalled();
   });
 });
