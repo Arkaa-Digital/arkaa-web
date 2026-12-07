@@ -1,5 +1,5 @@
 import { loadRemoteModule } from '@angular-architects/native-federation';
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
@@ -23,10 +23,16 @@ import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
 
-@Component({ selector: 'arkaa-shell', imports: [RouterOutlet], template: '<router-outlet />' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'arkaa-shell',
+  imports: [RouterOutlet],
+  template: '<router-outlet />',
+})
 class Shell {}
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-catalog-page',
   imports: [ThemeToggle, RouterOutlet],
   template: `<div class="mx-auto max-w-5xl p-6">
