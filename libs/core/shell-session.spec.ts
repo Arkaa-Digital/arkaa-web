@@ -2,7 +2,7 @@ import { Injector, runInInjectionContext } from '@angular/core';
 import { OidcSecurityService } from 'angular-auth-oidc-client';
 import { of } from 'rxjs';
 import { describe, expect, it, vi } from 'vitest';
-import { type SessionInfo, SessionApi, type UserClaims } from './session';
+import { type SessionInfo, SessionApi } from './session';
 import { ShellSession } from './shell-session';
 
 const INFO: SessionInfo = {
@@ -17,7 +17,7 @@ function session(payload: object = { sub: 'u-1', tenant_id: 't-1', preferred_use
     getPayloadFromAccessToken: vi.fn(() => of(payload)),
     logoff: vi.fn(() => of(null)),
   };
-  const load = vi.fn((_claims: UserClaims) => of(INFO));
+  const load = vi.fn(() => of(INFO));
   const injector = Injector.create({
     providers: [
       { provide: OidcSecurityService, useValue: oidc },
