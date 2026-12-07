@@ -6,9 +6,7 @@ import {
   canViewRemote,
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
-  InMemoryNumberSeriesApi,
   InMemoryOrganisationApi,
-  NumberSeriesApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
   InMemoryUserApi,
@@ -26,6 +24,7 @@ import {
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
+import { NUMBER_SERIES_ROUTE_PROVIDERS, numberSeriesPage } from './src/app/features/admin';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -139,8 +138,8 @@ bootstrapApplication(Shell, {
             path: 'admin/number-series',
             canMatch: [canViewRemote],
             data: { permission: 'CFG.NUM.VIEW' },
-            providers: [{ provide: NumberSeriesApi, useClass: InMemoryNumberSeriesApi }],
-            loadComponent: () => import('./number-series').then((m) => m.NumberSeriesScreen),
+            providers: NUMBER_SERIES_ROUTE_PROVIDERS,
+            loadComponent: numberSeriesPage,
           },
           {
             // CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031.

@@ -5,13 +5,13 @@ import { map } from 'rxjs';
 import {
   type NewNumberSeries,
   type NumberSeries,
-  NumberSeriesApi,
   NumberSeriesError,
   patternIssues,
   RESET_RULES,
   ShellSession,
 } from '@arkaa/core';
 import { Drawer } from '@arkaa/ui';
+import { NumberSeriesStore } from '../data-access';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
@@ -172,13 +172,14 @@ const errorText = (e: unknown) => {
   `,
 })
 export class NumberSeriesScreen {
-  private readonly api = inject(NumberSeriesApi);
+  private readonly store = inject(NumberSeriesStore);
   private readonly session = inject(ShellSession);
   protected readonly field = field;
   protected readonly scopes = ['TENANT', 'FACILITY'];
   protected readonly resetRules = RESET_RULES;
   protected readonly resetLabel = RESET_LABEL;
-  protected readonly series = signal<NumberSeries[]>([]);
+  /** Entity state comes from the admin domain store, never held here. */
+  protected readonly series = this.store.series;
   protected readonly drawerOpen = signal(false);
   protected readonly drawerError = signal('');
   protected readonly editing = signal<NumberSeries | null>(null);
@@ -214,7 +215,7 @@ export class NumberSeriesScreen {
   });
 
   constructor() {
-    void this.load();
+    void this.store.load();
   }
 
   protected edit(s: NumberSeries | null) {
@@ -244,17 +245,12 @@ export class NumberSeriesScreen {
     const current = this.editing();
     try {
       const saved = current
-        ? await this.api.changePattern(current.code, d.pattern)
-        : await this.api.create(d);
+        ? await this.store.changePattern(current.code, d.pattern)
+        : await this.store.create(d);
       this.drawerOpen.set(false);
       this.message.set(`Series ${saved.code} saved.`);
-      await this.load();
     } catch (e) {
       this.drawerError.set(errorText(e));
     }
-  }
-
-  private async load() {
-    this.series.set(await this.api.list());
   }
 }

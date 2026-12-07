@@ -7,7 +7,8 @@ import {
   ShellSession,
 } from '@arkaa/core';
 import { describe, expect, it, vi } from 'vitest';
-import { NumberSeriesScreen } from './number-series';
+import { NumberSeriesStore } from '../data-access';
+import { NumberSeriesScreen } from './number-series.page';
 
 /** Exposes the screen's protected state and actions to the test; synthetic data only. */
 class Screen extends NumberSeriesScreen {
@@ -36,6 +37,7 @@ async function open(permissions = ['CFG.NUM.VIEW', 'CFG.NUM.EDIT']) {
   const injector = Injector.create({
     providers: [
       { provide: NumberSeriesApi, useValue: api },
+      NumberSeriesStore,
       { provide: ShellSession, useValue: { permissions: () => permissions } },
     ],
   });
