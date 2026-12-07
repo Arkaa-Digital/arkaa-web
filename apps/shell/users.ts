@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   canSignIn,
   ShellSession,
@@ -71,18 +71,19 @@ const ERRORS: Record<UserErrorCode, string> = {
           </tr>
         </thead>
         <tbody>
-          @for (u of users(); track u.id) {
+          @for (row of rows(); track row.user.id) {
+            @let u = row.user;
             <tr>
               <td>{{ u.name }}</td>
               <td>{{ u.login }}</td>
               <td>
                 {{ u.status }}
-                @if (!signIn(u) && u.status !== 'DISABLED') {
+                @if (row.noActiveRole) {
                   <span class="block text-sm">Cannot sign in: no active role</span>
                 }
               </td>
-              <td>{{ u.roles.join(', ') }}</td>
-              <td>{{ u.lastLogin ? u.lastLogin.slice(0, 10) : 'Never' }}</td>
+              <td>{{ row.roles }}</td>
+              <td>{{ row.lastLogin }}</td>
               <td>
                 @if (u.status === 'DISABLED') {
                   <button type="button" (click)="enable(u)">Enable</button>
@@ -147,7 +148,15 @@ export class Users {
   protected readonly inviting = signal(false);
   protected readonly message = signal('');
   protected readonly error = signal('');
-  protected readonly signIn = canSignIn;
+  /** Table rows with derived display values (no method calls in the template, §3.2). */
+  protected readonly rows = computed(() =>
+    this.users().map((user) => ({
+      user,
+      noActiveRole: !canSignIn(user) && user.status !== 'DISABLED',
+      roles: user.roles.join(', '),
+      lastLogin: user.lastLogin ? user.lastLogin.slice(0, 10) : 'Never',
+    })),
+  );
   protected draft = { name: '', email: '', facilityId: '', role: '' };
 
   constructor() {

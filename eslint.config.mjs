@@ -2,6 +2,7 @@ import angular from 'angular-eslint';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import importX from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
+import templateCalls from './tools/eslint/template-calls.mjs';
 
 /** Libraries other code may reach only through their public `index.ts` (frontend standard §2.1). */
 const LIBS = ['core', 'ui', 'remote-template'];
@@ -69,5 +70,10 @@ export default tseslint.config(
   {
     files: ['**/*.html'],
     extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
+    plugins: { arkaa: templateCalls },
+    rules: {
+      // Frontend standard §3.2 and §15: no method calls in templates except signal reads.
+      'arkaa/no-template-call-with-arguments': 'error',
+    },
   },
 );

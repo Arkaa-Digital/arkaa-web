@@ -50,7 +50,7 @@ describe('ConfigurationCentre (CFG-S01)', () => {
     screen['setLevel']('department');
     await screen['setFacility'](MAIN);
     expect(screen['source']()).toBe('department Billing');
-    expect(screen['range'](screen['selected']()!.key)).toBe('Allowed: 0 to 100.');
+    expect(screen['text']().range).toBe('Allowed: 0 to 100.');
   });
 
   it('rejects an out-of-range value and saves a valid one (TC-CFG-04)', async () => {
@@ -72,7 +72,7 @@ describe('ConfigurationCentre (CFG-S01)', () => {
     screen['draft'].set('true');
     await screen['save']();
     expect(screen['message']()).toBe('Saved as pending: needs a second approver.');
-    expect(screen['show'](screen['effective']().value)).toBe('No');
+    expect(screen['text']().effective).toBe('No');
   });
 
   it('shows the newer value on a save conflict and does not overwrite it', async () => {
