@@ -85,7 +85,7 @@ import { SHELL_MENU } from './menu';
           >
         </div>
         <span
-          role="status"
+          aria-live="polite"
           class="ml-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption"
           [class]="
             connection.online()
