@@ -7,8 +7,6 @@ import {
   BED_CLASSES,
   type Bed,
   type BedInput,
-  type BedState,
-  canSetBedState,
   type FieldErrors,
   GENDER_RULES,
   type Room,
@@ -23,6 +21,7 @@ import {
 } from '@arkaa/core';
 import { Drawer } from '@arkaa/ui';
 import { WardsStore } from '../data-access';
+import { CanSetBedStatePipe } from './can-set-bed-state.pipe';
 import { structureErrors } from '../util';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
@@ -65,7 +64,7 @@ const newWard = (): WardInput => ({
 @Component({
   selector: 'arkaa-ward-setup',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Drawer, NgTemplateOutlet, ReactiveFormsModule],
+  imports: [CanSetBedStatePipe, Drawer, NgTemplateOutlet, ReactiveFormsModule],
   template: `
     <section class="grid max-w-5xl gap-6 p-6">
       <div class="flex items-center gap-4">
@@ -118,13 +117,13 @@ const newWard = (): WardInput => ({
           <span>Bed {{ b.bedNo }} ({{ b.bedClass }})</span>
           <span>{{ b.state }}{{ b.blockedReason ? ': ' + b.blockedReason : '' }}</span>
           <button type="button" (click)="editBed(b)">Edit bed</button>
-          @if (canSet(b, 'BLOCKED')) {
+          @if (b | canSetBedState: 'BLOCKED') {
             <button type="button" (click)="changeState(b, 'BLOCKED')">Block</button>
           }
-          @if (canSet(b, 'MAINTENANCE')) {
+          @if (b | canSetBedState: 'MAINTENANCE') {
             <button type="button" (click)="changeState(b, 'MAINTENANCE')">Maintenance</button>
           }
-          @if (canSet(b, 'ACTIVE')) {
+          @if (b | canSetBedState: 'ACTIVE') {
             <button type="button" (click)="activate(b)">Return to active</button>
           }
         </li>
@@ -303,10 +302,6 @@ export class WardSetup {
 
   constructor() {
     void this.store.load(this.session.facilities.current()?.id ?? '');
-  }
-
-  protected canSet(bed: Bed, to: BedState) {
-    return canSetBedState(bed.state, to);
   }
 
   protected addWard() {

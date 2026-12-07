@@ -1,7 +1,6 @@
 import { Injector, runInInjectionContext } from '@angular/core';
 import {
   type Bed,
-  type BedState,
   InMemoryOrganisationStructureApi,
   OrganisationStructureApi,
   type Room,
@@ -10,8 +9,10 @@ import {
 } from '@arkaa/core';
 import { WardsStore } from '../data-access';
 import { describe, expect, it, vi } from 'vitest';
+import { CanSetBedStatePipe } from './can-set-bed-state.pipe';
 import { WardSetup } from './ward-setup.page';
 
+const canSet = new CanSetBedStatePipe();
 const MAIN = '0190a000-0000-7000-8000-000000000001';
 
 /** Exposes the screen's protected state and actions to the test; synthetic data only. */
@@ -40,7 +41,6 @@ class Screen extends WardSetup {
     editBed: (b: Bed) => this.editBed(b),
     changeState: (b: Bed, s: 'BLOCKED' | 'MAINTENANCE') => this.changeState(b, s),
     activate: (b: Bed) => this.activate(b),
-    canSet: (b: Bed, s: BedState) => this.canSet(b, s),
     patch: (change: Record<string, unknown>) => this.activeGroup().patchValue(change),
     save: () => this.save(),
   };
@@ -134,9 +134,9 @@ describe('Ward, room and bed setup (TEN-S04)', () => {
   it('blocks a bed only with a reason and returns it to active (BR-TEN-06)', async () => {
     const { api, screen } = await open();
     const bed = firstBed(screen);
-    expect(screen.act.canSet(bed, 'BLOCKED')).toBe(true);
-    expect(screen.act.canSet(bed, 'ACTIVE')).toBe(false);
-    expect(screen.act.canSet(bed, 'RETIRED')).toBe(false);
+    expect(canSet.transform(bed, 'BLOCKED')).toBe(true);
+    expect(canSet.transform(bed, 'ACTIVE')).toBe(false);
+    expect(canSet.transform(bed, 'RETIRED')).toBe(false);
 
     const set = vi.spyOn(api, 'setBedState');
     screen.act.changeState(bed, 'BLOCKED');
