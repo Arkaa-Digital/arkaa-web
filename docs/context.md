@@ -185,14 +185,10 @@ through `@arkaa/<lib>` (its `index.ts`; the lazy UI catalog route is the one exc
 `tools/lint-boundaries.spec.ts` checks the rules; vitest resolves `@arkaa/core` and `@arkaa/ui`.
 
 WEB-020 part 1: `libs/core/organisation-structure.ts` holds the `OrganisationStructureApi` port
-(TEN-S03 departments and cost centres per facility; TEN-S04 ward tree with rooms and beds) and
-`InMemoryOrganisationStructureApi` with synthetic data. Fields follow the data dictionary
-(department types CLINICAL, DIAGNOSTIC, SUPPORT, ADMIN; ward types and gender rule; room category
-and bed class from GI-0016 Bed Class, which also drives the tariff). Codes and room/bed numbers are
-upper-cased, unique per facility (wards, departments) or ward (rooms, beds) and unchanged by edits.
-BR-TEN-06 (`canSetBedState`): the screen may set BLOCKED or MAINTENANCE with a reason and return to
-ACTIVE; RETIRED (deactivation) is not offered until the occupancy check exists. Part 2 adds the
-screens, route and browser flow.
+(TEN-S03 departments and cost centres per facility) and `InMemoryOrganisationStructureApi` with
+synthetic data. Department types follow the data dictionary (CLINICAL, DIAGNOSTIC, SUPPORT, ADMIN);
+codes are upper-cased, unique per facility and unchanged by edits; a department's cost centre must
+belong to its facility. Part 2 adds wards, rooms and beds (TEN-S04, BR-TEN-06); part 3 the screens.
 
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
