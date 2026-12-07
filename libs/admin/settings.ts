@@ -16,6 +16,12 @@ import {
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
+/** The allowed range of a numeric or duration key, or empty. */
+function rangeText({ type, min, max }: SettingKey): string {
+  if (min === undefined) return '';
+  return `Allowed: ${min} to ${max}${type === 'duration' ? ' minutes' : ''}.`;
+}
+
 /** CFG-S01 Configuration Centre: browse settings, see where a value comes from, override it. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -52,7 +58,7 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
       @if (selected(); as setting) {
         <div class="grid content-start gap-4">
           <h2 class="text-section font-semibold">{{ setting.key.name }}</h2>
-          <p>{{ setting.key.description }} {{ range(setting.key) }}</p>
+          <p>{{ setting.key.description }} {{ text().range }}</p>
           @if (setting.key.requiresApproval) {
             <p class="font-semibold">Needs a second approver</p>
           }
@@ -68,16 +74,16 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
               <tr>
                 <td>Default</td>
                 <td>Platform</td>
-                <td>{{ show(setting.key.defaultValue) }}</td>
+                <td>{{ text().defaultValue }}</td>
               </tr>
-              @for (row of setting.overrides; track row.level + row.scopeId) {
+              @for (row of text().overrides; track row.level + row.scopeId) {
                 <tr>
                   <td class="capitalize">{{ row.level }}</td>
                   <td>{{ row.scopeName }}</td>
                   <td>
-                    {{ row.value === null ? 'Not set' : show(row.value) }}
-                    @if (row.pendingValue !== null) {
-                      (pending approval: {{ show(row.pendingValue) }})
+                    {{ row.value }}
+                    @if (row.pending !== null) {
+                      (pending approval: {{ row.pending }})
                     }
                   </td>
                 </tr>
@@ -128,7 +134,7 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
                 </select>
               </label>
             }
-            <p>Effective here: {{ show(effective().value) }} (from {{ source() }})</p>
+            <p>Effective here: {{ text().effective }} (from {{ source() }})</p>
             <div class="grid gap-1">
               <span aria-hidden="true">{{ valueLabel() }}</span>
               @switch (setting.key.type) {
@@ -252,14 +258,24 @@ export class ConfigurationCentre {
     this.message.set('');
   }
 
-  protected show(value: SettingValue): string {
-    return formatSetting(this.selected()!.key, value);
-  }
-
-  protected range({ type, min, max }: SettingKey): string {
-    if (min === undefined) return '';
-    return `Allowed: ${min} to ${max}${type === 'duration' ? ' minutes' : ''}.`;
-  }
+  /** Display texts of the selected setting, derived once (no template method calls, §3.2). */
+  protected readonly text = computed(() => {
+    const setting = this.selected();
+    if (!setting) return { range: '', defaultValue: '', effective: '', overrides: [] };
+    const show = (value: SettingValue) => formatSetting(setting.key, value);
+    return {
+      range: rangeText(setting.key),
+      defaultValue: show(setting.key.defaultValue),
+      effective: show(this.effective().value),
+      overrides: setting.overrides.map((row) => ({
+        level: row.level,
+        scopeId: row.scopeId,
+        scopeName: row.scopeName,
+        value: row.value === null ? 'Not set' : show(row.value),
+        pending: row.pendingValue === null ? null : show(row.pendingValue),
+      })),
+    };
+  });
 
   protected async save(): Promise<void> {
     const setting = this.selected()!;

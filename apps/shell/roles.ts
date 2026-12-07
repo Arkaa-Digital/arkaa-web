@@ -65,20 +65,20 @@ const button = 'min-h-10 rounded border border-border px-3 disabled:opacity-50';
               </tr>
             </thead>
             <tbody>
-              @for (entry of catalogue(); track entry.module + entry.screen) {
+              @for (row of grid(); track row.key) {
                 <tr class="border-t border-border">
-                  <th class="py-2 pr-6 font-normal">{{ entry.module }} · {{ entry.screen }}</th>
+                  <th class="py-2 pr-6 font-normal">{{ row.module }} · {{ row.screen }}</th>
                   <td class="flex flex-wrap gap-4 py-2">
-                    @for (action of entry.actions; track action) {
+                    @for (cell of row.actions; track cell.code) {
                       <label class="flex items-center gap-1">
                         <input
                           type="checkbox"
-                          [attr.aria-label]="perm(entry, action)"
+                          [attr.aria-label]="cell.code"
                           [disabled]="r.template"
-                          [checked]="ticked().has(perm(entry, action))"
-                          (change)="tick(perm(entry, action), $any($event.target).checked)"
+                          [checked]="cell.ticked"
+                          (change)="tick(cell.code, $any($event.target).checked)"
                         />
-                        {{ action }}
+                        {{ cell.action }}
                       </label>
                     }
                   </td>
@@ -151,9 +151,19 @@ export class Roles {
     this.catalogue.set(catalogue.filter((entry) => entry.module !== 'SA'));
   }
 
-  protected perm(entry: PermissionEntry, action: string): string {
-    return `${entry.module}.${entry.screen}.${action}`;
-  }
+  /** Permission grid rows: one code per action, ticked or not (no template method calls, §3.2). */
+  protected readonly grid = computed(() => {
+    const ticked = this.ticked();
+    return this.catalogue().map((entry) => ({
+      key: `${entry.module}.${entry.screen}`,
+      module: entry.module,
+      screen: entry.screen,
+      actions: entry.actions.map((action) => {
+        const code = `${entry.module}.${entry.screen}.${action}`;
+        return { action, code, ticked: ticked.has(code) };
+      }),
+    }));
+  });
 
   protected async open(code: string): Promise<void> {
     this.show(await this.api.get(code));

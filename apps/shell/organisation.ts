@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   facilityToday,
   FACILITY_TYPES,
@@ -49,15 +49,15 @@ const errorText = (e: unknown, fallback: string) =>
           (submit)="$event.preventDefault(); saveProfile()"
         >
           <h2 class="text-section font-semibold">Tenant profile ({{ p.code }})</h2>
-          @for (f of profileFields; track f.key) {
+          @for (row of profileRows(); track row.field.key) {
             <label class="grid gap-1">
-              {{ f.label }}
+              {{ row.field.label }}
               <input
                 [class]="field"
-                [value]="f.get(p) ?? ''"
-                (input)="f.set(p, $any($event.target).value)"
+                [value]="row.value"
+                (input)="row.field.set(p, $any($event.target).value)"
               />
-              @if (profileErrors()[f.key]; as err) {
+              @if (profileErrors()[row.field.key]; as err) {
                 <span role="alert">{{ err }}</span>
               }
             </label>
@@ -264,6 +264,11 @@ export class Organisation {
       set: (p, v) => (p.billingGstin = v || null),
     },
   ];
+  /** Profile inputs with their current values (no method calls in the template, §3.2). */
+  protected readonly profileRows = computed(() => {
+    const p = this.profile();
+    return p ? this.profileFields.map((field) => ({ field, value: field.get(p) ?? '' })) : [];
+  });
 
   constructor() {
     void this.load();
