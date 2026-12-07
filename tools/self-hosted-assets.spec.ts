@@ -15,14 +15,20 @@ function sourceFiles(dir: string): string[] {
 
 const FILES = [...sourceFiles('apps'), ...sourceFiles('libs')];
 
-/** A stylesheet, font, icon or script loaded from another origin. */
+/** Absolute (`https://`, `http://`) or protocol-relative (`//`) URL start. */
+const OTHER_ORIGIN = String.raw`(?:https?:)?\/\/`;
+
+/** A stylesheet, font, icon, image or script loaded from another origin. */
 const REMOTE_ASSET = [
-  /<link[^>]+href=["']https?:\/\//i,
-  /<script[^>]+src=["']https?:\/\//i,
-  /<img[^>]+src=["']https?:\/\//i,
-  /@import\s+(url\()?["']?https?:\/\//i,
-  /url\(\s*["']?https?:\/\//i,
-  /@font-face[^}]*src:[^}]*https?:\/\//is,
+  new RegExp(
+    String.raw`<(?:link|script|img|source|image|use|iframe|video|audio)\b[^>]*\s\[?(?:src|href|srcset|xlink:href)\]?\s*=\s*(?:"[^"]*?|'[^']*?)` +
+      OTHER_ORIGIN,
+    'i',
+  ),
+  new RegExp(String.raw`@import\s+(?:url\()?\s*["']?` + OTHER_ORIGIN, 'i'),
+  new RegExp(String.raw`url\(\s*["']?` + OTHER_ORIGIN, 'i'),
+  new RegExp(String.raw`image-set\([^)]*["']` + OTHER_ORIGIN, 'i'),
+  /@font-face[^}]*src:[^}]*(?:https?:)?\/\//is,
 ];
 
 const pkg = JSON.parse(read('package.json')) as { dependencies?: Record<string, string> };
@@ -50,12 +56,27 @@ describe('frontend standard: fonts and icons self-hosted', () => {
       '<link rel="stylesheet" href="https://fonts.example.org/css?family=Inter" />',
       "@import url('https://icons.example.org/icons.css');",
       "@font-face { font-family: X; src: url('https://cdn.example.org/x.woff2'); }",
+      '<link rel="stylesheet" href="//fonts.example.org/css?family=Inter" />',
+      '<script src="//cdn.example.org/icons.js"></script>',
+      '<img srcset="/assets/logo.png 1x, https://cdn.example.org/logo@2x.png 2x" alt="" />',
+      '<img srcset="//cdn.example.org/logo.png 1x" alt="" />',
+      '<source type="image/webp" srcset="https://cdn.example.org/hero.webp" />',
+      '<img [src]="\'//cdn.example.org/logo.png\'" alt="" />',
+      "@import '//fonts.example.org/inter.css';",
+      '.hero { background: url(//cdn.example.org/hero.png); }',
+      ".hero { background: image-set('https://cdn.example.org/hero.png' 1x); }",
     ];
     for (const sample of remote) {
       expect(REMOTE_ASSET.some((pattern) => pattern.test(sample))).toBe(true);
     }
-    expect(
-      REMOTE_ASSET.some((pattern) => pattern.test("@import '@fontsource-variable/inter';")),
-    ).toBe(false);
+    const local = [
+      "@import '@fontsource-variable/inter';",
+      '<img src="/assets/logo.svg" srcset="/assets/logo.png 1x, /assets/logo@2x.png 2x" alt="" />',
+      '<a href="https://arkaadigital.com">Arkaa Digital</a>',
+      ".hero { background: url('/assets/hero.png'); }",
+    ];
+    for (const sample of local) {
+      expect(REMOTE_ASSET.some((pattern) => pattern.test(sample))).toBe(false);
+    }
   });
 });
