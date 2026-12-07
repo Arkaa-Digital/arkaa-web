@@ -93,4 +93,21 @@ describe('refreshOn401Interceptor', () => {
     });
     expect(oidc.forceRefreshSession).not.toHaveBeenCalled();
   });
+
+  it('never hands a token from an earlier session to a new sign-in', async () => {
+    let issued = 0;
+    const { oidc, call } = setup(() => of({ isAuthenticated: true, accessToken: `t${++issued}` }));
+    const accepts = (token: string) =>
+      vi.fn((request: HttpRequest<unknown>) =>
+        bearer(request) === `Bearer ${token}` ? ok() : unauthorized(),
+      );
+    await firstValueFrom(call(api('first-session'), accepts('t1')));
+    // Sign-out, then sign-in: the new session's token expires and is refused.
+    const second = accepts('t2');
+    await expect(firstValueFrom(call(api('second-session'), second))).resolves.toBeInstanceOf(
+      HttpResponse,
+    );
+    expect(oidc.forceRefreshSession).toHaveBeenCalledTimes(2);
+    expect(bearer(second.mock.calls[1]![0])).toBe('Bearer t2');
+  });
 });

@@ -17,31 +17,46 @@ import { API_BASE_URL } from './shell-session';
 const tokenOf = (request: HttpRequest<unknown>) =>
   request.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? null;
 
-/** One token refresh at a time; requests that fail meanwhile wait for it (frontend standard §5.1 (2)). */
+/**
+ * One token refresh at a time; requests that fail meanwhile wait for it (frontend standard §5.1 (2)).
+ * State is bound to the token lineage: a refreshed token is reused only by requests that carried
+ * the token it replaced, so a new sign-in never receives a token from an earlier session.
+ */
 @Injectable({ providedIn: 'root' })
 export class TokenRefresh {
   private readonly oidc = inject(OidcSecurityService);
   private inFlight: Observable<string> | null = null;
+  private inFlightFor: string | null = null;
+  private replaced: string | null = null;
   private latest: string | null = null;
 
-  /** A fresh access token for a request refused with `used`; refreshes only when `used` is current. */
+  /** A fresh access token for a request refused with `used`; refreshes unless `used` was already replaced. */
   tokenAfter(used: string | null): Observable<string> {
-    if (this.latest && used !== this.latest) return of(this.latest);
-    this.inFlight ??= this.oidc.forceRefreshSession().pipe(
+    if (used !== null && used === this.replaced && this.latest) return of(this.latest);
+    if (this.inFlight && this.inFlightFor === used) return this.inFlight;
+    this.inFlightFor = used;
+    const refresh: Observable<string> = this.oidc.forceRefreshSession().pipe(
       map((result) => {
         if (!result?.isAuthenticated || !result.accessToken) throw new Error('refresh failed');
+        this.replaced = used;
         this.latest = result.accessToken;
         return result.accessToken;
       }),
-      finalize(() => (this.inFlight = null)),
+      finalize(() => {
+        if (this.inFlight === refresh) {
+          this.inFlight = null;
+          this.inFlightFor = null;
+        }
+      }),
       shareReplay({ bufferSize: 1, refCount: false }),
     );
-    return this.inFlight;
+    this.inFlight = refresh;
+    return refresh;
   }
 }
 
 /**
- * Runs right after the OIDC token interceptor: on 401 from the Arkaa API it refreshes the session
+ * Runs inside the typed-error interceptor and after the header interceptor: on 401 from the Arkaa API it refreshes the session
  * once (shared by concurrent requests) and retries the request once with the new token. When the
  * refresh fails or the retry is refused, the caller gets the original 401.
  */

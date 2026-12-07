@@ -7,9 +7,7 @@ import {
   withAppInitializerAuthCheck,
 } from 'angular-auth-oidc-client';
 import { withArkaaHeaders } from './headers';
-import { errorInterceptor } from './http-errors';
-import { loadingInterceptor, offlineInterceptor, resilienceInterceptor } from './http-resilience';
-import { refreshOn401Interceptor } from './token-refresh';
+import { API_INTERCEPTORS } from './http-chain';
 import { MockSessionApi, SessionApi } from './session';
 import { API_BASE_URL, ShellSession } from './shell-session';
 
@@ -23,6 +21,7 @@ export {
   type UserClaims,
 } from './session';
 export { withArkaaHeaders } from './headers';
+export { API_INTERCEPTORS } from './http-chain';
 export {
   AppError,
   type AppErrorKind,
@@ -94,18 +93,10 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
       },
       withAppInitializerAuthCheck(),
     ),
-    // Frontend standard §5.1 order: token (single-flight refresh on 401), correlation and idempotency headers, offline,
-    // typed errors, progress, then timeout and retries closest to the network.
+    // Frontend standard §5.1 order: token, correlation and idempotency headers, then the API
+    // chain (typed errors, offline, progress, timeout and retries closest to the network).
     provideHttpClient(
-      withInterceptors([
-        authInterceptor(),
-        refreshOn401Interceptor,
-        arkaaHeadersInterceptor,
-        offlineInterceptor,
-        errorInterceptor,
-        loadingInterceptor,
-        resilienceInterceptor,
-      ]),
+      withInterceptors([authInterceptor(), arkaaHeadersInterceptor, ...API_INTERCEPTORS]),
     ),
     { provide: API_BASE_URL, useValue: config.apiBaseUrl },
     { provide: SessionApi, useClass: MockSessionApi },

@@ -52,7 +52,9 @@ export const resilienceInterceptor: HttpInterceptorFn = (request, next) => {
   if (!forApi(request)) return next(request);
   const limit = request.context.get(REQUEST_TIMEOUT_MS);
   const attempt = defer(() => next(request)).pipe(
-    timeout({ first: limit, with: () => throwError(() => failure(request, 'Timeout')) }),
+    // `each` bounds the wait after every event, so a request-sent event followed by silence
+    // still times out.
+    timeout({ each: limit, with: () => throwError(() => failure(request, 'Timeout')) }),
   );
   if (!IDEMPOTENT.has(request.method)) return attempt;
   return attempt.pipe(
