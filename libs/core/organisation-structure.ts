@@ -111,8 +111,8 @@ export class OrganisationStructureError extends Error {
 }
 
 /** Codes and numbers: letters, digits and hyphens, up to 20 (stored upper case). */
-const CODE = /^[A-Za-z0-9-]{1,20}$/;
-const CODE_TEXT = 'Use letters, digits and hyphens (up to 20)';
+export const CODE = /^[A-Za-z0-9-]{1,20}$/;
+export const CODE_TEXT = 'Use letters, digits and hyphens (up to 20)';
 
 export function validateDepartment(input: DepartmentInput): FieldErrors {
   const errors: FieldErrors = {};
@@ -167,11 +167,11 @@ export abstract class OrganisationStructureApi {
 const MAIN = '0190a000-0000-7000-8000-000000000001';
 const CITY = '0190a000-0000-7000-8000-000000000002';
 
-const invalid = (errors: FieldErrors) => {
+export const invalid = (errors: FieldErrors) => {
   if (Object.keys(errors).length) throw new OrganisationStructureError('invalid', errors);
 };
-const copy = <T>(value: T): T => structuredClone(value);
-function find<T extends { id: string }>(list: T[], id: string): T {
+export const copy = <T>(value: T): T => structuredClone(value);
+export function find<T extends { id: string }>(list: T[], id: string): T {
   const found = list.find((item) => item.id === id);
   if (!found) throw new OrganisationStructureError('not-found');
   return found;
