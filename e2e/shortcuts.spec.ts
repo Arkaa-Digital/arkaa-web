@@ -29,7 +29,7 @@ test('Alt+n skips menu sections the role cannot see', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
   const menu = page.getByRole('navigation', { name: 'Main' }).getByRole('link');
-  await expect(menu).toHaveText(['Home', 'Module template']);
+  await expect(menu).toHaveText(['Home', 'My tasks', 'Module template']);
   const second = await menu.nth(1).getAttribute('href');
   await page.keyboard.press('Alt+2');
   await expect(page).toHaveURL(new RegExp(`${second}$`));
