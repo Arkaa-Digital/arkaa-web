@@ -110,16 +110,6 @@ bootstrapApplication(Shell, {
             loadComponent: () => import('./departments').then((m) => m.Departments),
           },
           {
-            // TEN-S04; WEB-005 swaps in the HTTP adapter from CORE-006.
-            path: 'admin/wards',
-            canMatch: [canViewRemote],
-            data: { permission: 'TEN.S04.VIEW' },
-            providers: [
-              { provide: OrganisationStructureApi, useClass: InMemoryOrganisationStructureApi },
-            ],
-            loadComponent: () => import('./ward-setup').then((m) => m.WardSetup),
-          },
-          {
             // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.
             path: 'admin/workflows',
             canMatch: [canViewRemote],
