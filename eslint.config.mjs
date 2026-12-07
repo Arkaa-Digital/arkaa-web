@@ -3,6 +3,7 @@ import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescrip
 import importX from 'eslint-plugin-import-x';
 import tseslint from 'typescript-eslint';
 import templateCalls from './tools/eslint/template-calls.mjs';
+import templateMethodCalls from './tools/eslint/template-method-calls.mjs';
 
 /** Libraries other code may reach only through their public `index.ts` (frontend standard §2.1). */
 const LIBS = ['core', 'ui', 'remote-template'];
@@ -65,6 +66,14 @@ export default tseslint.config(
     rules: {
       'import-x/no-restricted-paths': ['error', { zones }],
       'import-x/no-cycle': ['error', { ignoreExternal: true }],
+    },
+  },
+  {
+    files: ['**/*.ts'],
+    plugins: { 'arkaa-ts': templateMethodCalls },
+    rules: {
+      // Frontend standard §3.2: zero-argument calls to component methods are not signal reads.
+      'arkaa-ts/no-template-method-call': 'error',
     },
   },
   {
