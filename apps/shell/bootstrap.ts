@@ -70,6 +70,11 @@ bootstrapApplication(Shell, {
     provideArkaaUi(),
     provideRouter([
       {
+        // Canvas sign-in artboard (WEB-024); WEB-023 makes it the entry point of the local stack.
+        path: 'sign-in',
+        loadComponent: () => import('./sign-in').then((m) => m.SignIn),
+      },
+      {
         path: 'ui',
         component: CatalogPage,
         children: [
