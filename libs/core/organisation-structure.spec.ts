@@ -84,3 +84,47 @@ describe('InMemoryOrganisationStructureApi', () => {
     ).rejects.toThrow(new StructureError('not-found'));
   });
 });
+
+describe('TEN-S03 departments', () => {
+  it('adds and edits departments per facility with kind, specialty and cost centre', async () => {
+    const api = new InMemoryOrganisationStructureApi();
+    const added = await firstValueFrom(
+      api.addDepartment(FACILITY, {
+        code: 'D-TEST',
+        name: 'Test medicine',
+        kind: 'CLINICAL',
+        specialty: 'General medicine',
+        costCentre: 'CC-100',
+      }),
+    );
+    const edited = await firstValueFrom(
+      api.updateDepartment(added.id, { ...added, name: 'Internal medicine' }),
+    );
+    expect(edited.name).toBe('Internal medicine');
+    expect(await firstValueFrom(api.departments(FACILITY))).toEqual([edited]);
+    expect(await firstValueFrom(api.departments('other'))).toEqual([]);
+  });
+
+  it('BR-TEN-01: department codes are unique and fixed; names are required', async () => {
+    const api = new InMemoryOrganisationStructureApi();
+    const base = {
+      code: 'D-1',
+      name: 'One',
+      kind: 'ADMIN' as const,
+      specialty: '',
+      costCentre: '',
+    };
+    const added = await firstValueFrom(api.addDepartment(FACILITY, base));
+    await expect(firstValueFrom(api.addDepartment(FACILITY, base))).rejects.toThrow(
+      new StructureError('duplicate-code'),
+    );
+    await expect(
+      firstValueFrom(api.updateDepartment(added.id, { ...added, name: '' })),
+    ).rejects.toThrow(new StructureError('no-name'));
+    const kept = await firstValueFrom(api.updateDepartment(added.id, { ...added, code: 'D-9' }));
+    expect(kept.code).toBe('D-1');
+    await expect(firstValueFrom(api.updateDepartment('missing', base))).rejects.toThrow(
+      new StructureError('not-found'),
+    );
+  });
+});

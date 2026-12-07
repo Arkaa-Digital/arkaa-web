@@ -35,6 +35,23 @@ export interface Ward {
   rooms: Room[];
 }
 
+export type DepartmentKind = 'CLINICAL' | 'SERVICE' | 'ADMIN';
+
+/** TEN-S03 department with its cost-centre mapping. */
+export interface Department {
+  id: string;
+  facilityId: string;
+  code: string;
+  name: string;
+  kind: DepartmentKind;
+  specialty: string;
+  costCentre: string;
+}
+
+export type DepartmentInput = Pick<
+  Department,
+  'code' | 'name' | 'kind' | 'specialty' | 'costCentre'
+>;
 export type NewWard = Pick<Ward, 'code' | 'name' | 'type' | 'floor'>;
 export type NewRoom = Pick<Room, 'number' | 'category'>;
 export type NewBed = Pick<Bed, 'code' | 'bedType'>;
@@ -58,6 +75,10 @@ export function canSetBedStatus(from: BedStatus, to: BedStatus): boolean {
 
 /** Port for TEN-S03/S04; WEB-005 provides the HTTP adapter from the organisation service. */
 export abstract class OrganisationStructureApi {
+  abstract departments(facilityId: string): Observable<Department[]>;
+  abstract addDepartment(facilityId: string, department: DepartmentInput): Observable<Department>;
+  /** The code is fixed once created (BR-TEN-01). */
+  abstract updateDepartment(id: string, department: DepartmentInput): Observable<Department>;
   abstract tree(facilityId: string): Observable<Ward[]>;
   abstract addWard(facilityId: string, ward: NewWard): Observable<Ward>;
   abstract addRoom(wardId: string, room: NewRoom): Observable<Room>;
@@ -68,7 +89,44 @@ export abstract class OrganisationStructureApi {
 /** Synthetic structure until the organisation service is available. */
 export class InMemoryOrganisationStructureApi extends OrganisationStructureApi {
   private readonly wards: Ward[] = [];
+  private readonly departmentList: Department[] = [];
   private sequence = 0;
+
+  departments(facilityId: string): Observable<Department[]> {
+    return of(
+      structuredClone(this.departmentList.filter((item) => item.facilityId === facilityId)),
+    );
+  }
+
+  addDepartment(facilityId: string, department: DepartmentInput): Observable<Department> {
+    return this.run(() => {
+      if (!department.name.trim()) throw new StructureError('no-name');
+      this.checkCode(department.code);
+      const created: Department = {
+        ...department,
+        code: department.code.trim(),
+        id: this.id(),
+        facilityId,
+      };
+      this.departmentList.push(created);
+      return created;
+    });
+  }
+
+  updateDepartment(id: string, department: DepartmentInput): Observable<Department> {
+    return this.run(() => {
+      const current = this.departmentList.find((item) => item.id === id);
+      if (!current) throw new StructureError('not-found');
+      if (!department.name.trim()) throw new StructureError('no-name');
+      Object.assign(current, {
+        name: department.name.trim(),
+        kind: department.kind,
+        specialty: department.specialty,
+        costCentre: department.costCentre,
+      });
+      return current;
+    });
+  }
 
   tree(facilityId: string): Observable<Ward[]> {
     return of(structuredClone(this.wards.filter((ward) => ward.facilityId === facilityId)));
@@ -142,7 +200,11 @@ export class InMemoryOrganisationStructureApi extends OrganisationStructureApi {
   private checkCode(code: string): void {
     const wanted = code.trim().toUpperCase();
     if (!wanted) throw new StructureError('no-code');
-    const used = [...this.wards.map((ward) => ward.code), ...this.beds().map((bed) => bed.code)];
+    const used = [
+      ...this.departmentList.map((department) => department.code),
+      ...this.wards.map((ward) => ward.code),
+      ...this.beds().map((bed) => bed.code),
+    ];
     if (used.some((item) => item.toUpperCase() === wanted)) {
       throw new StructureError('duplicate-code');
     }

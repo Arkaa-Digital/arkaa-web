@@ -181,3 +181,23 @@ export {
   type WorkflowVersion,
 } from './workflows';
 export { InMemoryWorkflowApi } from './workflows-memory';
+export {
+  type Bed,
+  type BedStatus,
+  type BedType,
+  canSetBedStatus,
+  type Department,
+  type DepartmentInput,
+  type DepartmentKind,
+  InMemoryOrganisationStructureApi,
+  type NewBed,
+  type NewRoom,
+  type NewWard,
+  OrganisationStructureApi,
+  type Room,
+  type RoomCategory,
+  StructureError,
+  type StructureErrorCode,
+  type Ward,
+  type WardType,
+} from './organisation-structure';
