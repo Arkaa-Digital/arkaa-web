@@ -6,12 +6,10 @@ import {
   canViewRemote,
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
-  InMemoryOrganisationApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
   InMemoryUserApi,
   InMemoryWorkflowApi,
-  OrganisationApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
@@ -25,7 +23,12 @@ import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
 import { NUMBER_SERIES_ROUTE_PROVIDERS, numberSeriesPage } from './src/app/features/admin';
-import { DEPARTMENTS_ROUTE_PROVIDERS, departmentsPage } from './src/app/features/organisation';
+import {
+  DEPARTMENTS_ROUTE_PROVIDERS,
+  departmentsPage,
+  ORGANISATION_ROUTE_PROVIDERS,
+  organisationPage,
+} from './src/app/features/organisation';
 import {
   MY_TASKS_ROUTE_PROVIDERS,
   myTasksPage,
@@ -107,8 +110,8 @@ bootstrapApplication(Shell, {
             path: 'admin/organisation',
             canMatch: [canViewRemote],
             data: { permission: 'TEN.ORG.VIEW' },
-            providers: [{ provide: OrganisationApi, useClass: InMemoryOrganisationApi }],
-            loadComponent: () => import('./organisation').then((m) => m.Organisation),
+            providers: ORGANISATION_ROUTE_PROVIDERS,
+            loadComponent: organisationPage,
           },
           {
             // TEN-S03; WEB-005 swaps in the HTTP adapter from CORE-006.
