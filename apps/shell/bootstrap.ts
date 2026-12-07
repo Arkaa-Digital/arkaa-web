@@ -8,6 +8,8 @@ import {
   InMemoryGlobalIndicatorApi,
   InMemoryOrganisationApi,
   InMemoryRunMonitorApi,
+  InMemoryTaskInboxApi,
+  TaskInboxApi,
   RunMonitorApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
@@ -125,6 +127,14 @@ bootstrapApplication(Shell, {
             data: { permission: 'HUB.S03.VIEW' },
             providers: [{ provide: RunMonitorApi, useClass: InMemoryRunMonitorApi }],
             loadComponent: () => import('./run-monitor').then((m) => m.RunMonitor),
+          },
+          {
+            // HUB-S04; WEB-008 swaps in the HTTP adapter from CORE-028.
+            path: 'my-tasks',
+            canMatch: [canViewRemote],
+            data: { permission: 'HUB.S04.VIEW' },
+            providers: [{ provide: TaskInboxApi, useClass: InMemoryTaskInboxApi }],
+            loadComponent: () => import('./my-tasks').then((m) => m.MyTasks),
           },
           {
             // IAM-S01; WEB-005 swaps in the HTTP adapter from CORE-007.

@@ -233,7 +233,9 @@ cancel of running runs) and `maskPayload` for fields marked as patient data (BR-
 `libs/core/task-inbox.ts` holds the `TaskInboxApi` port (HUB-S04: open tasks for the user or their
 roles, soonest due first; approve, reject with a required comment, complete). Both have in-memory
 adapters with synthetic data. Next: part 2 adds the two screens, routes and the browser flow.
-WEB-021 part 2a: `/admin/workflow-runs` (`apps/shell/run-monitor.ts`, permission `HUB.S03.VIEW`)
+WEB-021 part 2: `/admin/workflow-runs` (`apps/shell/run-monitor.ts`, permission `HUB.S03.VIEW`)
 lists runs by status; a drawer shows the step history and the payload masked with `maskPayload`
 (BR-HUB-06), retries failed runs (same trigger event id, BR-HUB-03) and cancels running ones.
-Next: part 2b adds the HUB-S04 task inbox screen.
+`/my-tasks` (`apps/shell/my-tasks.ts`, permission `HUB.S04.VIEW`, granted to all staff in the synthetic
+session) lists open tasks for the user or their roles, soonest due first, with approve, reject
+(comment required) and complete.

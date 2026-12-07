@@ -30,5 +30,6 @@ export const SHELL_MENU: MenuItem[] = [
     permission: 'HUB.S03.VIEW',
     module: 'HUB',
   },
+  { label: 'My tasks', route: '/my-tasks', permission: 'HUB.S04.VIEW', module: 'HUB' },
   { label: 'Registration', route: '/patients', permission: 'PAT.REG.VIEW', module: 'PAT' },
 ];
