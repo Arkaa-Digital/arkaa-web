@@ -8,7 +8,8 @@ import {
   ShellSession,
 } from '@arkaa/core';
 import { describe, expect, it, vi } from 'vitest';
-import { Departments, structureErrors } from './departments';
+import { DepartmentsStore } from '../data-access';
+import { Departments, structureErrors } from './departments.page';
 
 const MAIN = '0190a000-0000-7000-8000-000000000001';
 
@@ -27,7 +28,7 @@ class Screen extends Departments {
     edit: (d: Department | null) => this.edit(d),
     patch: (change: Partial<DepartmentInput>) => this.form.patchValue(change),
     save: () => this.save(),
-    centreName: (id: string | null) => this.centreName(id),
+    centreName: (id: string | null) => this.centreLabels()[id ?? ''] ?? '-',
   };
 }
 
@@ -36,6 +37,7 @@ async function open(facilityId = MAIN) {
   const injector = Injector.create({
     providers: [
       { provide: OrganisationStructureApi, useValue: api },
+      DepartmentsStore,
       { provide: ShellSession, useValue: { facilities: { current: () => ({ id: facilityId }) } } },
     ],
   });

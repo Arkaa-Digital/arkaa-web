@@ -1,17 +1,16 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import {
-  type CostCentre,
   type Department,
   type DepartmentInput,
   DEPARTMENT_TYPES,
   type FieldErrors,
-  OrganisationStructureApi,
   OrganisationStructureError,
   ShellSession,
   validateDepartment,
 } from '@arkaa/core';
 import { Drawer } from '@arkaa/ui';
+import { DepartmentsStore } from '../data-access';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
@@ -72,7 +71,7 @@ export function structureErrors(e: unknown): { fields: FieldErrors; message: str
               <td>{{ d.name }}</td>
               <td>{{ d.type }}</td>
               <td>{{ d.specialty ?? '-' }}</td>
-              <td>{{ centreName(d.costCentreId) }}</td>
+              <td>{{ centreLabels()[d.costCentreId ?? ''] ?? '-' }}</td>
               <td><button type="button" (click)="edit(d)">Edit</button></td>
             </tr>
           } @empty {
@@ -137,12 +136,14 @@ export function structureErrors(e: unknown): { fields: FieldErrors; message: str
   `,
 })
 export class Departments {
-  private readonly api = inject(OrganisationStructureApi);
+  private readonly store = inject(DepartmentsStore);
   private readonly session = inject(ShellSession);
   protected readonly field = field;
   protected readonly types = DEPARTMENT_TYPES;
-  protected readonly departments = signal<Department[]>([]);
-  protected readonly centres = signal<CostCentre[]>([]);
+  /** Entity state comes from the organisation domain store, never held here. */
+  protected readonly departments = this.store.entities;
+  protected readonly centres = this.store.centres;
+  protected readonly centreLabels = this.store.centreLabels;
   protected readonly drawerOpen = signal(false);
   protected readonly drawerError = signal('');
   protected readonly errors = signal<FieldErrors>({});
@@ -158,12 +159,7 @@ export class Departments {
   });
 
   constructor() {
-    void this.load();
-  }
-
-  protected centreName(id: string | null) {
-    const centre = this.centres().find((c) => c.id === id);
-    return centre ? `${centre.code} ${centre.name}` : '-';
+    void this.store.load(this.facilityId());
   }
 
   protected edit(d: Department | null) {
@@ -192,11 +188,10 @@ export class Departments {
     const current = this.editing();
     try {
       const saved = current
-        ? await this.api.updateDepartment(current.id, value)
-        : await this.api.addDepartment(this.facilityId(), value);
+        ? await this.store.update(current.id, value)
+        : await this.store.add(value);
       this.drawerOpen.set(false);
       this.message.set(`Department ${saved.code} saved.`);
-      await this.load();
     } catch (e) {
       const { fields, message } = structureErrors(e);
       this.errors.set(fields);
@@ -212,15 +207,5 @@ export class Departments {
 
   private facilityId() {
     return this.session.facilities.current()?.id ?? '';
-  }
-
-  private async load() {
-    const facilityId = this.facilityId();
-    const [departments, centres] = await Promise.all([
-      this.api.departments(facilityId),
-      this.api.costCentres(facilityId),
-    ]);
-    this.departments.set(departments);
-    this.centres.set(centres);
   }
 }
