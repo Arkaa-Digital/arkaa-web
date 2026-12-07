@@ -107,7 +107,10 @@ build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in b
 WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
 warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
 CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
-the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+the same user only). Part 2: `IdleSession` (`libs/core/idle-session.ts`) starts the countdown once
+a facility is chosen (`IDLE_SETTING` token), shows the warning dialog, saves registered form values
+and always signs out, even when a form's reader fails. Forms call `IdleSession.register(key, read)`
+and `claim(key)`; the Patient banner demo form in the shell layout is the first registered form.
 
 WEB-014 parts 3-4: the CFG-S01 Configuration Centre at `/admin/settings` (route needs
 `CFG.SETTING.VIEW`, other roles get "Not available yet"); the screen (`libs/admin/settings.ts`, unit-tested on
@@ -155,13 +158,21 @@ WEB-022 part 3 (frontend standard §1): `tsconfig.json` adds `noImplicitOverride
 to `strict`; every component uses `ChangeDetectionStrategy.OnPush` and ESLint
 (`prefer-on-push-component-change-detection`) fails the build otherwise; `tools/strict-onpush.spec.ts`
 checks both. WEB-022 zoneless slice: both entry points call `provideZonelessChangeDetection()`
-explicitly and no zone.js is installed or loaded (`tools/zoneless.spec.ts`). Still to do in WEB-022:
+explicitly and no zone.js is installed or loaded (`tools/zoneless.spec.ts`). Still to do in WEB-022: 80% coverage,
 self-hosted icons, token storage (owner question on #47), then the core/shared/features folder move.
 
 WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
 (`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
 missing or invalid file stops start-up with a clear error. The development file is
 `apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
+
+WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
+with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
+(`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite needs a role
+and `canSignIn` is false without an active role. Part 2: IAM-S01 Users at `/admin/users`
+(`apps/shell/users.ts`; the route needs `IAM.USER.VIEW`): search, status filter, invite in the
+drawer (name, email, facility, one role), disable and enable. MFA reset waits for the auth service;
+WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
