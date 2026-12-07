@@ -1,15 +1,22 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  linkedSignal,
+  signal,
+} from '@angular/core';
 import {
   facilityToday,
   FACILITY_TYPES,
   type FacilityRecord,
   type FieldErrors,
   type NewFacility,
-  OrganisationApi,
   OrganisationError,
   type TenantProfile,
 } from '@arkaa/core';
 import { Drawer } from '@arkaa/ui';
+import { FacilitiesStore } from '../data-access';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
@@ -199,14 +206,18 @@ const errorText = (e: unknown, fallback: string) =>
   `,
 })
 export class Organisation {
-  private readonly api = inject(OrganisationApi);
+  private readonly store = inject(FacilitiesStore);
   protected readonly field = field;
   protected readonly types = FACILITY_TYPES;
   protected readonly nabh = ['NONE', 'ENTRY_LEVEL', 'ACCREDITED'];
-  protected readonly profile = signal<TenantProfile | null>(null);
+  /** Editable copy of the stored profile; reset whenever the store's profile changes. */
+  protected readonly profile = linkedSignal<TenantProfile | null>(() => {
+    const p = this.store.profile();
+    return p ? { ...p, contact: { ...p.contact } } : null;
+  });
   /** Clock for the deactivation date; tests set a fixed time. */
   now: () => Date = () => new Date();
-  protected readonly facilities = signal<FacilityRecord[]>([]);
+  protected readonly facilities = this.store.entities;
   protected readonly profileErrors = signal<FieldErrors>({});
   protected readonly facilityErrors = signal<FieldErrors>({});
   protected readonly drawerOpen = signal(false);
@@ -279,7 +290,7 @@ export class Organisation {
     if (!p) return;
     this.message.set('');
     try {
-      this.profile.set(await this.api.updateProfile(p));
+      await this.store.saveProfile(p);
       this.profileErrors.set({});
       this.message.set('Profile saved.');
     } catch (e) {
@@ -298,11 +309,10 @@ export class Organisation {
   protected async saveFacility() {
     const id = this.editingId();
     try {
-      if (id) await this.api.updateFacility(id, this.draft);
-      else await this.api.addFacility(this.draft);
+      if (id) await this.store.updateFacility(id, this.draft);
+      else await this.store.addFacility(this.draft);
       this.drawerOpen.set(false);
       this.message.set('Facility saved.');
-      this.facilities.set(await this.api.facilities());
     } catch (e) {
       this.facilityErrors.set(e instanceof OrganisationError ? e.fields : {});
       this.drawerError.set(errorText(e, 'Could not save the facility; try again'));
@@ -311,13 +321,11 @@ export class Organisation {
 
   protected async deactivate(f: FacilityRecord) {
     const from = facilityToday(f.timezone, this.profile()?.defaultTimezone, this.now());
-    await this.api.deactivateFacility(f.id, from);
+    await this.store.deactivate(f.id, from);
     this.message.set(`${f.name} deactivated from ${from}.`);
-    this.facilities.set(await this.api.facilities());
   }
 
   private async load() {
-    this.profile.set(await this.api.profile());
-    this.facilities.set(await this.api.facilities());
+    await this.store.load();
   }
 }

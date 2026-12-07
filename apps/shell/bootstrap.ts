@@ -4,28 +4,36 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
   canViewRemote,
-  GlobalIndicatorApi,
-  InMemoryGlobalIndicatorApi,
-  InMemoryOrganisationApi,
-  InMemoryRoleApi,
   InMemorySettingsApi,
-  InMemoryUserApi,
   InMemoryWorkflowApi,
-  OrganisationApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
-  RoleApi,
   runtimeConfig,
   SettingsApi,
-  UserApi,
   WorkflowApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
-import { NUMBER_SERIES_ROUTE_PROVIDERS, numberSeriesPage } from './src/app/features/admin';
-import { DEPARTMENTS_ROUTE_PROVIDERS, departmentsPage } from './src/app/features/organisation';
+import {
+  NUMBER_SERIES_ROUTE_PROVIDERS,
+  numberSeriesPage,
+  ROLES_ROUTE_PROVIDERS,
+  rolesPage,
+  USERS_ROUTE_PROVIDERS,
+  usersPage,
+} from './src/app/features/admin';
+import {
+  GLOBAL_INDICATORS_ROUTE_PROVIDERS,
+  globalIndicatorsPage,
+} from './src/app/features/masters';
+import {
+  DEPARTMENTS_ROUTE_PROVIDERS,
+  departmentsPage,
+  ORGANISATION_ROUTE_PROVIDERS,
+  organisationPage,
+} from './src/app/features/organisation';
 import {
   MY_TASKS_ROUTE_PROVIDERS,
   myTasksPage,
@@ -99,16 +107,16 @@ bootstrapApplication(Shell, {
             path: 'admin/masters',
             canMatch: [canViewRemote],
             data: { permission: 'MDM.MASTER.VIEW' },
-            providers: [{ provide: GlobalIndicatorApi, useClass: InMemoryGlobalIndicatorApi }],
-            loadComponent: () => import('./global-indicators').then((m) => m.GlobalIndicators),
+            providers: GLOBAL_INDICATORS_ROUTE_PROVIDERS,
+            loadComponent: globalIndicatorsPage,
           },
           {
             // TEN-S01/S02; WEB-005 swaps in the HTTP adapter from CORE-006.
             path: 'admin/organisation',
             canMatch: [canViewRemote],
             data: { permission: 'TEN.ORG.VIEW' },
-            providers: [{ provide: OrganisationApi, useClass: InMemoryOrganisationApi }],
-            loadComponent: () => import('./organisation').then((m) => m.Organisation),
+            providers: ORGANISATION_ROUTE_PROVIDERS,
+            loadComponent: organisationPage,
           },
           {
             // TEN-S03; WEB-005 swaps in the HTTP adapter from CORE-006.
@@ -158,16 +166,16 @@ bootstrapApplication(Shell, {
             path: 'admin/users',
             canMatch: [canViewRemote],
             data: { permission: 'IAM.USER.VIEW' },
-            providers: [{ provide: UserApi, useClass: InMemoryUserApi }],
-            loadComponent: () => import('./users').then((m) => m.Users),
+            providers: USERS_ROUTE_PROVIDERS,
+            loadComponent: usersPage,
           },
           {
             // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
             path: 'admin/roles',
             canMatch: [canViewRemote],
             data: { permission: 'IAM.ROLE.VIEW' },
-            providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
-            loadComponent: () => import('./roles').then((m) => m.Roles),
+            providers: ROLES_ROUTE_PROVIDERS,
+            loadComponent: rolesPage,
           },
           {
             // NUM-S01; WEB-006 swaps in the HTTP adapter from CORE-011.

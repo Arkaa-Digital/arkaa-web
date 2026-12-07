@@ -6,15 +6,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import {
-  GlobalIndicatorApi,
-  IdleSession,
-  type IndicatorDetail,
-  type IndicatorSummary,
-  indicatorErrorText,
-  moveCode,
-} from '@arkaa/core';
+import { IdleSession, indicatorErrorText, moveCode } from '@arkaa/core';
 import { Drawer } from '@arkaa/ui';
+import { GlobalIndicatorsStore } from '../data-access';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
@@ -190,10 +184,10 @@ const emptyDraft = (): ValueDraft => ({
   `,
 })
 export class GlobalIndicators {
-  private readonly api = inject(GlobalIndicatorApi);
+  private readonly store = inject(GlobalIndicatorsStore);
   protected readonly field = field;
-  protected readonly groups = signal<{ module: string; indicators: IndicatorSummary[] }[]>([]);
-  protected readonly selected = signal<IndicatorDetail | null>(null);
+  protected readonly groups = this.store.groups;
+  protected readonly selected = this.store.selected;
   protected readonly adding = signal(false);
   protected readonly message = signal('');
   protected readonly error = signal('');
@@ -230,13 +224,13 @@ export class GlobalIndicators {
   }
 
   protected async search(term: string) {
-    this.groups.set(await this.api.listByModule(term));
+    await this.store.search(term);
   }
 
   protected async open(code: string) {
     this.message.set('');
     this.error.set('');
-    this.selected.set(await this.api.get(code));
+    await this.store.open(code);
   }
 
   protected async add() {
@@ -248,14 +242,13 @@ export class GlobalIndicators {
       return;
     }
     try {
-      const detail = await this.api.addValue(indicator.code, {
+      await this.store.addValue({
         code,
         display: display.trim(),
         activeFrom: activeFrom || new Date().toISOString().slice(0, 10),
         mapping: mapping.trim() || null,
         ...(sortOrder.trim() ? { sortOrder: Number(sortOrder) } : {}),
       });
-      this.selected.set(detail);
       this.drawerError.set('');
       this.adding.set(false);
       this.message.set('Value added.');
@@ -265,7 +258,7 @@ export class GlobalIndicators {
   }
 
   protected relabel(code: string, display: string) {
-    return this.run((i) => this.api.relabel(i, code, display.trim()), 'Saved.');
+    return this.run(() => this.store.relabel(code, display.trim()), 'Saved.');
   }
 
   protected move(code: string, step: -1 | 1) {
@@ -276,20 +269,19 @@ export class GlobalIndicators {
       code,
       step,
     );
-    return this.run((i) => this.api.reorder(i, order), 'Order saved.');
+    return this.run(() => this.store.reorder(order), 'Order saved.');
   }
 
   protected deactivate(code: string) {
-    return this.run((i) => this.api.deactivate(i, code), 'Value deactivated.');
+    return this.run(() => this.store.deactivate(code), 'Value deactivated.');
   }
 
-  private async run(action: (indicator: string) => Promise<IndicatorDetail>, done: string) {
-    const indicator = this.selected();
-    if (!indicator) return;
+  private async run(action: () => Promise<void>, done: string) {
+    if (!this.selected()) return;
     this.message.set('');
     this.error.set('');
     try {
-      this.selected.set(await action(indicator.code));
+      await action();
       this.message.set(done);
     } catch (e) {
       this.error.set(indicatorErrorText(e));
