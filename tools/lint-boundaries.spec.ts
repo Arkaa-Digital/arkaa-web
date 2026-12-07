@@ -1,3 +1,5 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { ESLint } from 'eslint';
 import { describe, expect, it } from 'vitest';
 
@@ -42,10 +44,19 @@ describe('frontend standard §2.1: dependency rules fail the lint', () => {
     ).toContain(RESTRICTED);
   });
 
-  it('turns on the import cycle check', async () => {
-    const config = (await eslint.calculateConfigForFile('libs/core/index.ts')) as {
-      rules: Record<string, unknown>;
-    };
-    expect(config.rules['import-x/no-cycle']).toEqual([2, expect.anything()]);
+  it('fails the lint for an import cycle between real files', async () => {
+    // The cycle check follows imports on disk, so the fixture is written, linted and removed.
+    const dir = mkdtempSync(join('libs', 'cycle-fixture-'));
+    try {
+      writeFileSync(join(dir, 'a.ts'), "import { b } from './b';\nexport const a = () => b;\n");
+      writeFileSync(join(dir, 'b.ts'), "import { a } from './a';\nexport const b = () => a;\n");
+      const results = await eslint.lintFiles([join(dir, 'a.ts')]);
+      const rules = results.flatMap((r) =>
+        r.messages.filter((m) => m.severity === 2).map((m) => m.ruleId),
+      );
+      expect(rules).toContain('import-x/no-cycle');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
