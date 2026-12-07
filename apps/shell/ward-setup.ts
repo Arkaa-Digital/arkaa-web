@@ -1,5 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
+import { map, type Observable } from 'rxjs';
 import {
   BED_CLASSES,
   type Bed,
@@ -28,10 +31,20 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
 /** What the drawer is editing; `id` is set when an existing record is changed. */
 export type WardForm =
-  | { kind: 'ward'; id: string | null; value: WardInput }
-  | { kind: 'room'; id: string | null; wardId: string; value: RoomInput }
-  | { kind: 'bed'; id: string | null; wardId: string; value: BedInput }
-  | { kind: 'state'; bed: Bed; state: 'BLOCKED' | 'MAINTENANCE'; reason: string };
+  | { kind: 'ward'; id: string | null }
+  | { kind: 'room'; id: string | null; wardId: string }
+  | { kind: 'bed'; id: string | null; wardId: string }
+  | { kind: 'state'; bed: Bed; state: 'BLOCKED' | 'MAINTENANCE' };
+
+type Controls<T> = { [K in keyof T]: FormControl<T[K]> };
+const text = (value = '') => new FormControl(value, { nonNullable: true });
+const optional = () => new FormControl<string | null>(null);
+const choice = <T>(value: T) => new FormControl<T>(value, { nonNullable: true });
+/** Raw form value as a signal, so computed state follows the typed form. */
+const valueOf = <T>(group: FormGroup & { getRawValue(): T; valueChanges: Observable<unknown> }) =>
+  toSignal(group.valueChanges.pipe(map(() => group.getRawValue())), {
+    initialValue: group.getRawValue(),
+  });
 
 const TITLES: Record<WardForm['kind'], string> = {
   ward: 'ward',
@@ -54,7 +67,7 @@ const newWard = (): WardInput => ({
 @Component({
   selector: 'arkaa-ward-setup',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Drawer, NgTemplateOutlet],
+  imports: [Drawer, NgTemplateOutlet, ReactiveFormsModule],
   template: `
     <section class="grid max-w-5xl gap-6 p-6">
       <div class="flex items-center gap-4">
@@ -119,119 +132,84 @@ const newWard = (): WardInput => ({
         </li>
       </ng-template>
       <arkaa-drawer [title]="title()" [(open)]="drawerOpen">
-        <form id="ward-form" class="grid gap-3" (submit)="$event.preventDefault(); save()">
+        <form id="ward-form" class="grid gap-3" (ngSubmit)="save()" [formGroup]="activeGroup()">
           @switch (form()?.kind) {
             @case ('ward') {
               <label class="grid gap-1">
                 Ward code
-                <input
-                  [class]="field"
-                  [value]="ward().code"
-                  [readOnly]="editing()"
-                  (input)="patch({ code: $any($event.target).value })"
-                />
+                <input [class]="field" formControlName="code" [readOnly]="editing()" />
               </label>
               <label class="grid gap-1">
                 Ward name
-                <input
-                  [class]="field"
-                  [value]="ward().name"
-                  (input)="patch({ name: $any($event.target).value })"
-                />
+                <input [class]="field" formControlName="name" />
               </label>
               <label class="grid gap-1">
                 Ward type
-                <select [class]="field" (change)="patch({ type: $any($event.target).value })">
+                <select [class]="field" formControlName="type">
                   @for (t of wardTypes; track t) {
-                    <option [value]="t" [selected]="t === ward().type">{{ t }}</option>
+                    <option [value]="t">{{ t }}</option>
                   }
                 </select>
               </label>
               <label class="grid gap-1">
                 Gender rule
-                <select [class]="field" (change)="patch({ genderRule: $any($event.target).value })">
+                <select [class]="field" formControlName="genderRule">
                   @for (g of genderRules; track g) {
-                    <option [value]="g" [selected]="g === ward().genderRule">{{ g }}</option>
+                    <option [value]="g">{{ g }}</option>
                   }
                 </select>
               </label>
               <label class="grid gap-1">
                 Department
-                <select
-                  [class]="field"
-                  (change)="patch({ departmentId: $any($event.target).value || null })"
-                >
-                  <option value="" [selected]="!ward().departmentId">None</option>
+                <select [class]="field" formControlName="departmentId">
+                  <option [ngValue]="null">None</option>
                   @for (d of departments(); track d.id) {
-                    <option [value]="d.id" [selected]="d.id === ward().departmentId">
-                      {{ d.code }} {{ d.name }}
-                    </option>
+                    <option [ngValue]="d.id">{{ d.code }} {{ d.name }}</option>
                   }
                 </select>
               </label>
               <label class="grid gap-1">
                 Floor
-                <input
-                  [class]="field"
-                  [value]="ward().floor ?? ''"
-                  (input)="patch({ floor: $any($event.target).value || null })"
-                />
+                <input [class]="field" formControlName="floor" />
               </label>
             }
             @case ('room') {
               <label class="grid gap-1">
                 Room number
-                <input
-                  [class]="field"
-                  [value]="room().roomNo"
-                  [readOnly]="editing()"
-                  (input)="patch({ roomNo: $any($event.target).value })"
-                />
+                <input [class]="field" formControlName="roomNo" [readOnly]="editing()" />
               </label>
               <label class="grid gap-1">
                 Room category
-                <select [class]="field" (change)="patch({ roomClass: $any($event.target).value })">
+                <select [class]="field" formControlName="roomClass">
                   @for (c of bedClasses; track c) {
-                    <option [value]="c" [selected]="c === room().roomClass">{{ c }}</option>
+                    <option [value]="c">{{ c }}</option>
                   }
                 </select>
               </label>
               <label class="flex items-center gap-2">
-                <input
-                  type="checkbox"
-                  [checked]="room().isolation"
-                  (change)="patch({ isolation: $any($event.target).checked })"
-                />
+                <input type="checkbox" formControlName="isolation" />
                 Isolation room
               </label>
             }
             @case ('bed') {
               <label class="grid gap-1">
                 Bed number
-                <input
-                  [class]="field"
-                  [value]="bed().bedNo"
-                  [readOnly]="editing()"
-                  (input)="patch({ bedNo: $any($event.target).value })"
-                />
+                <input [class]="field" formControlName="bedNo" [readOnly]="editing()" />
               </label>
               <label class="grid gap-1">
                 Bed class (tariff)
-                <select [class]="field" (change)="patch({ bedClass: $any($event.target).value })">
+                <select [class]="field" formControlName="bedClass">
                   @for (c of bedClasses; track c) {
-                    <option [value]="c" [selected]="c === bed().bedClass">{{ c }}</option>
+                    <option [value]="c">{{ c }}</option>
                   }
                 </select>
               </label>
               <label class="grid gap-1">
                 Room
-                <select
-                  [class]="field"
-                  (change)="patch({ roomId: $any($event.target).value || null })"
-                >
-                  <option value="" [selected]="!bed().roomId">No room</option>
+                <select [class]="field" formControlName="roomId">
+                  <option [ngValue]="null">No room</option>
                   @for (r of wardRooms(); track r.id) {
-                    <option [value]="r.id" [selected]="r.id === bed().roomId">
+                    <option [ngValue]="r.id">
                       {{ r.roomNo }}
                     </option>
                   }
@@ -241,11 +219,7 @@ const newWard = (): WardInput => ({
             @case ('state') {
               <label class="grid gap-1">
                 Reason
-                <input
-                  [class]="field"
-                  maxlength="200"
-                  (input)="patch({ reason: $any($event.target).value })"
-                />
+                <input [class]="field" formControlName="reason" maxlength="200" />
               </label>
             }
           }
@@ -275,6 +249,27 @@ export class WardSetup {
   protected readonly drawerError = signal('');
   protected readonly errors = signal<FieldErrors>({});
   protected readonly message = signal('');
+  /** Typed reactive forms for the drawer (frontend standard §§3 and 8). */
+  protected readonly wardForm = new FormGroup<Controls<WardInput>>({
+    code: text(),
+    name: text(),
+    type: choice<WardInput['type']>('GENERAL'),
+    genderRule: choice<WardInput['genderRule']>('ANY'),
+    departmentId: optional(),
+    floor: optional(),
+    nursingStation: optional(),
+  });
+  protected readonly roomForm = new FormGroup<Controls<RoomInput>>({
+    roomNo: text(),
+    roomClass: choice<RoomInput['roomClass']>('GENERAL'),
+    isolation: choice(false),
+  });
+  protected readonly bedForm = new FormGroup<Controls<BedInput>>({
+    bedNo: text(),
+    bedClass: choice<BedInput['bedClass']>('GENERAL'),
+    roomId: optional(),
+  });
+  protected readonly reasonForm = new FormGroup({ reason: text() });
 
   protected readonly title = computed(() => {
     const f = this.form();
@@ -290,13 +285,17 @@ export class WardSetup {
   protected readonly fieldErrors = computed(() =>
     Object.values(this.errors()).filter((e): e is string => !!e),
   );
-  protected readonly ward = computed(() => this.valueOf('ward') ?? newWard());
-  protected readonly room = computed(
-    () => this.valueOf('room') ?? { roomNo: '', roomClass: 'GENERAL', isolation: false },
-  );
-  protected readonly bed = computed(
-    () => this.valueOf('bed') ?? { bedNo: '', bedClass: 'GENERAL', roomId: null },
-  );
+  protected readonly ward = valueOf<WardInput>(this.wardForm);
+  protected readonly room = valueOf<RoomInput>(this.roomForm);
+  protected readonly bed = valueOf<BedInput>(this.bedForm);
+  /** The form group bound to the drawer for the current kind. */
+  protected readonly activeGroup = computed((): FormGroup => {
+    const kind = this.form()?.kind;
+    if (kind === 'room') return this.roomForm;
+    if (kind === 'bed') return this.bedForm;
+    if (kind === 'state') return this.reasonForm;
+    return this.wardForm;
+  });
   protected readonly wardRooms = computed(() => {
     const f = this.form();
     const node = f?.kind === 'bed' ? this.tree().find((n) => n.ward.id === f.wardId) : undefined;
@@ -312,47 +311,49 @@ export class WardSetup {
   }
 
   protected addWard() {
-    this.open({ kind: 'ward', id: null, value: newWard() });
+    this.wardForm.reset(newWard());
+    this.open({ kind: 'ward', id: null });
   }
   protected editWard(w: Ward) {
-    this.open({ kind: 'ward', id: w.id, value: { ...w } });
+    const { code, name, type, genderRule, departmentId, floor, nursingStation } = w;
+    this.wardForm.reset({ code, name, type, genderRule, departmentId, floor, nursingStation });
+    this.open({ kind: 'ward', id: w.id });
   }
   protected addRoom(wardId: string) {
-    const value: RoomInput = { roomNo: '', roomClass: 'GENERAL', isolation: false };
-    this.open({ kind: 'room', id: null, wardId, value });
+    this.roomForm.reset({ roomNo: '', roomClass: 'GENERAL', isolation: false });
+    this.open({ kind: 'room', id: null, wardId });
   }
   protected editRoom(r: Room) {
-    this.open({ kind: 'room', id: r.id, wardId: r.wardId, value: { ...r } });
+    this.roomForm.reset({ roomNo: r.roomNo, roomClass: r.roomClass, isolation: r.isolation });
+    this.open({ kind: 'room', id: r.id, wardId: r.wardId });
   }
   protected addBed(wardId: string) {
-    const value: BedInput = { bedNo: '', bedClass: 'GENERAL', roomId: null };
-    this.open({ kind: 'bed', id: null, wardId, value });
+    this.bedForm.reset({ bedNo: '', bedClass: 'GENERAL', roomId: null });
+    this.open({ kind: 'bed', id: null, wardId });
   }
   protected editBed(b: Bed) {
-    this.open({ kind: 'bed', id: b.id, wardId: b.wardId, value: { ...b } });
+    this.bedForm.reset({ bedNo: b.bedNo, bedClass: b.bedClass, roomId: b.roomId });
+    this.open({ kind: 'bed', id: b.id, wardId: b.wardId });
   }
   /** BR-TEN-06: blocking or maintenance needs a reason, asked in the drawer. */
   protected changeState(bed: Bed, state: 'BLOCKED' | 'MAINTENANCE') {
-    this.open({ kind: 'state', bed, state, reason: '' });
+    this.reasonForm.reset({ reason: '' });
+    this.open({ kind: 'state', bed, state });
   }
 
   protected async activate(bed: Bed) {
     await this.run(() => this.api.setBedState(bed.id, 'ACTIVE'), `Bed ${bed.bedNo} is active.`);
   }
 
-  /** Applies a change to the value being edited (or the reason of a status change). */
-  protected patch(change: Record<string, unknown>) {
-    this.form.update((f) => {
-      if (!f) return f;
-      if (f.kind === 'state') return { ...f, reason: String(change['reason'] ?? f.reason) };
-      return { ...f, value: { ...f.value, ...change } } as WardForm;
-    });
-  }
-
   protected async save() {
     const f = this.form();
     if (!f) return;
-    const errors = this.validate(f);
+    const raw = this.wardForm.getRawValue();
+    const ward: WardInput = { ...raw, floor: raw.floor?.trim() ? raw.floor : null };
+    const room = this.roomForm.getRawValue();
+    const bed = this.bedForm.getRawValue();
+    const reason = this.reasonForm.getRawValue().reason;
+    const errors = this.validate(f.kind, reason);
     this.errors.set(errors);
     if (Object.keys(errors).length) return;
     const facilityId = this.session.facilities.current()?.id ?? '';
@@ -360,37 +361,32 @@ export class WardSetup {
     switch (f.kind) {
       case 'ward':
         return this.run(
-          () => (f.id ? api.updateWard(f.id, f.value) : api.addWard(facilityId, f.value)),
+          () => (f.id ? api.updateWard(f.id, ward) : api.addWard(facilityId, ward)),
           'Ward saved.',
         );
       case 'room':
         return this.run(
-          () => (f.id ? api.updateRoom(f.id, f.value) : api.addRoom(f.wardId, f.value)),
+          () => (f.id ? api.updateRoom(f.id, room) : api.addRoom(f.wardId, room)),
           'Room saved.',
         );
       case 'bed':
         return this.run(
-          () => (f.id ? api.updateBed(f.id, f.value) : api.addBed(f.wardId, f.value)),
+          () => (f.id ? api.updateBed(f.id, bed) : api.addBed(f.wardId, bed)),
           'Bed saved.',
         );
       case 'state':
         return this.run(
-          () => api.setBedState(f.bed.id, f.state, f.reason),
+          () => api.setBedState(f.bed.id, f.state, reason),
           `Bed ${f.bed.bedNo} is ${f.state === 'BLOCKED' ? 'blocked' : 'under maintenance'}.`,
         );
     }
   }
 
-  private validate(f: WardForm): FieldErrors {
-    if (f.kind === 'ward') return validateWard(f.value);
-    if (f.kind === 'room') return validateRoom(f.value);
-    if (f.kind === 'bed') return validateBed(f.value);
-    return f.reason.trim() ? {} : { blockedReason: 'Enter a reason (up to 200 characters)' };
-  }
-
-  private valueOf<K extends 'ward' | 'room' | 'bed'>(kind: K) {
-    const f = this.form();
-    return f?.kind === kind ? (f.value as Extract<WardForm, { kind: K }>['value']) : null;
+  private validate(kind: WardForm['kind'], reason: string): FieldErrors {
+    if (kind === 'ward') return validateWard(this.wardForm.getRawValue());
+    if (kind === 'room') return validateRoom(this.roomForm.getRawValue());
+    if (kind === 'bed') return validateBed(this.bedForm.getRawValue());
+    return reason.trim() ? {} : { blockedReason: 'Enter a reason (up to 200 characters)' };
   }
 
   private open(form: WardForm) {

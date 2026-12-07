@@ -27,6 +27,8 @@ class Screen extends WardSetup {
     room: this.room,
     bed: this.bed,
     wardRooms: this.wardRooms,
+    wardForm: this.wardForm,
+    bedForm: this.bedForm,
   };
   readonly act = {
     addWard: () => this.addWard(),
@@ -38,7 +40,7 @@ class Screen extends WardSetup {
     changeState: (b: Bed, s: 'BLOCKED' | 'MAINTENANCE') => this.changeState(b, s),
     activate: (b: Bed) => this.activate(b),
     canSet: (b: Bed, s: BedState) => this.canSet(b, s),
-    patch: (change: Record<string, unknown>) => this.patch(change),
+    patch: (change: Record<string, unknown>) => this.activeGroup().patchValue(change),
     save: () => this.save(),
   };
 }
@@ -163,5 +165,20 @@ describe('Ward, room and bed setup (TEN-S04)', () => {
     await screen.act.activate(firstBed(screen));
     await screen.act.activate({ ...firstBed(screen), state: 'MAINTENANCE' });
     expect(screen.state.message()).toBe('This change is not allowed');
+  });
+  it('keeps each drawer in a typed reactive form, reset per record', async () => {
+    const { screen } = await open();
+    const bed = firstBed(screen);
+    screen.act.editBed(bed);
+    expect(screen.state.bedForm.getRawValue()).toEqual({
+      bedNo: bed.bedNo,
+      bedClass: bed.bedClass,
+      roomId: bed.roomId,
+    });
+    screen.act.addWard();
+    screen.act.patch({ floor: 'Second' });
+    expect(screen.state.wardForm.controls.floor.value).toBe('Second');
+    screen.act.addWard();
+    expect(screen.state.ward().floor).toBeNull();
   });
 });
