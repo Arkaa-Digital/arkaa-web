@@ -14,6 +14,9 @@ export interface SessionInfo {
   facilities: Facility[];
   permissions: string[];
   licences: string[];
+  /** From GET /api/v1/me (CORE-034); absent in the synthetic session. */
+  displayName?: string;
+  tenantName?: string;
 }
 
 interface TokenPayload {

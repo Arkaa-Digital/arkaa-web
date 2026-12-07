@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   forwardRef,
   input,
   type OnDestroy,
@@ -80,13 +81,13 @@ let nextId = 0;
             <input
               type="file"
               [id]="id + '-file-' + i"
-              [accept]="limits().types.join(',')"
+              [accept]="accept()"
               (change)="choose(i, $any($event.target))"
             />
-            @if (row.file) {
+            @if (files()[i]; as file) {
               <span
-                >{{ row.file.name }} · {{ kb(row.file.size) }} KB ·
-                <a [href]="previews.get(row.file)" target="_blank" rel="noopener">Preview</a></span
+                >{{ file.name }} · {{ file.kb }} KB ·
+                <a [href]="file.preview" target="_blank" rel="noopener">Preview</a></span
               >
             }
           </div>
@@ -125,7 +126,19 @@ export class FileRepeater implements ControlValueAccessor, Validator, OnDestroy 
   protected readonly error = signal('');
   protected readonly disabled = signal(false);
   protected readonly previews = new Map<File, string>();
-  protected readonly kb = (bytes: number) => Math.ceil(bytes / 1024);
+  protected readonly accept = computed(() => this.limits().types.join(','));
+  /** Per row: the chosen file's name, size in KB and preview URL (no template method calls, §3.2). */
+  protected readonly files = computed(() =>
+    this.rows().map((row) =>
+      row.file
+        ? {
+            name: row.file.name,
+            kb: Math.ceil(row.file.size / 1024),
+            preview: this.previews.get(row.file),
+          }
+        : null,
+    ),
+  );
 
   private onChange: (rows: DocumentRow[]) => void = () => undefined;
   private onTouched: () => void = () => undefined;

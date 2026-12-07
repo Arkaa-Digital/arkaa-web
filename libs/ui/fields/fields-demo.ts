@@ -1,10 +1,12 @@
 import { JsonPipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { DateAgeField, type DateAge } from './date-age-field';
 import { DigitsField } from './digits-field';
 import { type DocumentRow, FileRepeater } from './file-repeater';
 import { PhotoCapture } from './photo-capture';
+import { map } from 'rxjs';
 
 /** Catalog entry: field components bound to a reactive form, with the form value shown. */
 @Component({
@@ -51,8 +53,12 @@ export class FieldsDemo {
     { code: 'OTHER', label: 'Other' },
   ];
 
-  /** Form value with files shown as name, type and size. */
-  protected summary() {
+  /** Form value with files shown as name, type and size, as a signal (standard §3.2). */
+  protected readonly summary = toSignal(this.form.valueChanges.pipe(map(() => this.describe())), {
+    initialValue: this.describe(),
+  });
+
+  private describe() {
     const file = (f: File | null) => f && { name: f.name, type: f.type, size: f.size };
     const value = this.form.getRawValue();
     return {
