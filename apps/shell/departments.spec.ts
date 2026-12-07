@@ -21,10 +21,11 @@ class Screen extends Departments {
     drawerError: this.drawerError,
     errors: this.errors,
     message: this.message,
+    form: this.form,
   };
   readonly act = {
     edit: (d: Department | null) => this.edit(d),
-    patch: (change: Partial<DepartmentInput>) => this.patch(change),
+    patch: (change: Partial<DepartmentInput>) => this.form.patchValue(change),
     save: () => this.save(),
     centreName: (id: string | null) => this.centreName(id),
   };
@@ -92,6 +93,22 @@ describe('Departments screen (TEN-S03)', () => {
     const saved = screen.state.departments()[0]!;
     expect(saved.name).toBe('Internal Medicine');
     expect(saved.code).toBe('GEN-MED');
+  });
+
+  it('keeps the drawer in a typed reactive form and resets it per record', async () => {
+    const { screen } = await open();
+    const existing = screen.state.departments()[0]!;
+    screen.act.edit(existing);
+    expect(screen.state.form.controls.code.value).toBe(existing.code);
+    screen.act.patch({ specialty: '  ' });
+    screen.act.edit(null);
+    expect(screen.state.form.getRawValue()).toEqual({
+      code: '',
+      name: '',
+      type: 'CLINICAL',
+      specialty: null,
+      costCentreId: null,
+    });
   });
 
   it('maps adapter failures to drawer messages', () => {
