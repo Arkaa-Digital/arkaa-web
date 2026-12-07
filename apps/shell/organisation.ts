@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   facilityToday,
   FACILITY_TYPES,
@@ -34,6 +34,7 @@ const errorText = (e: unknown, fallback: string) =>
 /** TEN-S01 tenant profile and TEN-S02 facility list. */
 @Component({
   selector: 'arkaa-organisation',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Drawer],
   template: `
     <section class="grid max-w-5xl gap-6 p-6">
