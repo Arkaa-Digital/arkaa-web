@@ -3,7 +3,8 @@ import { AbstractSecurityStorage } from 'angular-auth-oidc-client';
 type Backing = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 /**
- * Flow data that must survive the redirect to the identity provider. Everything else
+ * Flow data that must survive the redirect to the identity provider or a reload (no secrets:
+ * public keys, discovery data, flow flags, state, nonce and PKCE verifier). Everything else
  * (tokens, refresh token, user data, unknown fields) stays in memory only (frontend standard §9).
  */
 const REDIRECT_FIELDS = [
@@ -13,6 +14,13 @@ const REDIRECT_FIELDS = [
   'storageCodeFlowInProgress',
   'storageCustomParamsAuthRequest',
   'authWellKnownEndPoints',
+  'jwtKeys',
+  'session_state',
+  'storageSilentRenewRunning',
+  'storageCustomParamsRefresh',
+  'storageCustomParamsEndSession',
+  'redirect',
+  'popupauth',
 ] as const;
 
 /** Keeps only the redirect fields of a serialised state; null when nothing is left or it is unreadable. */
