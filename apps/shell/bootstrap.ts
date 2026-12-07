@@ -8,12 +8,14 @@ import {
   InMemoryGlobalIndicatorApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
+  InMemoryWorkflowApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
   RoleApi,
   runtimeConfig,
   SettingsApi,
+  WorkflowApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
@@ -75,6 +77,25 @@ bootstrapApplication(Shell, {
             data: { permission: 'MDM.MASTER.VIEW' },
             providers: [{ provide: GlobalIndicatorApi, useClass: InMemoryGlobalIndicatorApi }],
             loadComponent: () => import('./global-indicators').then((m) => m.GlobalIndicators),
+          },
+          {
+            // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.
+            path: 'admin/workflows',
+            canMatch: [canViewRemote],
+            data: { permission: 'HUB.WORKFLOW.VIEW' },
+            providers: [{ provide: WorkflowApi, useClass: InMemoryWorkflowApi }],
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('../../libs/admin/workflows').then((m) => m.WorkflowLibrary),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('../../libs/admin/workflows').then((m) => m.WorkflowEditor),
+              },
+            ],
           },
           {
             // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.

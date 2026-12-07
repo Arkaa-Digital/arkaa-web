@@ -124,11 +124,12 @@ override with an expected version). Pure rules:
 synthetic keys and overrides; a facility or department scope must belong to the tenant. WEB-006 swaps
 in the HTTP adapter from CORE-031.
 
-WEB-016 part 3: HUB-S01 Workflow Library (data table with Module and Status
+WEB-016 parts 3-4: HUB-S01 Workflow Library at `/admin/workflows` (data table with Module and Status
 filters, "Clone a template" drawer) and the HUB-S02 text editor
 (`libs/admin/workflows.ts`, unit-tested on the in-memory adapter): published versions are read-only until "Edit as new draft",
 Validate lists issues by line, Save draft adds a version, Run test moves a saved DRAFT without issues to TESTED, Publish is
-enabled only for a TESTED version with no unsaved edits.
+enabled only for a TESTED version with no unsaved edits. The route and menu need `HUB.WORKFLOW.VIEW`
+(added to the tenant-admin mock with the `HUB` licence); the editor is at `/admin/workflows/:id`.
 
 WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
