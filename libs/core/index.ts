@@ -1,4 +1,9 @@
-import { type HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
+import {
+  HttpClient,
+  type HttpInterceptorFn,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
 import { inject, type EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import {
   authInterceptor,
@@ -8,7 +13,8 @@ import {
 } from 'angular-auth-oidc-client';
 import { withArkaaHeaders } from './headers';
 import { errorInterceptor } from './http-errors';
-import { MockSessionApi, SessionApi } from './session';
+import { SessionApi } from './session';
+import { HttpSessionApi } from './session-http';
 import { API_BASE_URL, ShellSession } from './shell-session';
 
 export { buildMenu, type MenuItem } from './menu';
@@ -61,7 +67,7 @@ export const arkaaHeadersInterceptor: HttpInterceptorFn = (request, next) => {
   );
 };
 
-/** OIDC Authorization Code + PKCE sign-in, API headers and the session port (mock until CORE-007). */
+/** OIDC Authorization Code + PKCE sign-in, API headers and the session from GET /api/v1/me. */
 export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders {
   const origin = window.location.origin;
   return makeEnvironmentProviders([
@@ -87,7 +93,14 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
       withInterceptors([authInterceptor(), arkaaHeadersInterceptor, errorInterceptor]),
     ),
     { provide: API_BASE_URL, useValue: config.apiBaseUrl },
-    { provide: SessionApi, useClass: MockSessionApi },
+    {
+      // WEB-023: the session comes from GET /api/v1/me (CORE-034).
+      provide: SessionApi,
+      useFactory: () => {
+        const http = inject(HttpClient);
+        return new HttpSessionApi((url) => http.get<unknown>(url), config.apiBaseUrl);
+      },
+    },
   ]);
 }
 export {
