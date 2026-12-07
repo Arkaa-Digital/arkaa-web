@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import {
   canSignIn,
   ShellSession,
-  UserApi,
   UserError,
   type UserErrorCode,
   ROLE_CODES,
@@ -10,6 +9,7 @@ import {
   type UserSummary,
 } from '@arkaa/core';
 import { Drawer } from '@arkaa/ui';
+import { UsersStore } from '../data-access';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
@@ -138,11 +138,11 @@ const ERRORS: Record<UserErrorCode, string> = {
   `,
 })
 export class Users {
-  private readonly api = inject(UserApi);
+  private readonly store = inject(UsersStore);
   protected readonly session = inject(ShellSession);
   protected readonly field = field;
   protected readonly roles = ROLE_CODES;
-  protected readonly users = signal<UserSummary[]>([]);
+  protected readonly users = this.store.entities;
   protected readonly text = signal('');
   protected readonly status = signal<UserStatus | ''>('');
   protected readonly inviting = signal(false);
@@ -165,19 +165,16 @@ export class Users {
 
   protected async load() {
     const status = this.status();
-    this.users.set(
-      await this.api.search(status ? { text: this.text(), status } : { text: this.text() }),
-    );
+    await this.store.search(status ? { text: this.text(), status } : { text: this.text() });
   }
 
   protected async invite() {
     try {
       const facilityId = this.draft.facilityId || this.session.facilities.available()[0]?.id || '';
-      const user = await this.api.invite({ ...this.draft, facilityId });
+      const user = await this.store.invite({ ...this.draft, facilityId });
       this.inviting.set(false);
       this.error.set('');
       this.message.set(`Invitation sent to ${user.email}.`);
-      await this.load();
     } catch (e) {
       this.error.set(
         e instanceof UserError ? ERRORS[e.code] : 'Could not send the invite; try again',
@@ -186,14 +183,12 @@ export class Users {
   }
 
   protected async disable(u: UserSummary) {
-    await this.api.disable(u.id);
+    await this.store.disable(u.id);
     this.message.set(`${u.name} disabled.`);
-    await this.load();
   }
 
   protected async enable(u: UserSummary) {
-    await this.api.enable(u.id);
+    await this.store.enable(u.id);
     this.message.set(`${u.name} enabled.`);
-    await this.load();
   }
 }

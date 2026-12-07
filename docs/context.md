@@ -229,7 +229,7 @@ WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search b
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
 (`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite needs a role
 and `canSignIn` is false without an active role. Part 2: IAM-S01 Users at `/admin/users`
-(`apps/shell/users.ts`; the route needs `IAM.USER.VIEW`): search, status filter, invite in the
+(WEB-022 moved it to `apps/shell/src/app/features/admin/feature-users`, users in `UsersStore`; the route needs `IAM.USER.VIEW`): search, status filter, invite in the
 drawer (name, email, facility, one role), disable and enable. MFA reset waits for the auth service;
 WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 

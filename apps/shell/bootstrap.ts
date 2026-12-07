@@ -8,7 +8,6 @@ import {
   InMemoryGlobalIndicatorApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
-  InMemoryUserApi,
   InMemoryWorkflowApi,
   provideArkaaAuth,
   provideArkaaRemotes,
@@ -16,13 +15,17 @@ import {
   RoleApi,
   runtimeConfig,
   SettingsApi,
-  UserApi,
   WorkflowApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
-import { NUMBER_SERIES_ROUTE_PROVIDERS, numberSeriesPage } from './src/app/features/admin';
+import {
+  NUMBER_SERIES_ROUTE_PROVIDERS,
+  numberSeriesPage,
+  USERS_ROUTE_PROVIDERS,
+  usersPage,
+} from './src/app/features/admin';
 import {
   DEPARTMENTS_ROUTE_PROVIDERS,
   departmentsPage,
@@ -161,8 +164,8 @@ bootstrapApplication(Shell, {
             path: 'admin/users',
             canMatch: [canViewRemote],
             data: { permission: 'IAM.USER.VIEW' },
-            providers: [{ provide: UserApi, useClass: InMemoryUserApi }],
-            loadComponent: () => import('./users').then((m) => m.Users),
+            providers: USERS_ROUTE_PROVIDERS,
+            loadComponent: usersPage,
           },
           {
             // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
