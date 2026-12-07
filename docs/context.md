@@ -200,8 +200,17 @@ WEB-023: the shell loads its session from `GET /api/v1/me` (CORE-034) through `H
 display name and tenant name from that response. Browser tests stub the endpoint in
 `e2e/keycloak-mock.ts`; `e2e/session.spec.ts` covers sign-in, session and sign-out.
 
-Run sign-in locally: in arkaa-deploy `make up` (Keycloak realm `arkaa-dev` with the public
-`arkaa-web` client, PKCE S256, redirect `http://localhost:4200/*`); start the platform so
-`/api/v1/me` answers; here `pnpm start` and open `http://localhost:4200`; sign in as a dev realm
-user (for example `tenant-admin`). The API base comes from `apps/shell/public/assets/config.json`.
+Run sign-in locally:
+1. arkaa-deploy `make up`: Keycloak on `http://localhost:8080`, realm `arkaa-dev`, public client
+   `arkaa-web` (PKCE S256, redirect `http://localhost:4200/*`); tokens carry the `tenant_id` claim
+   and the `arkaa-platform` audience.
+2. Start the compact runtime on port 8081 (Keycloak holds 8080) with
+   `--server.port=8081`,
+   `--spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8080/realms/arkaa-dev`
+   and `--arkaa.session.preview-user=<subject>`, where `<subject>` is the `sub` of the dev user
+   (Keycloak admin console > Users > `tenant-admin` > ID). The preview session answers only for
+   that subject in the dev tenant `00000000-0000-4000-8000-000000000001`; any other user gets 403.
+3. Here `pnpm start` and open `http://localhost:4200`; sign in as `tenant-admin`. The shell calls
+   `apiBaseUrl` `/api/` from `apps/shell/public/assets/config.json` on its own origin, and the dev
+   server forwards `/api` to `http://localhost:8081` (`apps/shell/proxy.conf.json`).
 DEP-014 (`make demo`) serves the shell and `/api/` from one origin and runs the stack end to end.
