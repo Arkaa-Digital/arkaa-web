@@ -149,4 +149,29 @@ describe('refreshOn401Interceptor', () => {
     await expect(firstValueFrom(call(api(), unauthorized))).rejects.toMatchObject({ status: 401 });
     expect(oidc.forceRefreshSession).not.toHaveBeenCalled();
   });
+
+  it('drops a refresh that completes after sign-out and does not retry its requests', async () => {
+    const pending = new Subject<Refreshed>();
+    const { oidc, call } = setup(() => pending);
+    const retried = vi.fn((r: HttpRequest<unknown>) =>
+      bearer(r) === 'Bearer new' ? ok() : unauthorized(),
+    );
+    const result = firstValueFrom(call(api(), retried));
+    // Sign-out while the refresh is pending: no active token any more.
+    oidc.getAccessToken.mockReturnValue(of(''));
+    pending.next({ isAuthenticated: true, accessToken: 'late' });
+    pending.complete();
+    await expect(result).rejects.toMatchObject({ status: 401 });
+    expect(retried).toHaveBeenCalledOnce();
+  });
+
+  it('does not retry when the active sign-in changed while the refresh was pending', async () => {
+    const { oidc, call } = setup(() => of({ isAuthenticated: true, accessToken: 'new' }));
+    oidc.getAccessToken.mockReturnValueOnce(of('old')).mockReturnValue(of('other-sign-in'));
+    const retried = vi.fn((r: HttpRequest<unknown>) =>
+      bearer(r) === 'Bearer new' ? ok() : unauthorized(),
+    );
+    await expect(firstValueFrom(call(api(), retried))).rejects.toMatchObject({ status: 401 });
+    expect(retried).toHaveBeenCalledOnce();
+  });
 });

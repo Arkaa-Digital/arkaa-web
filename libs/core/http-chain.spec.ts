@@ -27,9 +27,13 @@ import { CONNECTIVITY, LoadingIndicator } from './http-resilience';
 import { API_BASE_URL } from './shell-session';
 import { TokenRefresh } from './token-refresh';
 
-const refreshed = () => of({ isAuthenticated: true, accessToken: 'new' });
-/** The active sign-in's access token, the one the failing requests carry. */
-const active = () => of('old');
+/** The active sign-in's access token: 'old' until a refresh stores 'new', as the OIDC client does. */
+let token = 'old';
+const refreshed = () => {
+  token = 'new';
+  return of({ isAuthenticated: true, accessToken: 'new' });
+};
+const active = () => of(token);
 
 /** The registered chain after the token interceptor: Arkaa headers, then API_INTERCEPTORS. */
 function chain(
@@ -59,6 +63,10 @@ function chain(
 const get = () => new HttpRequest('GET', '/api/v1/patients');
 
 describe('API interceptor chain', () => {
+  beforeEach(() => {
+    token = 'old';
+  });
+
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
 
@@ -88,6 +96,7 @@ describe('API interceptor chain', () => {
         ? of<HttpEvent<unknown>>(new HttpResponse({ status: 201 }))
         : throwError(() => new HttpErrorResponse({ status: 401 })),
     );
+    token = 'old';
     const oidc = { getAccessToken: active, forceRefreshSession: vi.fn(refreshed) };
     const write = new HttpRequest(
       'POST',

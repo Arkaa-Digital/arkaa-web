@@ -37,7 +37,23 @@ export class TokenRefresh {
   tokenAfter(used: string | null): Observable<string> {
     return this.oidc.getAccessToken().pipe(
       take(1),
-      switchMap((current) => this.forSession(used, current || null)),
+      switchMap((current) =>
+        this.forSession(used, current || null).pipe(switchMap((token) => this.stillActive(token))),
+      ),
+    );
+  }
+
+  /**
+   * The refreshed token is used only while it is still the active token: after a sign-out (no token)
+   * or a new sign-in during the refresh, waiting requests get their original 401 and are not retried.
+   */
+  private stillActive(token: string): Observable<string> {
+    return this.oidc.getAccessToken().pipe(
+      take(1),
+      map((active) => {
+        if (active !== token) throw new Error('sign-in changed during refresh');
+        return token;
+      }),
     );
   }
 
