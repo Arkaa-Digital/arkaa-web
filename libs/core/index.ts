@@ -1,6 +1,7 @@
 import { type HttpInterceptorFn, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { inject, type EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import {
+  AbstractSecurityStorage,
   authInterceptor,
   LogLevel,
   provideAuth,
@@ -10,6 +11,7 @@ import { withArkaaHeaders } from './headers';
 import { API_INTERCEPTORS } from './http-chain';
 import { MockSessionApi, SessionApi } from './session';
 import { API_BASE_URL, ShellSession } from './shell-session';
+import { TokenMemoryStorage } from './token-storage';
 
 export { buildMenu, type MenuItem } from './menu';
 export { FacilityStore, type Facility } from './facility';
@@ -21,6 +23,7 @@ export {
   type UserClaims,
 } from './session';
 export { withArkaaHeaders } from './headers';
+export { TokenMemoryStorage } from './token-storage';
 export { API_INTERCEPTORS } from './http-chain';
 export {
   AppError,
@@ -94,6 +97,11 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
       },
       withAppInitializerAuthCheck(),
     ),
+    // Access and refresh tokens stay in memory; only redirect flow data reaches session storage.
+    {
+      provide: AbstractSecurityStorage,
+      useFactory: () => new TokenMemoryStorage(sessionStorage),
+    },
     // Frontend standard §5.1 order: token, correlation and idempotency headers, then the API
     // chain (typed errors, offline, progress, timeout and retries closest to the network).
     provideHttpClient(

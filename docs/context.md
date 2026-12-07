@@ -6,8 +6,9 @@ PrimeNG button in light and dark modes.
 
 WEB-002 adds sign-in and the shell frame:
 
-- `libs/core`: `provideArkaaAuth` (Keycloak OIDC, Authorization Code + PKCE S256, tokens in
-  session storage, refresh tokens), `ShellSession` (user, tenant, facility, permissions,
+- `libs/core`: `provideArkaaAuth` (Keycloak OIDC, Authorization Code + PKCE S256, access and
+  refresh tokens in memory only via `TokenMemoryStorage`; session storage keeps only the redirect
+  flow data, so a reload signs in again silently), `ShellSession` (user, tenant, facility, permissions,
   licences), `FacilityStore` (last facility remembered per user on the device), `buildMenu`
   (BR-SHL-01: VIEW permission and licence), `PatientBannerSlot`, and an interceptor adding
   `X-Tenant-Id`, `X-Facility-Id`, `traceparent` and `Idempotency-Key` (POST) to `/api/` calls.
