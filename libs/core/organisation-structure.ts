@@ -340,6 +340,8 @@ export class InMemoryOrganisationStructureApi extends OrganisationStructureApi {
   }
 
   private checkWard(facilityId: string, input: WardInput) {
+    // The facility must exist whether or not a department is chosen.
+    if (!this.centres.has(facilityId)) throw new OrganisationStructureError('not-found');
     const errors = validateWard(input);
     const own = (d: Department) => d.id === input.departmentId && d.facilityId === facilityId;
     if (input.departmentId && !this.depts.some(own)) {

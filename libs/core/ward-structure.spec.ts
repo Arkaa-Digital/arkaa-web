@@ -87,6 +87,15 @@ describe('InMemoryOrganisationStructureApi: wards, rooms and beds', () => {
     expect(node).toEqual({ ward: icu, rooms: [{ room, beds: [bed] }], beds: [loose] });
   });
 
+  it('rejects a ward for an unknown facility with or without a department', async () => {
+    const api = new InMemoryOrganisationStructureApi();
+    const [mainDepartment] = await api.departments(MAIN);
+    const unknown = '0190a000-0000-7000-8000-0000000000ff';
+    await rejects(api.addWard(unknown, ward), 'not-found');
+    await rejects(api.addWard(unknown, { ...ward, departmentId: mainDepartment!.id }), 'not-found');
+    expect(await api.wardTree(unknown)).toEqual([]);
+  });
+
   it('keeps a ward in its facility and a bed in a room of its own ward', async () => {
     const api = new InMemoryOrganisationStructureApi();
     const [cityDepartment] = await api.departments(CITY);
