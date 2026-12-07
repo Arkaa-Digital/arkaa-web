@@ -64,6 +64,14 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-015 part 1: `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
+profile; TEN-S02 facilities: list, add, edit, deactivate with an effective date) and
+`InMemoryOrganisationApi` with synthetic data (facility ids match `MockSessionApi`). Fields follow
+the data dictionary (`tenant_master`, `facility_master`; no PAN column). Rules: `validateProfile`,
+`validateFacility`, `isGstin` (format only); BR-TEN-01 facility code upper-cased, unique per tenant
+and never changed by an edit; BR-TEN-02 no delete, a facility stays active until its effective date in
+its own time zone (`localDate` in `libs/core/local-date.ts`), so a future date is a scheduled deactivation. WEB-005 swaps in the HTTP adapter from CORE-006.
+
 WEB-013 adds MDM-S01/S02 Global Indicators at `/admin/masters` (`apps/shell/global-indicators.ts`;
 the route needs `MDM.MASTER.VIEW`, other roles get "Not available yet"): indicators grouped by
 module with search and a system marker; per indicator add a value (drawer), relabel, move up or
