@@ -55,6 +55,48 @@ describe('TokenMemoryStorage', () => {
     expect(state.authzData).toBeUndefined();
   });
 
+  it('persists only the redirect fields and drops unknown fields', () => {
+    const backing = backingStore();
+    new TokenMemoryStorage(backing).write(
+      'arkaa-web',
+      JSON.stringify({ ...signedIn, id_token: 'synthetic-id', futureField: 'synthetic-extra' }),
+    );
+    const persisted = backing.values.get('arkaa-web') as string;
+    expect(persisted).not.toContain('synthetic-id');
+    expect(persisted).not.toContain('synthetic-extra');
+    expect(Object.keys(JSON.parse(persisted)).sort()).toEqual([
+      'authNonce',
+      'authStateControl',
+      'codeVerifier',
+    ]);
+  });
+
+  it('removes the key when no redirect field is left', () => {
+    const backing = backingStore();
+    backing.setItem('arkaa-web', 'old');
+    new TokenMemoryStorage(backing).write(
+      'arkaa-web',
+      JSON.stringify({ authzData: 'synthetic-access' }),
+    );
+    expect(backing.values.has('arkaa-web')).toBe(false);
+  });
+
+  it('sanitises authentication state persisted by an earlier build when reading it', () => {
+    const backing = backingStore();
+    backing.setItem('arkaa-web', JSON.stringify(signedIn));
+    const state = new TokenMemoryStorage(backing).read('arkaa-web') as string;
+    expect(state).not.toContain('synthetic-access');
+    expect(state).not.toContain('synthetic-refresh');
+    expect(state).not.toContain('user-1');
+    expect(JSON.parse(state).codeVerifier).toBe('synthetic-verifier');
+  });
+
+  it('reads unreadable persisted state as nothing', () => {
+    const backing = backingStore();
+    backing.setItem('arkaa-web', '[1,2]');
+    expect(new TokenMemoryStorage(backing).read('arkaa-web')).toBeNull();
+  });
+
   it('returns null for an unknown key', () => {
     expect(new TokenMemoryStorage(backingStore()).read('other')).toBeNull();
   });
