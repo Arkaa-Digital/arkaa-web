@@ -8,6 +8,7 @@ import {
   InMemoryGlobalIndicatorApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
+  InMemoryUserApi,
   InMemoryWorkflowApi,
   provideArkaaAuth,
   provideArkaaRemotes,
@@ -15,6 +16,7 @@ import {
   RoleApi,
   runtimeConfig,
   SettingsApi,
+  UserApi,
   WorkflowApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
@@ -102,6 +104,14 @@ bootstrapApplication(Shell, {
                   import('../../libs/admin/workflows').then((m) => m.WorkflowEditor),
               },
             ],
+          },
+          {
+            // IAM-S01; WEB-005 swaps in the HTTP adapter from CORE-007.
+            path: 'admin/users',
+            canMatch: [canViewRemote],
+            data: { permission: 'IAM.USER.VIEW' },
+            providers: [{ provide: UserApi, useClass: InMemoryUserApi }],
+            loadComponent: () => import('./users').then((m) => m.Users),
           },
           {
             // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
