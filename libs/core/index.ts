@@ -42,6 +42,7 @@ export { refreshOn401Interceptor, TokenRefresh } from './token-refresh';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
 export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
+export { DRAFT_STORAGE, IDLE_SETTING, IdleSession } from './idle-session';
 export { type ScreenShortcuts, type ShellShortcutActions, ShortcutMap } from './shortcuts';
 export { ShellShortcuts } from './shell-shortcuts';
 export {
@@ -115,6 +116,18 @@ export {
   remoteMenu,
   withRemoteRoutes,
 } from './remotes';
+export {
+  canSignIn,
+  InMemoryUserApi,
+  ROLE_CODES,
+  type Invite,
+  UserApi,
+  UserError,
+  type UserErrorCode,
+  type UserQuery,
+  type UserStatus,
+  type UserSummary,
+} from './users';
 export {
   GlobalIndicatorApi,
   GlobalIndicatorError,

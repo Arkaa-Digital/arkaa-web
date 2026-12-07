@@ -97,7 +97,7 @@ in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/0
 
 WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
 accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
-below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
+below 80% statements (raised from 70% by WEB-022) across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
 existing files that Playwright covers are a recorded baseline by path, remove entries as unit tests
 reach the floor), and `pnpm audit --audit-level high`.
 `pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
@@ -107,9 +107,13 @@ build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in b
 WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
 warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
 CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
-the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+the same user only). Part 2: `IdleSession` (`libs/core/idle-session.ts`) starts the countdown once
+a facility is chosen (`IDLE_SETTING` token), shows the warning dialog, saves registered form values
+and always signs out, even when a form's reader fails. Forms call `IdleSession.register(key, read)`
+and `claim(key)`; the Patient banner demo form in the shell layout is the first registered form.
 
-WEB-014 part 3: the CFG-S01 Configuration Centre screen (`libs/admin/settings.ts`, unit-tested on
+WEB-014 parts 3-4: the CFG-S01 Configuration Centre at `/admin/settings` (route needs
+`CFG.SETTING.VIEW`, other roles get "Not available yet"); the screen (`libs/admin/settings.ts`, unit-tested on
 the in-memory adapter) with level, facility and department pickers that show the effective value and
 its source.
 
@@ -123,11 +127,12 @@ override with an expected version). Pure rules:
 synthetic keys and overrides; a facility or department scope must belong to the tenant. WEB-006 swaps
 in the HTTP adapter from CORE-031.
 
-WEB-016 part 3: HUB-S01 Workflow Library (data table with Module and Status
+WEB-016 parts 3-4: HUB-S01 Workflow Library at `/admin/workflows` (data table with Module and Status
 filters, "Clone a template" drawer) and the HUB-S02 text editor
 (`libs/admin/workflows.ts`, unit-tested on the in-memory adapter): published versions are read-only until "Edit as new draft",
 Validate lists issues by line, Save draft adds a version, Run test moves a saved DRAFT without issues to TESTED, Publish is
-enabled only for a TESTED version with no unsaved edits.
+enabled only for a TESTED version with no unsaved edits. The route and menu need `HUB.WORKFLOW.VIEW`
+(added to the tenant-admin mock with the `HUB` licence); the editor is at `/admin/workflows/:id`.
 
 WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
@@ -146,7 +151,7 @@ errors only, at most 3 times with backoff and jitter (writes never); `offlineInt
 calls at once while the device is offline (outbox routing comes with the offline engine);
 `LoadingIndicator` shows a progress bar under the header only for calls longer than 300 ms. Chain:
 auth, headers, then `API_INTERCEPTORS` (`libs/core/http-chain.ts`): typed errors, 401 refresh,
-offline, loading, timeout/retry; the timeout bounds the wait after every event. Part 4
+offline, loading, timeout/retry (one deadline per attempt). Part 4
 (`libs/core/token-refresh.ts`): on 401 from the API the session is refreshed once (`TokenRefresh`,
 shared by concurrent requests; only a late request with the replaced token reuses the new one, so a
 new sign-in never gets an earlier session's token; a 401 for a token of an ended sign-in is passed
@@ -159,10 +164,26 @@ Federation are emitted separately and are not counted by these budgets. Still to
 runtime `/assets/config.json`, interceptor chain in `core/http`, zoneless/OnPush and strict flags,
 80% coverage, then the core/shared/features folder move once the open web PRs have merged.
 
+WEB-022 part 3 (frontend standard §1): `tsconfig.json` adds `noImplicitOverride`,
+`noPropertyAccessFromIndexSignature`, `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`
+to `strict`; every component uses `ChangeDetectionStrategy.OnPush` and ESLint
+(`prefer-on-push-component-change-detection`) fails the build otherwise; `tools/strict-onpush.spec.ts`
+checks both. WEB-022 zoneless slice: both entry points call `provideZonelessChangeDetection()`
+explicitly and no zone.js is installed or loaded (`tools/zoneless.spec.ts`). Still to do in WEB-022: 80% coverage,
+self-hosted icons, token storage (owner question on #47), then the core/shared/features folder move.
+
 WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
 (`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
 missing or invalid file stops start-up with a clear error. The development file is
 `apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
+
+WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
+with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
+(`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite needs a role
+and `canSignIn` is false without an active role. Part 2: IAM-S01 Users at `/admin/users`
+(`apps/shell/users.ts`; the route needs `IAM.USER.VIEW`): search, status filter, invite in the
+drawer (name, email, facility, one role), disable and enable. MFA reset waits for the auth service;
+WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.

@@ -1,8 +1,12 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import { PatientBannerSlot } from './patient-banner';
 
-@Component({ selector: 'arkaa-test-banner', template: '' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'arkaa-test-banner',
+  template: '',
+})
 class TestBanner {}
 
 describe('PatientBannerSlot', () => {

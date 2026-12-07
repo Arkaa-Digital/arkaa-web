@@ -2,11 +2,12 @@ import {
   HttpContext,
   HttpErrorResponse,
   type HttpEvent,
+  HttpEventType,
   HttpRequest,
   HttpResponse,
 } from '@angular/common/http';
 import { Injector, runInInjectionContext } from '@angular/core';
-import { firstValueFrom, NEVER, Observable, of, throwError } from 'rxjs';
+import { firstValueFrom, lastValueFrom, NEVER, Observable, of, throwError } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   CONNECTIVITY,
@@ -90,6 +91,23 @@ describe('resilienceInterceptor', () => {
     const settledFast = expect(fast).rejects.toMatchObject({ statusText: 'Timeout' });
     await vi.runAllTimersAsync();
     await settledFast;
+  });
+
+  it('keeps the deadline when a sent event and progress events keep arriving', async () => {
+    const { run } = setup();
+    const progress = () =>
+      new Observable<HttpEvent<unknown>>((s) => {
+        s.next({ type: HttpEventType.Sent });
+        const id = setInterval(
+          () => s.next({ type: HttpEventType.UploadProgress, loaded: 1, total: 10 }),
+          5_000,
+        );
+        return () => clearInterval(id);
+      });
+    const upload = lastValueFrom(run(() => resilienceInterceptor(post(), progress)));
+    const settled = expect(upload).rejects.toMatchObject({ status: 0, statusText: 'Timeout' });
+    await vi.advanceTimersByTimeAsync(15_000);
+    await settled;
   });
 
   it('leaves calls outside the Arkaa API untouched', async () => {

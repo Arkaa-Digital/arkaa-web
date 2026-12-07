@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   holdsAdmin,
   type PermissionEntry,
@@ -13,6 +13,7 @@ const button = 'min-h-10 rounded border border-border px-3 disabled:opacity-50';
 
 /** IAM-S03 Roles and Permissions: clone default roles, tick permissions, see who holds a role. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-roles',
   template: `
     <section class="grid gap-6 p-6 lg:grid-cols-[16rem_1fr]">

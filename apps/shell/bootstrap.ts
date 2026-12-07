@@ -1,5 +1,5 @@
 import { loadRemoteModule } from '@angular-architects/native-federation';
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
@@ -7,20 +7,32 @@ import {
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
   InMemoryRoleApi,
+  InMemorySettingsApi,
+  InMemoryUserApi,
+  InMemoryWorkflowApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
   RoleApi,
   runtimeConfig,
+  SettingsApi,
+  UserApi,
+  WorkflowApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
 
-@Component({ selector: 'arkaa-shell', imports: [RouterOutlet], template: '<router-outlet />' })
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'arkaa-shell',
+  imports: [RouterOutlet],
+  template: '<router-outlet />',
+})
 class Shell {}
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-catalog-page',
   imports: [ThemeToggle, RouterOutlet],
   template: `<div class="mx-auto max-w-5xl p-6">
@@ -42,6 +54,7 @@ const loadRemote = (remote: RemoteModule): Promise<Routes> =>
 
 bootstrapApplication(Shell, {
   providers: [
+    provideZonelessChangeDetection(),
     provideArkaaAuth(runtimeConfig()),
     provideArkaaRemotes({
       // Development address of the sample remote (pnpm start:template).
@@ -75,12 +88,48 @@ bootstrapApplication(Shell, {
             loadComponent: () => import('./global-indicators').then((m) => m.GlobalIndicators),
           },
           {
+            // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.
+            path: 'admin/workflows',
+            canMatch: [canViewRemote],
+            data: { permission: 'HUB.WORKFLOW.VIEW' },
+            providers: [{ provide: WorkflowApi, useClass: InMemoryWorkflowApi }],
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('../../libs/admin/workflows').then((m) => m.WorkflowLibrary),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('../../libs/admin/workflows').then((m) => m.WorkflowEditor),
+              },
+            ],
+          },
+          {
+            // IAM-S01; WEB-005 swaps in the HTTP adapter from CORE-007.
+            path: 'admin/users',
+            canMatch: [canViewRemote],
+            data: { permission: 'IAM.USER.VIEW' },
+            providers: [{ provide: UserApi, useClass: InMemoryUserApi }],
+            loadComponent: () => import('./users').then((m) => m.Users),
+          },
+          {
             // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
             path: 'admin/roles',
             canMatch: [canViewRemote],
             data: { permission: 'IAM.ROLE.VIEW' },
             providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
             loadComponent: () => import('./roles').then((m) => m.Roles),
+          },
+          {
+            // CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031.
+            path: 'admin/settings',
+            canMatch: [canViewRemote],
+            data: { permission: 'CFG.SETTING.VIEW' },
+            providers: [{ provide: SettingsApi, useClass: InMemorySettingsApi }],
+            loadComponent: () =>
+              import('../../libs/admin/settings').then((m) => m.ConfigurationCentre),
           },
           { path: '**', component: NotReady },
         ],
