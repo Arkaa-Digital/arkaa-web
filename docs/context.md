@@ -200,5 +200,14 @@ and `canSignIn` is false without an active role. Part 2: IAM-S01 Users at `/admi
 drawer (name, email, facility, one role), disable and enable. MFA reset waits for the auth service;
 WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 
+WEB-019 part 1: `libs/core/number-series.ts` holds the `NumberSeriesApi` port (list with the last
+number issued, read one, create, change pattern) and `InMemoryNumberSeriesApi` with synthetic series.
+`patternIssues` enforces BR-NUM-04 for GST invoice series (at most 16 characters; letters, digits,
+/ and -; spec tokens only: {YYYY}=4, {YY}=2, {FY}=4, {MM}=2, {SEQ:n}=n; {TENANT}=30, {FAC}=20 and {DEPT}=20 count
+at their longest dictionary code length, so a GST pattern cannot overflow; every pattern
+has exactly one {SEQ:n} with n from 1 to 12; other tokens are refused); BR-NUM-01 unique code,
+BR-NUM-02 reset rules and BR-NUM-05 (pattern locked after the first number of the period) are
+checked in the adapter. Part 2 adds the NUM-S01 screen; WEB-006 swaps in the CORE-011 adapter.
+
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
