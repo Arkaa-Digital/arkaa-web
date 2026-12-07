@@ -93,5 +93,47 @@ export async function mockKeycloak(page: Page, role: string): Promise<AuthorizeR
     }
     return route.fulfill({ status: 404, headers: cors });
   });
+  await mockSession(page, role);
   return requests;
+}
+
+// Same permission set as the synthetic session (libs/core/session.ts), so menus match.
+const ADMIN = [
+  'TEN.ORG.VIEW',
+  'TEN.S03.VIEW',
+  'IAM.USER.VIEW',
+  'IAM.ROLE.VIEW',
+  'CFG.SETTING.VIEW',
+  'CFG.NUM.VIEW',
+  'CFG.NUM.EDIT',
+  'MDM.MASTER.VIEW',
+  'HUB.WORKFLOW.VIEW',
+  'HUB.S03.VIEW',
+  'HUB.S04.VIEW',
+];
+
+/** Test double for GET /api/v1/me (CORE-034 contract); synthetic data only. */
+export async function mockSession(page: Page, role: string): Promise<void> {
+  await page.route('**/api/v1/me', (route) => {
+    if (!route.request().headers()['authorization']?.startsWith('Bearer ')) {
+      return route.fulfill({
+        status: 401,
+        contentType: 'application/problem+json',
+        json: { status: 401, title: 'Unauthorized', code: 'SESSION-AUTHENTICATION-REQUIRED' },
+      });
+    }
+    const admin = role === 'super-admin' || role === 'tenant-admin';
+    return route.fulfill({
+      json: {
+        user: { id: `user-${role}`, displayName: role },
+        tenant: { id: TENANT, name: 'Demo Tenant' },
+        facilities: [
+          { id: '0190a000-0000-7000-8000-000000000001', name: 'Main Hospital' },
+          { id: '0190a000-0000-7000-8000-000000000002', name: 'City Clinic' },
+        ],
+        permissions: admin ? ADMIN : ['HUB.S04.VIEW'],
+        licensedModules: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL'],
+      },
+    });
+  });
 }

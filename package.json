@@ -12,6 +12,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:stack": "playwright test -c playwright.stack.config.ts",
     "start:template": "ng serve template-remote",
     "audit": "pnpm audit --audit-level high"
   },

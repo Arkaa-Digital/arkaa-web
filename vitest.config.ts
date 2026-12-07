@@ -14,9 +14,6 @@ export const ENTRY_POINTS = ['apps/**/main.ts', 'apps/**/bootstrap.ts'];
 export const COVERAGE_BASELINE = [
   'apps/shell/layout.ts',
   'apps/shell/menu.ts',
-  'libs/core/shell-session.ts',
-  'libs/ui/fields/date-age-field.ts',
-  'libs/ui/fields/digits-field.ts',
   'libs/ui/fields/fields-demo.ts',
   'libs/ui/fields/file-repeater.ts',
   'libs/ui/fields/photo-capture.ts',

@@ -97,6 +97,10 @@ import { SHELL_MENU } from './menu';
           <span aria-hidden="true" class="size-2 rounded-full bg-current"></span>
           {{ connection.label() }}
         </span>
+        <span>{{ session.displayName() }}</span>
+        @if (session.tenantName(); as tenant) {
+          <span class="text-text-muted">{{ tenant }}</span>
+        }
         <button type="button" class="min-h-10 px-3" (click)="help.showModal()">Shortcuts</button>
         <arkaa-theme-toggle />
         <button type="button" class="min-h-10 px-3" (click)="session.signOut()">Sign out</button>
@@ -273,7 +277,7 @@ export class Layout {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-home',
-  template: `<h1 class="text-page font-semibold">Welcome, {{ session.user()?.username }}</h1>
+  template: `<h1 class="text-page font-semibold">Welcome, {{ session.displayName() }}</h1>
     <p>{{ session.facilities.current()?.name }}</p>`,
 })
 export class Home {
