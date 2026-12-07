@@ -65,7 +65,9 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
-WEB-015 adds TEN-S01/S02 at `/admin/organisation` (`apps/shell/organisation.ts`; the route needs
+WEB-015 adds TEN-S01/S02 at `/admin/organisation` (WEB-022 moved it to
+`apps/shell/src/app/features/organisation/feature-organisation`, with the tenant profile and the
+facilities in `FacilitiesStore` under `data-access`; the route needs
 `TEN.ORG.VIEW`, other roles get "Not available yet"): tenant profile form and facility table with
 add/edit in the drawer and deactivate (effective today in the facility's time zone, or the
 tenant's when it inherits one; `facilityToday` is shared by screen and adapter). `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
@@ -77,7 +79,7 @@ the data dictionary (`tenant_master`, `facility_master`; no PAN column). Rules: 
 and never changed by an edit; BR-TEN-02 no delete, a facility stays active until its effective date in
 its own time zone (`localDate` in `libs/core/local-date.ts`), so a future date is a scheduled deactivation. WEB-005 swaps in the HTTP adapter from CORE-006.
 
-WEB-013 adds MDM-S01/S02 Global Indicators at `/admin/masters` (`apps/shell/global-indicators.ts`;
+WEB-013 adds MDM-S01/S02 Global Indicators at `/admin/masters` (WEB-022 moved it to `apps/shell/src/app/features/masters/feature-global-indicators`, state in `GlobalIndicatorsStore`;
 the route needs `MDM.MASTER.VIEW`, other roles get "Not available yet"): indicators grouped by
 module with search and a system marker; per indicator add a value (drawer), relabel, move up or
 down and deactivate. `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port and
@@ -87,7 +89,7 @@ and must be enforced again by the CORE-032 HTTP API. WEB-006 swaps in the HTTP a
 
 Next: WEB-010 code quality gates (ready once this merges); admin screens WEB-005/006 need
 
-WEB-017 adds IAM-S03 Roles and permissions at `/admin/roles` (`apps/shell/roles.ts`, route and menu
+WEB-017 adds IAM-S03 Roles and permissions at `/admin/roles` (WEB-022 moved it to `apps/shell/src/app/features/admin/feature-roles`, roles and catalogue in `RolesStore`; route and menu
 need `IAM.ROLE.VIEW`): role list with templates marked, clone under a new code and name, a
 permission grid by module and screen (one tick per action, no SA.*), the requires-MFA flag
 (forced on while admin permissions are ticked) and "Who has this role".
@@ -230,7 +232,7 @@ WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search b
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
 (`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite needs a role
 and `canSignIn` is false without an active role. Part 2: IAM-S01 Users at `/admin/users`
-(`apps/shell/users.ts`; the route needs `IAM.USER.VIEW`): search, status filter, invite in the
+(WEB-022 moved it to `apps/shell/src/app/features/admin/feature-users`, users in `UsersStore`; the route needs `IAM.USER.VIEW`): search, status filter, invite in the
 drawer (name, email, facility, one role), disable and enable. MFA reset waits for the auth service;
 WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 

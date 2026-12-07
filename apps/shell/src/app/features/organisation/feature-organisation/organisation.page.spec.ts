@@ -6,7 +6,8 @@ import {
   OrganisationApi,
 } from '@arkaa/core';
 import { describe, expect, it, vi } from 'vitest';
-import { Organisation } from './organisation';
+import { FacilitiesStore } from '../data-access';
+import { Organisation } from './organisation.page';
 
 /** Exposes the screen's protected state and actions to the test; synthetic data only. */
 class Screen extends Organisation {
@@ -37,7 +38,9 @@ const nearMidnight = new Date('2026-12-31T20:00:00Z');
 async function open() {
   const api = new InMemoryOrganisationApi();
   api.now = () => nearMidnight;
-  const injector = Injector.create({ providers: [{ provide: OrganisationApi, useValue: api }] });
+  const injector = Injector.create({
+    providers: [{ provide: OrganisationApi, useValue: api }, FacilitiesStore],
+  });
   const screen = runInInjectionContext(injector, () => new Screen());
   screen.now = () => nearMidnight;
   await vi.waitFor(() => expect(screen.state.profile()).not.toBeNull());

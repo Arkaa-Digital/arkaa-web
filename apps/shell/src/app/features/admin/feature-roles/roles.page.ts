@@ -1,12 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import {
-  holdsAdmin,
-  type PermissionEntry,
-  RoleApi,
-  type RoleDetail,
-  RoleError,
-  type RoleSummary,
-} from '@arkaa/core';
+import { holdsAdmin, type RoleDetail, RoleError } from '@arkaa/core';
+import { RolesStore } from '../data-access';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 const button = 'min-h-10 rounded border border-border px-3 disabled:opacity-50';
@@ -126,12 +120,12 @@ const button = 'min-h-10 rounded border border-border px-3 disabled:opacity-50';
   `,
 })
 export class Roles {
-  private readonly api = inject(RoleApi);
+  private readonly store = inject(RolesStore);
   protected readonly field = field;
   protected readonly button = button;
-  protected readonly roles = signal<RoleSummary[]>([]);
+  protected readonly roles = this.store.roles;
   protected readonly role = signal<RoleDetail | null>(null);
-  protected readonly catalogue = signal<PermissionEntry[]>([]);
+  protected readonly catalogue = this.store.catalogue;
   protected readonly ticked = signal(new Set<string>());
   protected readonly mfa = signal(false);
   protected readonly newCode = signal('');
@@ -145,10 +139,8 @@ export class Roles {
   }
 
   private async load(): Promise<void> {
-    const [roles, catalogue] = await Promise.all([this.api.list(), this.api.catalogue()]);
-    this.roles.set(roles);
-    // BR-IAM-02: platform permissions never appear in the grid.
-    this.catalogue.set(catalogue.filter((entry) => entry.module !== 'SA'));
+    // BR-IAM-02: the store keeps platform permissions out of the grid.
+    await this.store.load();
   }
 
   /** Permission grid rows: one code per action, ticked or not (no template method calls, §3.2). */
@@ -166,7 +158,7 @@ export class Roles {
   });
 
   protected async open(code: string): Promise<void> {
-    this.show(await this.api.get(code));
+    this.show(await this.store.get(code));
     this.error.set('');
     this.message.set('');
   }
@@ -180,11 +172,10 @@ export class Roles {
 
   protected async clone(): Promise<void> {
     await this.run(async () => {
-      const copy = await this.api.clone(this.role()!.code, {
+      const copy = await this.store.clone(this.role()!.code, {
         code: this.newCode().trim(),
         name: this.newName(),
       });
-      this.roles.set(await this.api.list());
       this.show(copy);
       this.newCode.set('');
       this.newName.set('');
@@ -195,7 +186,7 @@ export class Roles {
   protected async save(): Promise<void> {
     await this.run(async () => {
       const mfa = this.mfa() || this.adminHeld();
-      this.show(await this.api.setPermissions(this.role()!.code, [...this.ticked()], mfa));
+      this.show(await this.store.setPermissions(this.role()!.code, [...this.ticked()], mfa));
       return 'Saved.';
     });
   }
