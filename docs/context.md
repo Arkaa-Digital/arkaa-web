@@ -247,6 +247,29 @@ show while typing, a used pattern is read-only with the reason (BR-NUM-05), gap-
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
 
+WEB-023: the shell loads its session from `GET /api/v1/me` (CORE-034) through `HttpSessionApi`
+(`libs/core/session-http.ts`); a response off the contract stops sign-in. The top bar shows the
+display name and tenant name from that response. Browser tests stub the endpoint in
+`e2e/keycloak-mock.ts`; `e2e/session.spec.ts` covers sign-in, session and sign-out.
+`e2e-stack/session.spec.ts` runs the same flow against the running stack without stubs
+(`pnpm e2e:stack` after arkaa-deploy `make demo`; `ARKAA_STACK_URL` overrides the shell URL).
+
+Run sign-in locally:
+
+1. arkaa-deploy `make up`: Keycloak on `http://localhost:8080`, realm `arkaa-dev`, public client
+   `arkaa-web` (PKCE S256, redirect `http://localhost:4200/*`); tokens carry the `tenant_id` claim
+   and the `arkaa-platform` audience.
+2. Start the compact runtime on port 8081 (Keycloak holds 8080) with
+   `--server.port=8081`,
+   `--spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8080/realms/arkaa-dev`
+   and `--arkaa.session.preview-user=<subject>`, where `<subject>` is the `sub` of the dev user
+   (Keycloak admin console > Users > `tenant-admin` > ID). The preview session answers only for
+   that subject in the dev tenant `00000000-0000-4000-8000-000000000001`; any other user gets 403.
+3. Here `pnpm start` and open `http://localhost:4200`; sign in as `tenant-admin`. The shell calls
+   `apiBaseUrl` `/api/` from `apps/shell/public/assets/config.json` on its own origin, and the dev
+   server forwards `/api` to `http://localhost:8081` (`apps/shell/proxy.conf.json`).
+   DEP-014 (`make demo`) serves the shell and `/api/` from one origin and runs the stack end to end.
+
 WEB-024 (approved theme): `libs/ui/tokens.css` carries the approved
 white and orange palette (status chips, clinical flags, beige, borders, compact type: page title 22px,
 card radius 10px) plus dark and `.arkaa-high-contrast` variants; `tools/theme-tokens.spec.ts` checks the
