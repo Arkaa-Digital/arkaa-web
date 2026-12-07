@@ -210,3 +210,13 @@ export {
   type RunStep,
   type RunSummary,
 } from './run-monitor';
+export {
+  InMemoryTaskInboxApi,
+  TaskInboxApi,
+  TaskInboxError,
+  type TaskAction,
+  type TaskActor,
+  type TaskInboxErrorCode,
+  type TaskStatus,
+  type WorkflowTask,
+} from './task-inbox';

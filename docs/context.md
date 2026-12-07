@@ -202,3 +202,10 @@ WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
+
+WEB-021 part 1: `libs/core/run-monitor.ts` holds the `RunMonitorApi` port (HUB-S03: runs by status,
+step history, retry of failed runs keeping the trigger event id with no second run (BR-HUB-03),
+cancel of running runs) and `maskPayload` for fields marked as patient data (BR-HUB-06);
+`libs/core/task-inbox.ts` holds the `TaskInboxApi` port (HUB-S04: open tasks for the user or their
+roles, soonest due first; approve, reject with a required comment, complete). Both have in-memory
+adapters with synthetic data. Next: part 2 adds the two screens, routes and the browser flow.
