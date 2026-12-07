@@ -158,7 +158,13 @@ trace. Part 3 (`libs/core/http-resilience.ts`): every API call times out (15 s d
 errors only, at most 3 times with backoff and jitter (writes never); `offlineInterceptor` fails API
 calls at once while the device is offline (outbox routing comes with the offline engine);
 `LoadingIndicator` shows a progress bar under the header only for calls longer than 300 ms. Chain:
-auth, headers, offline, errors, loading, timeout/retry. Still to do: single-flight token refresh on 401.
+auth, headers, then `API_INTERCEPTORS` (`libs/core/http-chain.ts`): typed errors, 401 refresh,
+offline, loading, timeout/retry (one deadline per attempt). Part 4
+(`libs/core/token-refresh.ts`): on 401 from the API the session is refreshed once (`TokenRefresh`,
+shared by concurrent requests; only a late request with the replaced token reuses the new one, so a
+new sign-in never gets an earlier session's token; a 401 for a token of an ended sign-in is passed
+on without refresh or retry) and the request is retried once with its original
+idempotency key; a failed refresh or a second 401 returns the original 401.
 WEB-022 part 1 (frontend standard §6.1): production builds of `shell` and `template-remote` fail
 above the budgets in `angular.json` (initial 300 kB, any script 150 kB, any component style 6 kB;
 raw size, stricter than the compressed figures of the standard). Packages shared through Native
