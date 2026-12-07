@@ -231,6 +231,10 @@ at their longest dictionary code length, so a GST pattern cannot overflow; every
 has exactly one {SEQ:n} with n from 1 to 12; other tokens are refused); BR-NUM-01 unique code,
 BR-NUM-02 reset rules and BR-NUM-05 (pattern locked after the first number of the period) are
 checked in the adapter. Part 2 adds the NUM-S01 screen; WEB-006 swaps in the CORE-011 adapter.
+WEB-019 part 2: `/admin/number-series` (`apps/shell/number-series.ts`, permission `CFG.NUM.VIEW`)
+lists series with module, pattern, scope, reset rule, gap-free flag and last number issued. With
+`CFG.NUM.EDIT` a drawer creates a series or changes the pattern of an unused one; pattern problems
+show while typing, a used pattern is read-only with the reason (BR-NUM-05), gap-free is display only.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.

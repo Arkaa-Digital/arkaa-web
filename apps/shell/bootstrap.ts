@@ -24,6 +24,7 @@ import {
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
+import { NUMBER_SERIES_ROUTE_PROVIDERS, numberSeriesPage } from './src/app/features/admin';
 import { DEPARTMENTS_ROUTE_PROVIDERS, departmentsPage } from './src/app/features/organisation';
 
 @Component({
@@ -145,6 +146,14 @@ bootstrapApplication(Shell, {
             data: { permission: 'IAM.ROLE.VIEW' },
             providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
             loadComponent: () => import('./roles').then((m) => m.Roles),
+          },
+          {
+            // NUM-S01; WEB-006 swaps in the HTTP adapter from CORE-011.
+            path: 'admin/number-series',
+            canMatch: [canViewRemote],
+            data: { permission: 'CFG.NUM.VIEW' },
+            providers: NUMBER_SERIES_ROUTE_PROVIDERS,
+            loadComponent: numberSeriesPage,
           },
           {
             // CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031.

@@ -18,6 +18,12 @@ export const SHELL_MENU: MenuItem[] = [
     module: 'IAM',
   },
   { label: 'Settings', route: '/admin/settings', permission: 'CFG.SETTING.VIEW', module: 'CFG' },
+  {
+    label: 'Number series',
+    route: '/admin/number-series',
+    permission: 'CFG.NUM.VIEW',
+    module: 'CFG',
+  },
   { label: 'Masters', route: '/admin/masters', permission: 'MDM.MASTER.VIEW', module: 'MDM' },
   {
     label: 'Workflows',
