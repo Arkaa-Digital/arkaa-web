@@ -79,6 +79,19 @@ describe('maskPayload (BR-HUB-06)', () => {
     expect(payload.patient.name).toBe('Synthetic Name');
   });
 
+  it('follows and replaces only own properties, never inherited ones', () => {
+    const masked = maskPayload({ a: 1 }, [
+      '__proto__.polluted',
+      'constructor.prototype.x',
+      'toString',
+    ]);
+    expect(masked).toEqual({ a: 1 });
+    expect(Object.prototype).not.toHaveProperty('polluted');
+    expect(Object.prototype).not.toHaveProperty('x');
+    expect(typeof ({} as { toString: unknown }).toString).toBe('function');
+    expect(Object.hasOwn(masked, 'toString')).toBe(false);
+  });
+
   it('ignores marked paths that are absent', () => {
     expect(maskPayload({ a: 1 }, ['patient.name', 'a.b'])).toEqual({ a: 1 });
   });

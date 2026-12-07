@@ -37,7 +37,10 @@ export class RunMonitorError extends Error {
 
 const MASK = '***';
 
-/** BR-HUB-06: a copy of the payload with every marked patient-data field masked. */
+/**
+ * BR-HUB-06: a copy of the payload with every marked patient-data field masked. Only own data
+ * properties are followed and replaced, so a path never reaches inherited or prototype objects.
+ */
 export function maskPayload(
   payload: Record<string, unknown>,
   paths: string[],
@@ -48,12 +51,12 @@ export function maskPayload(
     let node: unknown = copy;
     for (const key of keys.slice(0, -1)) {
       node =
-        node !== null && typeof node === 'object'
+        node !== null && typeof node === 'object' && Object.hasOwn(node, key)
           ? (node as Record<string, unknown>)[key]
           : undefined;
     }
     const last = keys[keys.length - 1]!;
-    if (node !== null && typeof node === 'object' && last in node) {
+    if (node !== null && typeof node === 'object' && Object.hasOwn(node, last)) {
       (node as Record<string, unknown>)[last] = MASK;
     }
   }
