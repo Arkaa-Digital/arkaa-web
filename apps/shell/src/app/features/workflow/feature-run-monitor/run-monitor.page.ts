@@ -1,13 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import {
-  maskPayload,
-  type RunDetail,
-  RunMonitorApi,
-  RunMonitorError,
-  type RunStatus,
-  type RunSummary,
-} from '@arkaa/core';
+import { maskPayload, type RunDetail, RunMonitorError, type RunStatus } from '@arkaa/core';
 import { Drawer } from '@arkaa/ui';
+import { RunMonitorStore } from '../data-access';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
@@ -88,14 +82,14 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
   `,
 })
 export class RunMonitor {
-  private readonly api = inject(RunMonitorApi);
+  private readonly store = inject(RunMonitorStore);
   protected readonly field = field;
   protected readonly statuses: RunStatus[] = ['RUNNING', 'FAILED', 'COMPLETED', 'CANCELLED'];
-  protected readonly runs = signal<RunSummary[]>([]);
-  protected readonly selected = signal<RunDetail | null>(null);
+  /** Entity state comes from the workflow domain store, never held here. */
+  protected readonly runs = this.store.entities;
+  protected readonly selected = this.store.selected;
   protected readonly drawerOpen = signal(false);
   protected readonly message = signal('');
-  private status: RunStatus | '' = '';
   /** BR-HUB-06: only the masked copy ever reaches the template. */
   protected readonly payload = computed(() => {
     const run = this.selected();
@@ -103,17 +97,16 @@ export class RunMonitor {
   });
 
   constructor() {
-    void this.load();
+    void this.store.load();
   }
 
   protected async filter(status: RunStatus | '') {
-    this.status = status;
-    await this.load();
+    await this.store.filter(status);
   }
 
   protected async open(id: string) {
     this.message.set('');
-    this.selected.set(await this.api.run(id));
+    await this.store.open(id);
     this.drawerOpen.set(true);
   }
 
@@ -121,7 +114,7 @@ export class RunMonitor {
     const run = this.selected();
     if (!run) return;
     await this.act(
-      () => this.api.retry(run.id),
+      () => this.store.retry(run.id),
       (r) => `Run ${r.id} retried (attempt ${r.attempt}).`,
     );
   }
@@ -130,7 +123,7 @@ export class RunMonitor {
     const run = this.selected();
     if (!run) return;
     await this.act(
-      () => this.api.cancel(run.id),
+      () => this.store.cancel(run.id),
       (r) => `Run ${r.id} cancelled.`,
     );
   }
@@ -138,9 +131,7 @@ export class RunMonitor {
   private async act(call: () => Promise<RunDetail>, done: (r: RunDetail) => string) {
     try {
       const updated = await call();
-      this.selected.set(updated);
       this.message.set(done(updated));
-      await this.load();
     } catch (e) {
       this.message.set(
         e instanceof RunMonitorError && e.code === 'not-allowed'
@@ -148,9 +139,5 @@ export class RunMonitor {
           : 'Could not update the run; try again',
       );
     }
-  }
-
-  private async load() {
-    this.runs.set(await this.api.runs(this.status ? { status: this.status } : {}));
   }
 }

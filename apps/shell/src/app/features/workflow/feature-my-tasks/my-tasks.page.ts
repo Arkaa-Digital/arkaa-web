@@ -1,11 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import {
-  ShellSession,
-  type TaskAction,
-  TaskInboxApi,
-  TaskInboxError,
-  type WorkflowTask,
-} from '@arkaa/core';
+import { ShellSession, type TaskAction, TaskInboxError } from '@arkaa/core';
+import { TaskInboxStore } from '../data-access';
 
 const DONE: Record<TaskAction, string> = {
   APPROVE: 'approved',
@@ -64,9 +59,10 @@ const DONE: Record<TaskAction, string> = {
   `,
 })
 export class MyTasks {
-  private readonly api = inject(TaskInboxApi);
+  private readonly store = inject(TaskInboxStore);
   private readonly session = inject(ShellSession);
-  protected readonly tasks = signal<WorkflowTask[]>([]);
+  /** Entity state comes from the workflow domain store, never held here. */
+  protected readonly tasks = this.store.entities;
   protected readonly comments = signal<Record<string, string>>({});
   protected readonly message = signal('');
   private readonly actor = computed(() => {
@@ -75,7 +71,7 @@ export class MyTasks {
   });
 
   constructor() {
-    void this.load();
+    void this.store.load(this.actor());
   }
 
   protected setComment(id: string, text: string) {
@@ -84,9 +80,8 @@ export class MyTasks {
 
   protected async act(id: string, action: TaskAction) {
     try {
-      const task = await this.api.act(id, action, this.actor(), this.comments()[id]);
+      const task = await this.store.act(id, action, this.actor(), this.comments()[id]);
       this.message.set(`${task.title}: ${DONE[action]}.`);
-      await this.load();
     } catch (e) {
       this.message.set(
         e instanceof TaskInboxError && e.code === 'comment-required'
@@ -94,9 +89,5 @@ export class MyTasks {
           : 'This task can no longer be changed',
       );
     }
-  }
-
-  private async load() {
-    this.tasks.set(await this.api.myTasks(this.actor()));
   }
 }

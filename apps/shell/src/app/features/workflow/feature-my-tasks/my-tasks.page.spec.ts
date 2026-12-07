@@ -1,7 +1,8 @@
 import { Injector, runInInjectionContext, signal } from '@angular/core';
 import { InMemoryTaskInboxApi, ShellSession, TaskInboxApi } from '@arkaa/core';
 import { describe, expect, it, vi } from 'vitest';
-import { MyTasks } from './my-tasks';
+import { TaskInboxStore } from '../data-access';
+import { MyTasks } from './my-tasks.page';
 
 /** Exposes the screen's protected state and actions to the test; synthetic data only. */
 class Screen extends MyTasks {
@@ -17,6 +18,7 @@ async function open(userId = 'user-1', roles = ['nurse']) {
   const injector = Injector.create({
     providers: [
       { provide: TaskInboxApi, useValue: api },
+      TaskInboxStore,
       { provide: ShellSession, useValue: { user } },
     ],
   });

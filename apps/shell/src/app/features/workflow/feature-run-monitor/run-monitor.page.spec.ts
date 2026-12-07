@@ -1,7 +1,8 @@
 import { Injector, runInInjectionContext } from '@angular/core';
 import { InMemoryRunMonitorApi, RunMonitorApi, type RunStatus } from '@arkaa/core';
 import { describe, expect, it, vi } from 'vitest';
-import { RunMonitor } from './run-monitor';
+import { RunMonitorStore } from '../data-access';
+import { RunMonitor } from './run-monitor.page';
 
 /** Exposes the screen's protected state and actions to the test; synthetic data only. */
 class Screen extends RunMonitor {
@@ -21,7 +22,9 @@ class Screen extends RunMonitor {
 
 async function open() {
   const api = new InMemoryRunMonitorApi();
-  const injector = Injector.create({ providers: [{ provide: RunMonitorApi, useValue: api }] });
+  const injector = Injector.create({
+    providers: [{ provide: RunMonitorApi, useValue: api }, RunMonitorStore],
+  });
   const screen = runInInjectionContext(injector, () => new Screen());
   await vi.waitFor(() => expect(screen.state.runs().length).toBe(3));
   return { api, screen };

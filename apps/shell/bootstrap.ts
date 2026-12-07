@@ -7,10 +7,6 @@ import {
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
   InMemoryOrganisationApi,
-  InMemoryRunMonitorApi,
-  InMemoryTaskInboxApi,
-  TaskInboxApi,
-  RunMonitorApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
   InMemoryUserApi,
@@ -28,6 +24,12 @@ import {
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
+import {
+  MY_TASKS_ROUTE_PROVIDERS,
+  myTasksPage,
+  RUN_MONITOR_ROUTE_PROVIDERS,
+  runMonitorPage,
+} from './src/app/features/workflow';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -130,16 +132,16 @@ bootstrapApplication(Shell, {
             path: 'admin/workflow-runs',
             canMatch: [canViewRemote],
             data: { permission: 'HUB.S03.VIEW' },
-            providers: [{ provide: RunMonitorApi, useClass: InMemoryRunMonitorApi }],
-            loadComponent: () => import('./run-monitor').then((m) => m.RunMonitor),
+            providers: RUN_MONITOR_ROUTE_PROVIDERS,
+            loadComponent: runMonitorPage,
           },
           {
             // HUB-S04; WEB-008 swaps in the HTTP adapter from CORE-028.
             path: 'my-tasks',
             canMatch: [canViewRemote],
             data: { permission: 'HUB.S04.VIEW' },
-            providers: [{ provide: TaskInboxApi, useClass: InMemoryTaskInboxApi }],
-            loadComponent: () => import('./my-tasks').then((m) => m.MyTasks),
+            providers: MY_TASKS_ROUTE_PROVIDERS,
+            loadComponent: myTasksPage,
           },
           {
             // IAM-S01; WEB-005 swaps in the HTTP adapter from CORE-007.
