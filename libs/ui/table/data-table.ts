@@ -96,13 +96,13 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
         }
       </div>
       <p class="text-caption text-text-muted" aria-live="polite">{{ summary() }}</p>
-      <div class="overflow-x-auto rounded border border-border">
+      <div class="overflow-x-auto rounded-card border border-border">
         <table
-          class="w-full border-collapse text-dense"
+          class="w-full border-collapse text-dense tabular-nums"
           [attr.aria-label]="label()"
           [attr.aria-busy]="loading()"
         >
-          <thead class="bg-background text-left">
+          <thead class="bg-surface-muted text-left text-caption text-text-muted">
             <tr>
               <th class="w-10 p-2">
                 <input
@@ -122,7 +122,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           <tbody>
             @for (row of rows(); track rowKey()(row); let i = $index) {
               <tr
-                class="border-t border-border focus:bg-background focus:outline-2"
+                class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
                 [attr.tabindex]="i === active() ? 0 : -1"
                 [attr.aria-selected]="selected().has(rowKey()(row))"
                 (keydown)="onRowKey($event, i, row)"

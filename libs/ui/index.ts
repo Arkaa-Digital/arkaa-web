@@ -1,6 +1,7 @@
 import { providePrimeNG } from 'primeng/config';
 import { arkaaPreset, themeOptions } from './theme';
 export { ThemeToggle } from './theme-toggle';
+export { applyThemeMode, readThemeMode, type ThemeMode } from './theme-mode';
 export const provideArkaaUi = () =>
   providePrimeNG({ theme: { preset: arkaaPreset, options: themeOptions } });
 export { DigitsField } from './fields/digits-field';

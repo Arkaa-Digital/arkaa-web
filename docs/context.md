@@ -250,6 +250,18 @@ Run sign-in locally:
    server forwards `/api` to `http://localhost:8081` (`apps/shell/proxy.conf.json`).
    DEP-014 (`make demo`) serves the shell and `/api/` from one origin and runs the stack end to end.
 
+WEB-024 (approved theme): `libs/ui/tokens.css` carries the approved
+white and orange palette (status chips, clinical flags, beige, borders, compact type: page title 22px,
+card radius 10px) plus dark and `.arkaa-high-contrast` variants; `tools/theme-tokens.spec.ts` checks the
+values, WCAG AA contrast for every text pair (7:1 in high contrast) and that no hex colours sit outside
+the tokens. Primary is #BC5B00, the canvas #C25E00 darkened to reach 4.5:1 with white button text.
+The shell has the 60px top bar (self-hosted logo, facility switcher, patient search with Ctrl K,
+online/pending indicator from `ConnectionStatus`, avatar) and the 220px menu with the active item on
+accent-soft; dense tables use tabular numbers. `/sign-in` is the canvas sign-in artboard (beige brand
+panel with logo, white form, hospital sign-in through PKCE, offline PIN shown as not yet enrolled);
+WEB-023 makes it the entry point. The theme toggle offers dark and high contrast (`libs/ui/theme-mode.ts`
+keeps one theme class at a time); cards, form sections and tables use the 10px card radius.
+
 WEB-021 part 1: `libs/core/run-monitor.ts` holds the `RunMonitorApi` port (HUB-S03: runs by status,
 step history, retry of failed runs keeping the trigger event id with no second run (BR-HUB-03),
 cancel of running runs) and `maskPayload` for fields marked as patient data (BR-HUB-06);

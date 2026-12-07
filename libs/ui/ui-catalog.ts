@@ -9,7 +9,7 @@ import { TableDemo } from './table/table-demo';
   selector: 'arkaa-ui-catalog',
   imports: [ButtonModule, DrawerFormDemo, FieldsDemo, TableDemo],
   template: `
-    <section class="grid gap-4 rounded-lg border border-border bg-surface p-6">
+    <section class="grid gap-4 rounded-card border border-border bg-surface p-6">
       <h2 class="text-page font-semibold">Arkaa UI catalog</h2>
       <h3 class="text-section font-semibold">Typography</h3>
       <p class="text-body">Body text · 14/20</p>
