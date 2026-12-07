@@ -109,7 +109,8 @@ warning one minute before, reset on activity; default 15 minutes, `cfg:session.i
 CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
 the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
 
-WEB-014 part 3: the CFG-S01 Configuration Centre screen (`libs/admin/settings.ts`, unit-tested on
+WEB-014 parts 3-4: the CFG-S01 Configuration Centre at `/admin/settings` (route needs
+`CFG.SETTING.VIEW`, other roles get "Not available yet"); the screen (`libs/admin/settings.ts`, unit-tested on
 the in-memory adapter) with level, facility and department pickers that show the effective value and
 its source.
 
