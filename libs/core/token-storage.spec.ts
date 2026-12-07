@@ -55,6 +55,32 @@ describe('TokenMemoryStorage', () => {
     expect(state.authzData).toBeUndefined();
   });
 
+  it('never persists unknown fields', () => {
+    const backing = backingStore();
+    new TokenMemoryStorage(backing).write(
+      'arkaa-web',
+      JSON.stringify({ codeVerifier: 'v', id_token: 'synthetic-id', futureField: 'x' }),
+    );
+    expect(JSON.parse(backing.values.get('arkaa-web') as string)).toEqual({ codeVerifier: 'v' });
+  });
+
+  it('drops tokens already persisted by an earlier version when reading', () => {
+    const backing = backingStore();
+    backing.setItem('arkaa-web', JSON.stringify(signedIn));
+    const state = JSON.parse(new TokenMemoryStorage(backing).read('arkaa-web') as string);
+    expect(state).toEqual({
+      codeVerifier: 'synthetic-verifier',
+      authStateControl: 'synthetic-state',
+      authNonce: 'synthetic-nonce',
+    });
+  });
+
+  it('reads unparseable persisted state as empty', () => {
+    const backing = backingStore();
+    backing.setItem('arkaa-web', 'not-json');
+    expect(new TokenMemoryStorage(backing).read('arkaa-web')).toBeNull();
+  });
+
   it('returns null for an unknown key', () => {
     expect(new TokenMemoryStorage(backingStore()).read('other')).toBeNull();
   });
