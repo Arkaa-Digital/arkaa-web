@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { map } from 'rxjs';
 import {
   type NewNumberSeries,
   type NumberSeries,
@@ -29,6 +32,8 @@ const RESET_LABEL: Record<string, string> = {
   DAILY: 'Daily',
 };
 
+type SeriesForm = { [K in keyof NewNumberSeries]: FormControl<NewNumberSeries[K]> };
+
 const emptySeries = (): NewNumberSeries => ({
   code: '',
   module: '',
@@ -37,6 +42,16 @@ const emptySeries = (): NewNumberSeries => ({
   resetRule: 'NEVER',
   gapFree: false,
   gstInvoice: false,
+});
+
+const pick = (s: NumberSeries): NewNumberSeries => ({
+  code: s.code,
+  module: s.module,
+  pattern: s.pattern,
+  scope: s.scope,
+  resetRule: s.resetRule,
+  gapFree: s.gapFree,
+  gstInvoice: s.gstInvoice,
 });
 
 const errorText = (e: unknown) => {
@@ -50,7 +65,7 @@ const errorText = (e: unknown) => {
 @Component({
   selector: 'arkaa-number-series',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Drawer],
+  imports: [Drawer, ReactiveFormsModule],
   template: `
     <section class="grid max-w-5xl gap-6 p-6">
       <div class="flex items-center gap-4">
@@ -97,33 +112,18 @@ const errorText = (e: unknown) => {
         </tbody>
       </table>
       <arkaa-drawer [title]="editing() ? 'Edit series' : 'Add series'" [(open)]="drawerOpen">
-        <form id="series" class="grid gap-3" (submit)="$event.preventDefault(); save()">
+        <form id="series" class="grid gap-3" [formGroup]="form" (ngSubmit)="save()">
           <label class="grid gap-1">
             Series code
-            <input
-              [class]="field"
-              [value]="draft().code"
-              [readOnly]="!!editing()"
-              (input)="patch({ code: $any($event.target).value })"
-            />
+            <input [class]="field" formControlName="code" [readOnly]="!!editing()" />
           </label>
           <label class="grid gap-1">
             Owning module
-            <input
-              [class]="field"
-              [value]="draft().module"
-              [readOnly]="!!editing()"
-              (input)="patch({ module: $any($event.target).value })"
-            />
+            <input [class]="field" formControlName="module" [readOnly]="!!editing()" />
           </label>
           <label class="grid gap-1">
             Pattern
-            <input
-              [class]="field"
-              [value]="draft().pattern"
-              [readOnly]="!!locked()"
-              (input)="patch({ pattern: $any($event.target).value })"
-            />
+            <input [class]="field" formControlName="pattern" [readOnly]="!!locked()" />
           </label>
           @if (locked()) {
             <p>{{ locked() }}</p>
@@ -133,37 +133,24 @@ const errorText = (e: unknown) => {
           }
           <label class="grid gap-1">
             Scope
-            <select
-              [class]="field"
-              [disabled]="!!editing()"
-              (change)="patch({ scope: $any($event.target).value })"
-            >
+            <select [class]="field" formControlName="scope">
               @for (sc of scopes; track sc) {
-                <option [value]="sc" [selected]="sc === draft().scope">{{ sc }}</option>
+                <option [value]="sc">{{ sc }}</option>
               }
             </select>
           </label>
           <label class="grid gap-1">
             Reset rule
-            <select
-              [class]="field"
-              [disabled]="!!editing()"
-              (change)="patch({ resetRule: $any($event.target).value })"
-            >
+            <select [class]="field" formControlName="resetRule">
               @for (r of resetRules; track r) {
-                <option [value]="r" [selected]="r === draft().resetRule">
+                <option [value]="r">
                   {{ resetLabel[r] }}
                 </option>
               }
             </select>
           </label>
           <label class="flex items-center gap-2">
-            <input
-              type="checkbox"
-              [checked]="draft().gstInvoice"
-              [disabled]="!!editing()"
-              (change)="patch({ gstInvoice: $any($event.target).checked })"
-            />
+            <input type="checkbox" formControlName="gstInvoice" />
             GST invoice series
           </label>
           <p>Gap-free: {{ draft().gapFree ? 'Yes' : 'No' }} (set by the owning service)</p>
@@ -196,7 +183,21 @@ export class NumberSeriesScreen {
   protected readonly drawerError = signal('');
   protected readonly editing = signal<NumberSeries | null>(null);
   protected readonly message = signal('');
-  protected readonly draft = signal<NewNumberSeries>(emptySeries());
+  /** Typed reactive form for the drawer (frontend standard §§3 and 8). */
+  protected readonly form = new FormGroup<SeriesForm>({
+    code: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    module: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    pattern: new FormControl('', { nonNullable: true, validators: Validators.required }),
+    scope: new FormControl<NewNumberSeries['scope']>('TENANT', { nonNullable: true }),
+    resetRule: new FormControl<NewNumberSeries['resetRule']>('NEVER', { nonNullable: true }),
+    gapFree: new FormControl(false, { nonNullable: true }),
+    gstInvoice: new FormControl(false, { nonNullable: true }),
+  });
+  /** Current form value, including fields that are fixed while editing. */
+  protected readonly draft = toSignal(
+    this.form.valueChanges.pipe(map(() => this.form.getRawValue())),
+    { initialValue: this.form.getRawValue() },
+  );
   protected readonly canEdit = computed(() => this.session.permissions().includes('CFG.NUM.EDIT'));
   /** BR-NUM-05: why the pattern cannot change, or empty when it can. */
   protected readonly locked = computed(() => {
@@ -216,21 +217,22 @@ export class NumberSeriesScreen {
     void this.load();
   }
 
-  protected patch(change: Partial<NewNumberSeries>) {
-    this.draft.update((d) => ({ ...d, ...change }));
-  }
-
   protected edit(s: NumberSeries | null) {
     if (!this.canEdit()) return;
-    this.draft.set(s ? { ...s } : emptySeries());
     this.editing.set(s);
+    const fixed = ['scope', 'resetRule', 'gstInvoice'] as const;
+    for (const name of fixed) {
+      if (s) this.form.controls[name].disable({ emitEvent: false });
+      else this.form.controls[name].enable({ emitEvent: false });
+    }
+    this.form.reset(s ? pick(s) : emptySeries());
     this.drawerError.set('');
     this.drawerOpen.set(true);
   }
 
   protected async save() {
     if (this.locked()) return;
-    const d = this.draft();
+    const d = this.form.getRawValue();
     if (!d.code.trim() || !d.module.trim()) {
       this.drawerError.set('Enter a series code and its owning module');
       return;

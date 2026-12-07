@@ -20,9 +20,10 @@ class Screen extends NumberSeriesScreen {
     canEdit: this.canEdit,
     locked: this.locked,
     issues: this.issues,
+    form: this.form,
   };
   setDraft(draft: NewNumberSeries) {
-    this.draft.set(draft);
+    this.form.patchValue(draft);
   }
   run = {
     edit: (s: NumberSeries | null) => this.edit(s),
@@ -104,6 +105,18 @@ describe('Number series screen (NUM-S01)', () => {
     screen.setDraft({ ...inv, pattern: 'IN/{FY}/{SEQ:6}' });
     await screen.run.save();
     expect(screen.state.series().find((s) => s.code === 'INV')?.pattern).toBe('IN/{FY}/{SEQ:6}');
+  });
+
+  it('keeps the drawer in a typed reactive form, with fixed fields disabled while editing', async () => {
+    const { screen } = await open();
+    const inv = screen.state.series().find((s) => s.code === 'INV')!;
+    screen.run.edit(inv);
+    expect(screen.state.form.controls.scope.disabled).toBe(true);
+    expect(screen.state.form.controls.pattern.value).toBe(inv.pattern);
+    screen.run.edit(null);
+    expect(screen.state.form.controls.scope.enabled).toBe(true);
+    expect(screen.state.form.controls.code.value).toBe('');
+    expect(screen.state.form.controls.code.hasError('required')).toBe(true);
   });
 
   it('without the edit permission the screen is read-only', async () => {
