@@ -15,6 +15,7 @@ import {
   buildMenu,
   ConnectionStatus,
   IdleSession,
+  LoadingIndicator,
   PatientBannerSlot,
   RemoteRegistry,
   remoteMenu,
@@ -135,6 +136,9 @@ import { SHELL_MENU } from './menu';
           </button>
         </div>
       }
+      @if (loading.busy()) {
+        <div role="progressbar" aria-label="Loading" class="h-1 animate-pulse bg-primary"></div>
+      }
       <div class="flex min-h-[calc(100vh-60px)]">
         <nav
           aria-label="Main"
@@ -183,6 +187,7 @@ import { SHELL_MENU } from './menu';
 export class Layout {
   protected readonly session = inject(ShellSession);
   protected readonly banner = inject(PatientBannerSlot);
+  protected readonly loading = inject(LoadingIndicator);
   protected readonly idle = inject(IdleSession);
   protected readonly connection = inject(ConnectionStatus);
   /** Avatar initials from the signed-in username (for example tenant-admin -> TA). */

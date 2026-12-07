@@ -1,9 +1,6 @@
 import { Injector, runInInjectionContext } from '@angular/core';
 import { describe, expect, it } from 'vitest';
-import { FacilityStore } from '../core/facility';
-import { SettingsApi } from '../core/settings';
-import { InMemorySettingsApi } from '../core/settings-memory';
-import { ShellSession } from '../core/shell-session';
+import { FacilityStore, InMemorySettingsApi, SettingsApi, ShellSession } from '@arkaa/core';
 import { ConfigurationCentre } from './settings';
 
 const MAIN = '0190a000-0000-7000-8000-000000000001';
