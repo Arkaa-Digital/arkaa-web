@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   effect,
   type ElementRef,
@@ -44,6 +45,7 @@ async function squareJpeg(
 
 /** Patient photo from the camera or a JPEG upload: square, JPEG, at most 200 KB. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-photo-capture',
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => PhotoCapture), multi: true },

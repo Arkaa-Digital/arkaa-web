@@ -1,4 +1,13 @@
-import { Component, DestroyRef, inject, computed, forwardRef, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  inject,
+  computed,
+  forwardRef,
+  input,
+  signal,
+} from '@angular/core';
 import {
   type AbstractControl,
   type ControlValueAccessor,
@@ -14,6 +23,7 @@ let nextId = 0;
 
 /** Mobile (+91, 10 digits), pincode (6 digits) or masked ID (Aadhaar, 12 digits, shown masked). */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-digits-field',
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => DigitsField), multi: true },
