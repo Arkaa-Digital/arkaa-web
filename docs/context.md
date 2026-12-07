@@ -188,7 +188,12 @@ WEB-020 part 1: `libs/core/organisation-structure.ts` holds the `OrganisationStr
 (TEN-S03 departments and cost centres per facility) and `InMemoryOrganisationStructureApi` with
 synthetic data. Department types follow the data dictionary (CLINICAL, DIAGNOSTIC, SUPPORT, ADMIN);
 codes are upper-cased, unique per facility and unchanged by edits; a department's cost centre must
-belong to its facility. Part 2 adds wards, rooms and beds (TEN-S04, BR-TEN-06); part 3 the screens.
+belong to its facility. Part 2 adds the TEN-S04 ward tree (`wardTree`: wards with rooms and beds)
+with ward types, gender rule, room category and bed class from GI-0016 Bed Class (also the tariff
+class); ward codes and room/bed numbers are upper-cased, unique per facility or ward and unchanged by
+edits; a bed's room must be in its ward. BR-TEN-06 (`canSetBedState`): the screen may set BLOCKED or
+MAINTENANCE with a reason and return to ACTIVE; RETIRED (deactivation) is not offered until the
+occupancy check exists. Part 3 adds the screens.
 
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users

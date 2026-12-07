@@ -181,15 +181,4 @@ export {
   type WorkflowVersion,
 } from './workflows';
 export { InMemoryWorkflowApi } from './workflows-memory';
-export {
-  type CostCentre,
-  type Department,
-  DEPARTMENT_TYPES,
-  type DepartmentInput,
-  type DepartmentType,
-  InMemoryOrganisationStructureApi,
-  OrganisationStructureApi,
-  OrganisationStructureError,
-  type StructureErrorCode,
-  validateDepartment,
-} from './organisation-structure';
+export * from './organisation-structure';
