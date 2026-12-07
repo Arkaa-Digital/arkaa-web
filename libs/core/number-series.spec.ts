@@ -60,6 +60,9 @@ describe('patternIssues: sequence token', () => {
   it('refuses a zero or over-wide sequence', () => {
     expect(patternIssues('UH{SEQ:0}', false)).toContain('invalid-sequence-width');
     expect(patternIssues('UH{SEQ:13}', false)).toContain('invalid-sequence-width');
+    expect(patternIssues('UH{SEQ:05}', false)).toContain('invalid-sequence-width');
+    expect(patternIssues('UH{SEQ:005}', false)).toContain('invalid-sequence-width');
+    expect(patternIssues('UH{SEQ:5}', false)).toEqual([]);
     expect(patternIssues('UH{SEQ:12}', false)).toEqual([]);
   });
 });

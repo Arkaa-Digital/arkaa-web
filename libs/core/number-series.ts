@@ -55,8 +55,9 @@ export function patternIssues(pattern: string, gstInvoice: boolean): string[] {
   const sequences = [...pattern.matchAll(/\{SEQ:(\d+)\}/g)];
   if (sequences.length === 0) issues.push('no-sequence');
   if (sequences.length > 1) issues.push('repeated-sequence');
-  if (sequences.some(([, n]) => Number(n) < 1 || Number(n) > MAX_SEQUENCE_WIDTH))
-    issues.push('invalid-sequence-width');
+  // Same grammar as the allocator (CORE-011): SEQ:[1-9][0-9]?, so no leading zero.
+  const validWidth = (n = '') => /^[1-9]\d?$/.test(n) && Number(n) <= MAX_SEQUENCE_WIDTH;
+  if (sequences.some(([, n]) => !validWidth(n))) issues.push('invalid-sequence-width');
   const literal = pattern.replace(TOKEN, '');
   if (/[{}]/.test(literal)) issues.push('unknown-token');
   if (!gstInvoice) return issues;
