@@ -51,6 +51,19 @@ describe('patternIssues (BR-NUM-04)', () => {
   });
 });
 
+describe('patternIssues: sequence token', () => {
+  it('needs exactly one sequence token', () => {
+    expect(patternIssues('UH{YYYY}', false)).toContain('no-sequence');
+    expect(patternIssues('UH{SEQ:4}{SEQ:4}', false)).toContain('repeated-sequence');
+  });
+
+  it('refuses a zero or over-wide sequence', () => {
+    expect(patternIssues('UH{SEQ:0}', false)).toContain('invalid-sequence-width');
+    expect(patternIssues('UH{SEQ:13}', false)).toContain('invalid-sequence-width');
+    expect(patternIssues('UH{SEQ:12}', false)).toEqual([]);
+  });
+});
+
 describe('InMemoryNumberSeriesApi (NUM-S01)', () => {
   let api: InMemoryNumberSeriesApi;
 
@@ -71,6 +84,20 @@ describe('InMemoryNumberSeriesApi (NUM-S01)', () => {
   it('reports an unknown series code', async () => {
     await expect(api.get('NO-SUCH')).rejects.toEqual(new NumberSeriesError('not-found'));
   });
+
+  it.each(['UH{SEQ:0}', 'UH{SEQ:4}{SEQ:4}'])(
+    'refuses invalid sequence %s on create and on edit',
+    async (pattern) => {
+      await expect(api.create({ ...gst, code: 'NEW', gstInvoice: false, pattern })).rejects.toEqual(
+        new NumberSeriesError('invalid-pattern'),
+      );
+      const unused = await api.create({ ...gst, code: 'EDIT', gstInvoice: false });
+      await expect(api.changePattern(unused.code, pattern)).rejects.toEqual(
+        new NumberSeriesError('invalid-pattern'),
+      );
+      expect((await api.get('EDIT')).pattern).toBe(gst.pattern);
+    },
+  );
 
   it('creates a series', async () => {
     const created = await api.create(gst);

@@ -40,6 +40,8 @@ export class NumberSeriesError extends Error {
 
 /** Spec 1, NUM pattern tokens. {FY} is four digits (e.g. 2627). */
 const TOKEN_WIDTH: Record<string, number> = { YYYY: 4, YY: 2, FY: 4, MM: 2 };
+/** A pattern has exactly one {SEQ:n}, with n from 1 to this width. */
+export const MAX_SEQUENCE_WIDTH = 12;
 /** Code tokens count at their longest allowed code (data dictionary code columns). */
 const CODE_MAX: Record<string, number> = { TENANT: 30, FAC: 20, DEPT: 20 };
 const TOKEN = /\{(TENANT|FAC|DEPT|YYYY|YY|FY|MM|SEQ:(\d{1,2}))\}/g;
@@ -50,7 +52,11 @@ const TOKEN = /\{(TENANT|FAC|DEPT|YYYY|YY|FY|MM|SEQ:(\d{1,2}))\}/g;
  */
 export function patternIssues(pattern: string, gstInvoice: boolean): string[] {
   const issues: string[] = [];
-  if (!/\{SEQ:\d{1,2}\}/.test(pattern)) issues.push('no-sequence');
+  const sequences = [...pattern.matchAll(/\{SEQ:(\d+)\}/g)];
+  if (sequences.length === 0) issues.push('no-sequence');
+  if (sequences.length > 1) issues.push('repeated-sequence');
+  if (sequences.some(([, n]) => Number(n) < 1 || Number(n) > MAX_SEQUENCE_WIDTH))
+    issues.push('invalid-sequence-width');
   const literal = pattern.replace(TOKEN, '');
   if (/[{}]/.test(literal)) issues.push('unknown-token');
   if (!gstInvoice) return issues;

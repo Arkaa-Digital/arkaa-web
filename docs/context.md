@@ -196,7 +196,8 @@ WEB-019 part 1: `libs/core/number-series.ts` holds the `NumberSeriesApi` port (l
 number issued, read one, create, change pattern) and `InMemoryNumberSeriesApi` with synthetic series.
 `patternIssues` enforces BR-NUM-04 for GST invoice series (at most 16 characters; letters, digits,
 / and -; spec tokens only: {YYYY}=4, {YY}=2, {FY}=4, {MM}=2, {SEQ:n}=n; {TENANT}=30, {FAC}=20 and {DEPT}=20 count
-at their longest dictionary code length, so a GST pattern cannot overflow; other tokens are refused); BR-NUM-01 unique code,
+at their longest dictionary code length, so a GST pattern cannot overflow; every pattern
+has exactly one {SEQ:n} with n from 1 to 12; other tokens are refused); BR-NUM-01 unique code,
 BR-NUM-02 reset rules and BR-NUM-05 (pattern locked after the first number of the period) are
 checked in the adapter. Part 2 adds the NUM-S01 screen; WEB-006 swaps in the CORE-011 adapter.
 
