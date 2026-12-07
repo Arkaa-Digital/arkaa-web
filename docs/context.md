@@ -211,7 +211,9 @@ with ward types, gender rule, room category and bed class from GI-0016 Bed Class
 class); ward codes and room/bed numbers are upper-cased, unique per facility or ward and unchanged by
 edits; a bed's room must be in its ward. BR-TEN-06 (`canSetBedState`): the screen may set BLOCKED or
 MAINTENANCE with a reason and return to ACTIVE; RETIRED (deactivation) is not offered until the
-occupancy check exists. Part 3 adds the screens.
+occupancy check exists. Part 3 adds TEN-S03 `/admin/departments` (`apps/shell/departments.ts`, permission
+`TEN.S03.VIEW`): departments of the current facility with type, specialty and cost centre; add and
+edit in the drawer, the code is read-only once saved. Part 4 adds the TEN-S04 ward, room and bed screen.
 
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
@@ -229,6 +231,10 @@ at their longest dictionary code length, so a GST pattern cannot overflow; every
 has exactly one {SEQ:n} with n from 1 to 12; other tokens are refused); BR-NUM-01 unique code,
 BR-NUM-02 reset rules and BR-NUM-05 (pattern locked after the first number of the period) are
 checked in the adapter. Part 2 adds the NUM-S01 screen; WEB-006 swaps in the CORE-011 adapter.
+WEB-019 part 2: `/admin/number-series` (`apps/shell/number-series.ts`, permission `CFG.NUM.VIEW`)
+lists series with module, pattern, scope, reset rule, gap-free flag and last number issued. With
+`CFG.NUM.EDIT` a drawer creates a series or changes the pattern of an unused one; pattern problems
+show while typing, a used pattern is read-only with the reason (BR-NUM-05), gap-free is display only.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
