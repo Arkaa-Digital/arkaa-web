@@ -8,10 +8,8 @@ import {
   type WorkflowSummary,
   type WorkflowTemplate,
   type WorkflowVersion,
-} from '../core/workflows';
-import { Drawer } from '../ui/form/drawer';
-import { DataTable, type TableQuery } from '../ui/table/data-table';
-import type { Column } from '../ui/table/export';
+} from '@arkaa/core';
+import { type Column, DataTable, Drawer, type TableQuery } from '@arkaa/ui';
 
 const button = 'min-h-10 rounded border border-border px-3 disabled:opacity-50';
 const option = (code: string) => ({ code, label: code });

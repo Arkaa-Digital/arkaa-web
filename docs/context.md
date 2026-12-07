@@ -177,6 +177,13 @@ WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/con
 missing or invalid file stops start-up with a clear error. The development file is
 `apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
 
+WEB-022 dependency rules (frontend standard §2.1, ADR-027): `eslint.config.mjs` fails the lint for
+`import-x/no-cycle` and for `import-x/no-restricted-paths` zones: libraries never import apps;
+`libs/ui` (shared) imports no core, screen or plug-in code; `libs/core` imports no screens or
+plug-ins; the plug-in never imports `libs/admin`; outside its own folder a library is reached only
+through `@arkaa/<lib>` (its `index.ts`; the lazy UI catalog route is the one exception).
+`tools/lint-boundaries.spec.ts` checks the rules; vitest resolves `@arkaa/core` and `@arkaa/ui`.
+
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
 (`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite needs a role
