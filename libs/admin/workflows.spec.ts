@@ -1,8 +1,7 @@
 import { Injector, runInInjectionContext } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
-import { WorkflowApi } from '../core/workflows';
-import { InMemoryWorkflowApi } from '../core/workflows-memory';
+import { InMemoryWorkflowApi, WorkflowApi } from '@arkaa/core';
 import { WorkflowEditor, WorkflowLibrary } from './workflows';
 
 const flush = () => new Promise((done) => setTimeout(done));
