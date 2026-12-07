@@ -7,12 +7,14 @@ import {
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
   InMemoryRoleApi,
+  InMemorySettingsApi,
   InMemoryWorkflowApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
   RoleApi,
   runtimeConfig,
+  SettingsApi,
   WorkflowApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
@@ -102,6 +104,15 @@ bootstrapApplication(Shell, {
             data: { permission: 'IAM.ROLE.VIEW' },
             providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
             loadComponent: () => import('./roles').then((m) => m.Roles),
+          },
+          {
+            // CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031.
+            path: 'admin/settings',
+            canMatch: [canViewRemote],
+            data: { permission: 'CFG.SETTING.VIEW' },
+            providers: [{ provide: SettingsApi, useClass: InMemorySettingsApi }],
+            loadComponent: () =>
+              import('../../libs/admin/settings').then((m) => m.ConfigurationCentre),
           },
           { path: '**', component: NotReady },
         ],
