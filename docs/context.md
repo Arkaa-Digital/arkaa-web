@@ -184,6 +184,12 @@ checks both. WEB-022 zoneless slice: both entry points call `provideZonelessChan
 explicitly and no zone.js is installed or loaded (`tools/zoneless.spec.ts`). Still to do in WEB-022: 80% coverage,
 self-hosted icons, token storage (owner question on #47), then the core/shared/features folder move.
 
+WEB-022 self-hosted assets (frontend standard: fonts and icons self-hosted): Inter comes from the
+installed `@fontsource-variable/inter` package and is bundled with the shell; no page, stylesheet
+or component loads a stylesheet, font, icon or script from another origin, and
+`tools/self-hosted-assets.spec.ts` fails the build if one does. The shell uses no icon font yet; an
+icon set added later must be bundled the same way.
+
 WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
 (`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
 missing or invalid file stops start-up with a clear error. The development file is
@@ -231,6 +237,18 @@ checked in the adapter. Part 2 adds the NUM-S01 screen; WEB-006 swaps in the COR
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
+
+WEB-024 (approved theme): `libs/ui/tokens.css` carries the approved
+white and orange palette (status chips, clinical flags, beige, borders, compact type: page title 22px,
+card radius 10px) plus dark and `.arkaa-high-contrast` variants; `tools/theme-tokens.spec.ts` checks the
+values, WCAG AA contrast for every text pair (7:1 in high contrast) and that no hex colours sit outside
+the tokens. Primary is #BC5B00, the canvas #C25E00 darkened to reach 4.5:1 with white button text.
+The shell has the 60px top bar (self-hosted logo, facility switcher, patient search with Ctrl K,
+online/pending indicator from `ConnectionStatus`, avatar) and the 220px menu with the active item on
+accent-soft; dense tables use tabular numbers. `/sign-in` is the canvas sign-in artboard (beige brand
+panel with logo, white form, hospital sign-in through PKCE, offline PIN shown as not yet enrolled);
+WEB-023 makes it the entry point. The theme toggle offers dark and high contrast (`libs/ui/theme-mode.ts`
+keeps one theme class at a time); cards, form sections and tables use the 10px card radius.
 
 WEB-021 part 1: `libs/core/run-monitor.ts` holds the `RunMonitorApi` port (HUB-S03: runs by status,
 step history, retry of failed runs keeping the trigger event id with no second run (BR-HUB-03),

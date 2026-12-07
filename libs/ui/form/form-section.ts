@@ -16,7 +16,7 @@ function invalidLeaves(control: AbstractControl): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-form-section',
   template: `
-    <section class="rounded border border-border">
+    <section class="rounded-card border border-border bg-surface">
       <h3 class="m-0">
         <button
           type="button"

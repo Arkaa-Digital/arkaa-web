@@ -8,7 +8,8 @@ import {
   ShellSession,
 } from '@arkaa/core';
 import { describe, expect, it, vi } from 'vitest';
-import { Departments, structureErrors } from './departments';
+import { DepartmentsStore } from '../data-access';
+import { Departments, structureErrors } from './departments.page';
 
 const MAIN = '0190a000-0000-7000-8000-000000000001';
 
@@ -21,12 +22,13 @@ class Screen extends Departments {
     drawerError: this.drawerError,
     errors: this.errors,
     message: this.message,
+    form: this.form,
   };
   readonly act = {
     edit: (d: Department | null) => this.edit(d),
-    patch: (change: Partial<DepartmentInput>) => this.patch(change),
+    patch: (change: Partial<DepartmentInput>) => this.form.patchValue(change),
     save: () => this.save(),
-    centreName: (id: string | null) => this.centreName(id),
+    centreName: (id: string | null) => this.centreLabels()[id ?? ''] ?? '-',
   };
 }
 
@@ -35,6 +37,7 @@ async function open(facilityId = MAIN) {
   const injector = Injector.create({
     providers: [
       { provide: OrganisationStructureApi, useValue: api },
+      DepartmentsStore,
       { provide: ShellSession, useValue: { facilities: { current: () => ({ id: facilityId }) } } },
     ],
   });
@@ -92,6 +95,22 @@ describe('Departments screen (TEN-S03)', () => {
     const saved = screen.state.departments()[0]!;
     expect(saved.name).toBe('Internal Medicine');
     expect(saved.code).toBe('GEN-MED');
+  });
+
+  it('keeps the drawer in a typed reactive form and resets it per record', async () => {
+    const { screen } = await open();
+    const existing = screen.state.departments()[0]!;
+    screen.act.edit(existing);
+    expect(screen.state.form.controls.code.value).toBe(existing.code);
+    screen.act.patch({ specialty: '  ' });
+    screen.act.edit(null);
+    expect(screen.state.form.getRawValue()).toEqual({
+      code: '',
+      name: '',
+      type: 'CLINICAL',
+      specialty: null,
+      costCentreId: null,
+    });
   });
 
   it('maps adapter failures to drawer messages', () => {

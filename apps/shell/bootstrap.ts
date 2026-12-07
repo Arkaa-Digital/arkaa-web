@@ -7,13 +7,11 @@ import {
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
   InMemoryOrganisationApi,
-  InMemoryOrganisationStructureApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
   InMemoryUserApi,
   InMemoryWorkflowApi,
   OrganisationApi,
-  OrganisationStructureApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
@@ -26,6 +24,7 @@ import {
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
+import { DEPARTMENTS_ROUTE_PROVIDERS, departmentsPage } from './src/app/features/organisation';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,6 +67,11 @@ bootstrapApplication(Shell, {
     provideArkaaUi(),
     provideRouter([
       {
+        // Canvas sign-in artboard (WEB-024); WEB-023 makes it the entry point of the local stack.
+        path: 'sign-in',
+        loadComponent: () => import('./sign-in').then((m) => m.SignIn),
+      },
+      {
         path: 'ui',
         component: CatalogPage,
         children: [
@@ -104,10 +108,8 @@ bootstrapApplication(Shell, {
             path: 'admin/departments',
             canMatch: [canViewRemote],
             data: { permission: 'TEN.S03.VIEW' },
-            providers: [
-              { provide: OrganisationStructureApi, useClass: InMemoryOrganisationStructureApi },
-            ],
-            loadComponent: () => import('./departments').then((m) => m.Departments),
+            providers: DEPARTMENTS_ROUTE_PROVIDERS,
+            loadComponent: departmentsPage,
           },
           {
             // TEN-S04; WEB-005 swaps in the HTTP adapter from CORE-006.
