@@ -38,6 +38,7 @@ export {
   resilienceInterceptor,
   retryDelay,
 } from './http-resilience';
+export { refreshOn401Interceptor, TokenRefresh } from './token-refresh';
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
 export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
