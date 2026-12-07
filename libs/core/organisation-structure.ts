@@ -120,8 +120,10 @@ export class InMemoryOrganisationStructureApi extends OrganisationStructureApi {
   }
 
   private checkDepartment(facilityId: string, input: DepartmentInput) {
+    // The facility must exist whether or not a cost centre is chosen.
+    const centres = this.centres.get(facilityId);
+    if (!centres) throw new OrganisationStructureError('not-found');
     const errors = validateDepartment(input);
-    const centres = this.centres.get(facilityId) ?? [];
     if (input.costCentreId && !centres.some((c) => c.id === input.costCentreId)) {
       errors['costCentreId'] = 'Choose a cost centre of this facility';
     }
