@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import angular from 'angular-eslint';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import importX from 'eslint-plugin-import-x';
@@ -23,6 +24,36 @@ const throughIndex = TARGETS.flatMap((target) =>
  * Dependency rules of frontend standard §2.1 and ADR-027 for the current folders:
  * libs/core = core, libs/ui = shared/ui, libs/admin = feature screens, libs/remote-template = plug-in.
  */
+/**
+ * Shell feature domains (apps/shell/src/app/features/<domain>, frontend standard §2.1): a domain never
+ * imports another domain, and a feature-* folder never imports a sibling feature-* folder; shared
+ * code goes through data-access, util or ui. Folders are read from disk so a new domain is covered.
+ */
+const FEATURES = './apps/shell/src/app/features';
+const dirs = (path) =>
+  readdirSync(path, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+const DOMAINS = dirs(FEATURES);
+const featureZones = DOMAINS.flatMap((domain) => [
+  {
+    target: `${FEATURES}/${domain}`,
+    from: DOMAINS.filter((other) => other !== domain).map((other) => `${FEATURES}/${other}`),
+    message: 'A feature domain never imports another domain; use routing or core.',
+  },
+  ...dirs(`${FEATURES}/${domain}`)
+    .filter((name) => name.startsWith('feature-'))
+    .map((feature, _, features) => ({
+      target: `${FEATURES}/${domain}/${feature}`,
+      from: features
+        .filter((other) => other !== feature)
+        .map((other) => `${FEATURES}/${domain}/${other}`),
+      message:
+        'A feature never imports a sibling feature; move shared code to data-access or util.',
+    }))
+    .filter((zone) => zone.from.length > 0),
+]).filter((zone) => zone.from.length > 0);
+
 const zones = [
   { target: './libs', from: './apps', message: 'Libraries never import from an app.' },
   {
@@ -41,6 +72,7 @@ const zones = [
     message: 'A plug-in never imports another feature; use a published facade or routing.',
   },
   ...throughIndex,
+  ...featureZones,
 ];
 
 export default tseslint.config(
