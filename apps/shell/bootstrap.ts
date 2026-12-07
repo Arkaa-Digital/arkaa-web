@@ -7,11 +7,13 @@ import {
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
   InMemoryOrganisationApi,
+  InMemoryOrganisationStructureApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
   InMemoryUserApi,
   InMemoryWorkflowApi,
   OrganisationApi,
+  OrganisationStructureApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
@@ -96,6 +98,26 @@ bootstrapApplication(Shell, {
             data: { permission: 'TEN.ORG.VIEW' },
             providers: [{ provide: OrganisationApi, useClass: InMemoryOrganisationApi }],
             loadComponent: () => import('./organisation').then((m) => m.Organisation),
+          },
+          {
+            // TEN-S03; WEB-005 swaps in the HTTP adapter from CORE-006.
+            path: 'admin/departments',
+            canMatch: [canViewRemote],
+            data: { permission: 'TEN.S03.VIEW' },
+            providers: [
+              { provide: OrganisationStructureApi, useClass: InMemoryOrganisationStructureApi },
+            ],
+            loadComponent: () => import('./departments').then((m) => m.Departments),
+          },
+          {
+            // TEN-S04; WEB-005 swaps in the HTTP adapter from CORE-006.
+            path: 'admin/wards',
+            canMatch: [canViewRemote],
+            data: { permission: 'TEN.S04.VIEW' },
+            providers: [
+              { provide: OrganisationStructureApi, useClass: InMemoryOrganisationStructureApi },
+            ],
+            loadComponent: () => import('./ward-setup').then((m) => m.WardSetup),
           },
           {
             // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.

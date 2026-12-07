@@ -21,6 +21,8 @@ test('signs in with Authorization Code + PKCE, picks a facility and remembers it
   await expect(menu).toHaveText([
     'Home',
     'Organisation',
+    'Departments',
+    'Wards and beds',
     'Users and roles',
     'Roles and permissions',
     'Settings',
