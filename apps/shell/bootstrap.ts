@@ -8,12 +8,18 @@ import {
   InMemoryGlobalIndicatorApi,
   InMemoryOrganisationApi,
   InMemoryRoleApi,
+  InMemorySettingsApi,
+  InMemoryUserApi,
+  InMemoryWorkflowApi,
   OrganisationApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
   RoleApi,
   runtimeConfig,
+  SettingsApi,
+  UserApi,
+  WorkflowApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
@@ -85,12 +91,48 @@ bootstrapApplication(Shell, {
             loadComponent: () => import('./organisation').then((m) => m.Organisation),
           },
           {
+            // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.
+            path: 'admin/workflows',
+            canMatch: [canViewRemote],
+            data: { permission: 'HUB.WORKFLOW.VIEW' },
+            providers: [{ provide: WorkflowApi, useClass: InMemoryWorkflowApi }],
+            children: [
+              {
+                path: '',
+                loadComponent: () =>
+                  import('../../libs/admin/workflows').then((m) => m.WorkflowLibrary),
+              },
+              {
+                path: ':id',
+                loadComponent: () =>
+                  import('../../libs/admin/workflows').then((m) => m.WorkflowEditor),
+              },
+            ],
+          },
+          {
+            // IAM-S01; WEB-005 swaps in the HTTP adapter from CORE-007.
+            path: 'admin/users',
+            canMatch: [canViewRemote],
+            data: { permission: 'IAM.USER.VIEW' },
+            providers: [{ provide: UserApi, useClass: InMemoryUserApi }],
+            loadComponent: () => import('./users').then((m) => m.Users),
+          },
+          {
             // IAM-S03; WEB-005 swaps in the HTTP adapter from CORE-007.
             path: 'admin/roles',
             canMatch: [canViewRemote],
             data: { permission: 'IAM.ROLE.VIEW' },
             providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
             loadComponent: () => import('./roles').then((m) => m.Roles),
+          },
+          {
+            // CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031.
+            path: 'admin/settings',
+            canMatch: [canViewRemote],
+            data: { permission: 'CFG.SETTING.VIEW' },
+            providers: [{ provide: SettingsApi, useClass: InMemorySettingsApi }],
+            loadComponent: () =>
+              import('../../libs/admin/settings').then((m) => m.ConfigurationCentre),
           },
           { path: '**', component: NotReady },
         ],

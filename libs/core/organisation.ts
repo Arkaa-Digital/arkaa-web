@@ -122,6 +122,18 @@ const facility = (id: string, code: string, name: string, type: FacilityType): F
   inactiveFrom: null,
 });
 
+/**
+ * BR-TEN-02: the facility's local calendar day; a facility without its own time zone inherits the
+ * tenant default, so the screen and the adapter always agree on "today".
+ */
+export function facilityToday(
+  facilityTimezone: string | null | undefined,
+  tenantTimezone: string | null | undefined,
+  now: Date = new Date(),
+): string {
+  return localDate(facilityTimezone || tenantTimezone, now);
+}
+
 /** Synthetic data only; ids match the session mock's facilities. */
 @Injectable()
 export class InMemoryOrganisationApi extends OrganisationApi {
@@ -205,7 +217,7 @@ export class InMemoryOrganisationApi extends OrganisationApi {
    * so a future date schedules the deactivation instead of applying it now.
    */
   private view(record: FacilityRecord): FacilityRecord {
-    const today = localDate(record.timezone || this.tenant.defaultTimezone, this.now());
+    const today = facilityToday(record.timezone, this.tenant.defaultTimezone, this.now());
     const active = !record.inactiveFrom || record.inactiveFrom > today;
     return structuredClone({ ...record, active });
   }

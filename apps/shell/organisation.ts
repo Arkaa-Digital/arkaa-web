@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import {
-  localDate,
+  facilityToday,
   FACILITY_TYPES,
   type FacilityRecord,
   type FieldErrors,
@@ -203,6 +203,8 @@ export class Organisation {
   protected readonly types = FACILITY_TYPES;
   protected readonly nabh = ['NONE', 'ENTRY_LEVEL', 'ACCREDITED'];
   protected readonly profile = signal<TenantProfile | null>(null);
+  /** Clock for the deactivation date; tests set a fixed time. */
+  now: () => Date = () => new Date();
   protected readonly facilities = signal<FacilityRecord[]>([]);
   protected readonly profileErrors = signal<FieldErrors>({});
   protected readonly facilityErrors = signal<FieldErrors>({});
@@ -302,7 +304,7 @@ export class Organisation {
   }
 
   protected async deactivate(f: FacilityRecord) {
-    const from = localDate(f.timezone);
+    const from = facilityToday(f.timezone, this.profile()?.defaultTimezone, this.now());
     await this.api.deactivateFacility(f.id, from);
     this.message.set(`${f.name} deactivated from ${from}.`);
     this.facilities.set(await this.api.facilities());

@@ -66,7 +66,8 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
 
 WEB-015 adds TEN-S01/S02 at `/admin/organisation` (`apps/shell/organisation.ts`; the route needs
 `TEN.ORG.VIEW`, other roles get "Not available yet"): tenant profile form and facility table with
-add/edit in the drawer and deactivate (effective today). `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
+add/edit in the drawer and deactivate (effective today in the facility's time zone, or the
+tenant's when it inherits one; `facilityToday` is shared by screen and adapter). `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
 profile; TEN-S02 facilities: list, add, edit, deactivate with an effective date) and
 `InMemoryOrganisationApi` with synthetic data (facility ids match `MockSessionApi`). Fields follow
 the data dictionary (`tenant_master`, `facility_master`; no PAN column). Rules: `validateProfile`,
@@ -107,7 +108,7 @@ in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/0
 
 WEB-010 quality gates (all run by `angular-build` in CI): ESLint with Angular and template
 accessibility rules (inline templates included), Prettier check, Vitest with v8 coverage that fails
-below 70% statements across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
+below 80% statements (raised from 70% by WEB-022) across `apps/` and `libs/` (`vitest.config.ts`; app entry points are excluded,
 existing files that Playwright covers are a recorded baseline by path, remove entries as unit tests
 reach the floor), and `pnpm audit --audit-level high`.
 `pnpm-workspace.yaml` overrides raise `websocket-driver`, `http-proxy-middleware` and `tar` in the
@@ -117,9 +118,13 @@ build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in b
 WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
 warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
 CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
-the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+the same user only). Part 2: `IdleSession` (`libs/core/idle-session.ts`) starts the countdown once
+a facility is chosen (`IDLE_SETTING` token), shows the warning dialog, saves registered form values
+and always signs out, even when a form's reader fails. Forms call `IdleSession.register(key, read)`
+and `claim(key)`; the Patient banner demo form in the shell layout is the first registered form.
 
-WEB-014 part 3: the CFG-S01 Configuration Centre screen (`libs/admin/settings.ts`, unit-tested on
+WEB-014 parts 3-4: the CFG-S01 Configuration Centre at `/admin/settings` (route needs
+`CFG.SETTING.VIEW`, other roles get "Not available yet"); the screen (`libs/admin/settings.ts`, unit-tested on
 the in-memory adapter) with level, facility and department pickers that show the effective value and
 its source.
 
@@ -133,11 +138,12 @@ override with an expected version). Pure rules:
 synthetic keys and overrides; a facility or department scope must belong to the tenant. WEB-006 swaps
 in the HTTP adapter from CORE-031.
 
-WEB-016 part 3: HUB-S01 Workflow Library (data table with Module and Status
+WEB-016 parts 3-4: HUB-S01 Workflow Library at `/admin/workflows` (data table with Module and Status
 filters, "Clone a template" drawer) and the HUB-S02 text editor
 (`libs/admin/workflows.ts`, unit-tested on the in-memory adapter): published versions are read-only until "Edit as new draft",
 Validate lists issues by line, Save draft adds a version, Run test moves a saved DRAFT without issues to TESTED, Publish is
-enabled only for a TESTED version with no unsaved edits.
+enabled only for a TESTED version with no unsaved edits. The route and menu need `HUB.WORKFLOW.VIEW`
+(added to the tenant-admin mock with the `HUB` licence); the editor is at `/admin/workflows/:id`.
 
 WEB-016 part 1: `libs/core/workflows.ts` holds the `WorkflowApi` port (list by module and status,
 templates, clone a template into DRAFT v1, get a version's text, validate, save a new DRAFT
@@ -162,6 +168,14 @@ WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/con
 (`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
 missing or invalid file stops start-up with a clear error. The development file is
 `apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
+
+WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
+with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
+(`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite needs a role
+and `canSignIn` is false without an active role. Part 2: IAM-S01 Users at `/admin/users`
+(`apps/shell/users.ts`; the route needs `IAM.USER.VIEW`): search, status filter, invite in the
+drawer (name, email, facility, one role), disable and enable. MFA reset waits for the auth service;
+WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.

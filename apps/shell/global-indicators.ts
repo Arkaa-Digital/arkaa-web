@@ -1,6 +1,7 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import {
   GlobalIndicatorApi,
+  IdleSession,
   type IndicatorDetail,
   type IndicatorSummary,
   indicatorErrorText,
@@ -9,6 +10,23 @@ import {
 import { Drawer } from '@arkaa/ui';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
+
+/** Draft key of the "Add value" form for the idle sign-out (BR-SHL-02). */
+export const ADD_VALUE_DRAFT = 'global-indicator-value';
+type ValueDraft = {
+  code: string;
+  display: string;
+  activeFrom: string;
+  mapping: string;
+  sortOrder: string;
+};
+const emptyDraft = (): ValueDraft => ({
+  code: '',
+  display: '',
+  activeFrom: '',
+  mapping: '',
+  sortOrder: '',
+});
 
 /** MDM-S01 Global Indicator list and MDM-S02 detail (BR-MDM-01). */
 @Component({
@@ -50,7 +68,7 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
         <div class="grid content-start gap-4">
           <div class="flex items-center gap-4">
             <h2 class="text-section font-semibold">{{ indicator.name }}</h2>
-            <button type="button" class="ml-auto min-h-10 px-3" (click)="adding.set(true)">
+            <button type="button" class="ml-auto min-h-10 px-3" (click)="startAdding()">
               Add value
             </button>
           </div>
@@ -101,15 +119,33 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
             <form id="add-value" class="grid gap-3" (submit)="$event.preventDefault(); add()">
               <label class="grid gap-1">
                 Code
-                <input [class]="field" required #code (input)="draft.code = code.value" />
+                <input
+                  [class]="field"
+                  required
+                  #code
+                  [value]="draft.code"
+                  (input)="draft.code = code.value"
+                />
               </label>
               <label class="grid gap-1">
                 Display text
-                <input [class]="field" required #display (input)="draft.display = display.value" />
+                <input
+                  [class]="field"
+                  required
+                  #display
+                  [value]="draft.display"
+                  (input)="draft.display = display.value"
+                />
               </label>
               <label class="grid gap-1">
                 Active from
-                <input type="date" [class]="field" #from (input)="draft.activeFrom = from.value" />
+                <input
+                  type="date"
+                  [class]="field"
+                  #from
+                  [value]="draft.activeFrom"
+                  (input)="draft.activeFrom = from.value"
+                />
               </label>
               <label class="grid gap-1">
                 Sort order (optional, 1 = first)
@@ -119,12 +155,18 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
                   step="1"
                   [class]="field"
                   #order
+                  [value]="draft.sortOrder"
                   (input)="draft.sortOrder = order.value"
                 />
               </label>
               <label class="grid gap-1">
                 Standard code (optional)
-                <input [class]="field" #map (input)="draft.mapping = map.value" />
+                <input
+                  [class]="field"
+                  #map
+                  [value]="draft.mapping"
+                  (input)="draft.mapping = map.value"
+                />
               </label>
               @if (drawerError()) {
                 <p role="alert">{{ drawerError() }}</p>
@@ -148,10 +190,35 @@ export class GlobalIndicators {
   protected readonly message = signal('');
   protected readonly error = signal('');
   protected readonly drawerError = signal('');
-  protected draft = { code: '', display: '', activeFrom: '', mapping: '', sortOrder: '' };
+  protected draft = emptyDraft();
+  private readonly idle = inject(IdleSession);
 
   constructor() {
-    void this.search('');
+    void this.restore();
+    // While the drawer is open its values are kept on the device at idle sign-out.
+    effect((onCleanup) => {
+      if (!this.adding()) return;
+      const indicator = untracked(this.selected)?.code;
+      onCleanup(this.idle.register(ADD_VALUE_DRAFT, () => ({ indicator, ...this.draft })));
+    });
+  }
+
+  protected startAdding() {
+    this.draft = emptyDraft();
+    this.drawerError.set('');
+    this.adding.set(true);
+  }
+
+  /** Reopens the "Add value" form with the values kept at the last idle sign-out. */
+  private async restore() {
+    await this.search('');
+    const kept = this.idle.claim(ADD_VALUE_DRAFT) as
+      ({ indicator?: string } & ValueDraft) | undefined;
+    if (!kept?.indicator) return;
+    await this.open(kept.indicator);
+    const { code, display, activeFrom, mapping, sortOrder } = { ...emptyDraft(), ...kept };
+    this.draft = { code, display, activeFrom, mapping, sortOrder };
+    this.adding.set(true);
   }
 
   protected async search(term: string) {

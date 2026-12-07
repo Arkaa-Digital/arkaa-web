@@ -1,4 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
+
+const lib = (name: string) => fileURLToPath(new URL(`./libs/${name}/index.ts`, import.meta.url));
 
 /** Application entry points only bootstrap Angular; they hold no logic to unit test. */
 export const ENTRY_POINTS = ['apps/**/main.ts', 'apps/**/bootstrap.ts'];
@@ -28,6 +31,7 @@ export const COVERAGE_BASELINE = [
 ];
 
 export default defineConfig({
+  resolve: { alias: { '@arkaa/core': lib('core'), '@arkaa/ui': lib('ui') } },
   test: {
     include: ['apps/**/*.spec.ts', 'libs/**/*.spec.ts', 'tools/**/*.spec.ts'],
     setupFiles: ['./vitest.setup.ts'],
@@ -37,7 +41,7 @@ export default defineConfig({
       include: ['apps/**/*.ts', 'libs/**/*.ts'],
       exclude: ['**/*.spec.ts', 'libs/**/index.ts', ...ENTRY_POINTS, ...COVERAGE_BASELINE],
       reporter: ['text-summary', 'html', 'lcov'],
-      thresholds: { statements: 70 },
+      thresholds: { statements: 80 },
     },
   },
 });

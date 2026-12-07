@@ -31,6 +31,7 @@ export {
 export { API_BASE_URL, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
 export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
+export { DRAFT_STORAGE, IDLE_SETTING, IdleSession } from './idle-session';
 export { type ScreenShortcuts, type ShellShortcutActions, ShortcutMap } from './shortcuts';
 export { ShellShortcuts } from './shell-shortcuts';
 export {
@@ -105,6 +106,7 @@ export {
 export {
   type Contact,
   FACILITY_TYPES,
+  facilityToday,
   type FacilityRecord,
   type FacilityType,
   type FieldErrors,
@@ -121,6 +123,18 @@ export {
   validateProfile,
 } from './organisation';
 export { localDate } from './local-date';
+export {
+  canSignIn,
+  InMemoryUserApi,
+  ROLE_CODES,
+  type Invite,
+  UserApi,
+  UserError,
+  type UserErrorCode,
+  type UserQuery,
+  type UserStatus,
+  type UserSummary,
+} from './users';
 export {
   GlobalIndicatorApi,
   GlobalIndicatorError,

@@ -26,11 +26,11 @@ describe('quality gates', () => {
     expect(pkg.scripts['audit']).toBe('pnpm audit --audit-level high');
   });
 
-  it('fails the unit test run below 70% statement coverage', () => {
+  it('fails the unit test run below 80% statement coverage (standards/00 quality gate)', () => {
     const coverage = config.test?.coverage;
     expect(coverage?.enabled).toBe(true);
     expect(coverage && 'thresholds' in coverage ? coverage.thresholds : undefined).toEqual({
-      statements: 70,
+      statements: 80,
     });
   });
 
