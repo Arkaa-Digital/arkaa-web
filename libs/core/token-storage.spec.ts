@@ -135,4 +135,60 @@ describe('TokenMemoryStorage', () => {
     storage.clear();
     expect(storage.read('arkaa-web')).toBeNull();
   });
+  it('rewrites state persisted by an earlier build on read so storage holds no tokens', () => {
+    const backing = backingStore();
+    backing.setItem('arkaa-web', JSON.stringify(signedIn));
+    new TokenMemoryStorage(backing).read('arkaa-web');
+    const stored = backing.values.get('arkaa-web') as string;
+    expect(stored).not.toContain('synthetic-access');
+    expect(stored).not.toContain('synthetic-refresh');
+    expect(JSON.parse(stored)).toEqual({
+      codeVerifier: 'synthetic-verifier',
+      authStateControl: 'synthetic-state',
+      authNonce: 'synthetic-nonce',
+    });
+  });
+
+  it('removes persisted state on read when no redirect field is left', () => {
+    const backing = backingStore();
+    backing.setItem('arkaa-web', JSON.stringify({ authzData: 'synthetic-access' }));
+    expect(new TokenMemoryStorage(backing).read('arkaa-web')).toBeNull();
+    expect(backing.values.has('arkaa-web')).toBe(false);
+  });
+
+  it('drops nested or credential-like request parameters and private signing keys', () => {
+    const backing = backingStore();
+    new TokenMemoryStorage(backing).write(
+      'arkaa-web',
+      JSON.stringify({
+        storageCustomParamsAuthRequest: { ui_locales: 'en-IN', prompt: 'login' },
+        storageCustomParamsRefresh: { refresh_token: 'synthetic-refresh' },
+        storageCustomParamsEndSession: { nested: { access_token: 'synthetic-access' } },
+        jwtKeys: { keys: [{ kty: 'RSA', n: 'synthetic-n', e: 'AQAB', d: 'synthetic-private' }] },
+        authStateControl: { access_token: 'synthetic-access' },
+        storageCodeFlowInProgress: true,
+      }),
+    );
+    const persisted = backing.values.get('arkaa-web') as string;
+    expect(persisted).not.toContain('synthetic-refresh');
+    expect(persisted).not.toContain('synthetic-access');
+    expect(persisted).not.toContain('synthetic-private');
+    expect(JSON.parse(persisted)).toEqual({
+      storageCustomParamsAuthRequest: { ui_locales: 'en-IN', prompt: 'login' },
+      storageCodeFlowInProgress: true,
+    });
+  });
+
+  it('keeps a public signing key set and the discovery document', () => {
+    const backing = backingStore();
+    const flow = {
+      jwtKeys: { keys: [{ kty: 'RSA', kid: 'k1', n: 'synthetic-n', e: 'AQAB' }] },
+      authWellKnownEndPoints: {
+        issuer: 'http://localhost:8081/realms/arkaa',
+        tokenEndpoint: 'http://localhost:8081/token',
+      },
+    };
+    new TokenMemoryStorage(backing).write('arkaa-web', JSON.stringify(flow));
+    expect(JSON.parse(backing.values.get('arkaa-web') as string)).toEqual(flow);
+  });
 });
