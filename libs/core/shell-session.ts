@@ -28,6 +28,8 @@ export class ShellSession {
   readonly permissions = computed(() => this.info()?.permissions ?? []);
   readonly licences = computed(() => this.info()?.licences ?? []);
   readonly ready = computed(() => this.info() !== null);
+  /** Display name from GET /api/v1/me, else the sign-in name. */
+  readonly displayName = computed(() => this.info()?.displayName ?? this.user()?.username ?? '');
 
   async start(): Promise<void> {
     if (this.user()) return;

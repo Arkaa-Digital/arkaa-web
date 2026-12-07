@@ -228,7 +228,7 @@ export class Layout {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-home',
-  template: `<h1 class="text-page font-semibold">Welcome, {{ session.user()?.username }}</h1>
+  template: `<h1 class="text-page font-semibold">Welcome, {{ session.displayName() }}</h1>
     <p>{{ session.facilities.current()?.name }}</p>`,
 })
 export class Home {

@@ -176,3 +176,8 @@ WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
+
+WEB-023 (in progress on `feature/WEB-023-local-sign-in`): the shell loads its session from
+`GET /api/v1/me` (CORE-034) through `HttpSessionApi` (`libs/core/session-http.ts`); a response off the
+contract stops sign-in. The home greeting uses the display name from that response. Browser tests stub
+the endpoint in `e2e/keycloak-mock.ts`. Next: run against the compose stack and the local how-to.
