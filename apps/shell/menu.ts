@@ -9,6 +9,7 @@ export const SHELL_MENU: MenuItem[] = [
     permission: 'TEN.ORG.VIEW',
     module: 'TEN',
   },
+  { label: 'Departments', route: '/admin/departments', permission: 'TEN.S03.VIEW', module: 'TEN' },
   { label: 'Users and roles', route: '/admin/users', permission: 'IAM.USER.VIEW', module: 'IAM' },
   {
     label: 'Roles and permissions',
@@ -17,6 +18,12 @@ export const SHELL_MENU: MenuItem[] = [
     module: 'IAM',
   },
   { label: 'Settings', route: '/admin/settings', permission: 'CFG.SETTING.VIEW', module: 'CFG' },
+  {
+    label: 'Number series',
+    route: '/admin/number-series',
+    permission: 'CFG.NUM.VIEW',
+    module: 'CFG',
+  },
   { label: 'Masters', route: '/admin/masters', permission: 'MDM.MASTER.VIEW', module: 'MDM' },
   {
     label: 'Workflows',
