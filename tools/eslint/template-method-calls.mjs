@@ -1,10 +1,13 @@
 /**
  * Frontend standard §3.2: no method calls in templates except signal reads.
  * The template rule cannot see the component class, so this rule runs on the component file:
- * any call in the inline template to a method declared on the class (zero-argument calls
- * included) is reported. Signals are fields, not methods, so `count()` on
+ * any call in the template (inline `template` or the file named by `templateUrl`) to a method
+ * declared on the class (zero-argument calls included) is reported. Signals are fields, not methods, so `count()` on
  * `count = signal(0)` stays allowed, and event bindings such as `(click)="save()"` are skipped.
  */
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+
 const EVENT_BINDING = /\(\s*[\w.-]+\s*\)\s*=\s*"[^"]*"|\(\s*[\w.-]+\s*\)\s*=\s*'[^']*'/g;
 
 const templateText = (property) => {
@@ -13,6 +16,17 @@ const templateText = (property) => {
   if (value.type === 'TemplateLiteral')
     return value.quasis.map((q) => q.value.cooked ?? '').join('');
   return '';
+};
+
+const property = (options, name) =>
+  options.properties.find((p) => p.type === 'Property' && p.key.name === name);
+
+/** Text of the file named by `templateUrl`, resolved next to the component file. */
+const externalTemplate = (prop, filename) => {
+  const url = templateText(prop);
+  if (!url) return '';
+  const path = resolve(dirname(filename), url);
+  return existsSync(path) ? readFileSync(path, 'utf8') : '';
 };
 
 const methodNames = (classNode) =>
@@ -25,7 +39,7 @@ const methodNames = (classNode) =>
 export const templateMethodCallsRule = {
   meta: {
     type: 'problem',
-    docs: { description: 'Disallow calls to component methods in inline templates (§3.2)' },
+    docs: { description: 'Disallow calls to component methods in templates (§3.2)' },
     schema: [],
     messages: {
       methodCall:
@@ -40,14 +54,17 @@ export const templateMethodCallsRule = {
           if (call.type !== 'CallExpression' || call.callee.name !== 'Component') continue;
           const options = call.arguments[0];
           if (options?.type !== 'ObjectExpression') continue;
-          const property = options.properties.find(
-            (p) => p.type === 'Property' && p.key.name === 'template',
-          );
-          if (!property) continue;
-          const text = templateText(property).replace(EVENT_BINDING, '');
+          const inline = property(options, 'template');
+          const url = property(options, 'templateUrl');
+          const target = inline ?? url;
+          if (!target) continue;
+          const raw = inline
+            ? templateText(inline)
+            : externalTemplate(url, context.filename ?? context.getFilename());
+          const text = raw.replace(EVENT_BINDING, '');
           for (const name of methodNames(node)) {
             if (new RegExp(`(?<![\\w$.])${name}\\s*\\(`).test(text)) {
-              context.report({ node: property, messageId: 'methodCall', data: { name } });
+              context.report({ node: target, messageId: 'methodCall', data: { name } });
             }
           }
         }

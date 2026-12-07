@@ -85,3 +85,36 @@ describe('frontend standard §3.2: zero-argument method calls versus signal read
     expect(await classErrors(template, body)).not.toContain(METHOD_RULE);
   });
 });
+
+/** Lints a component that names an external template next to `tools/eslint/fixtures/x.ts`. */
+async function externalErrors(templateUrl: string, body: string): Promise<string[]> {
+  const text = [
+    "import { ChangeDetectionStrategy, Component, signal } from '@angular/core';",
+    '@Component({',
+    "  selector: 'arkaa-x',",
+    '  changeDetection: ChangeDetectionStrategy.OnPush,',
+    `  templateUrl: '${templateUrl}',`,
+    '})',
+    `export class X {${body}}`,
+    '',
+  ].join('\n');
+  const [result] = await eslint.lintText(text, { filePath: 'tools/eslint/fixtures/x.ts' });
+  return (result?.messages ?? []).filter((m) => m.severity === 2).map((m) => m.ruleId ?? '');
+}
+
+describe('frontend standard §3.2: method calls in external templates', () => {
+  it('fails the lint for a zero-argument method call in a templateUrl file', async () => {
+    expect(
+      await externalErrors('./method-call.html', ' protected total() { return 1; } '),
+    ).toContain(METHOD_RULE);
+  });
+
+  it('allows signal reads and event handlers in a templateUrl file', async () => {
+    expect(
+      await externalErrors(
+        './signal-read.html',
+        ' protected readonly count = signal(0); protected save() { return; } ',
+      ),
+    ).not.toContain(METHOD_RULE);
+  });
+});
