@@ -75,7 +75,10 @@ import { SHELL_MENU } from './menu';
           placeholder="Search (Ctrl+K)"
           class="min-h-10 rounded border border-border bg-surface px-2"
         />
-        <span class="ml-auto">{{ session.user()?.username }}</span>
+        <span class="ml-auto">{{ session.displayName() }}</span>
+        @if (session.tenantName(); as tenant) {
+          <span class="text-text-muted">{{ tenant }}</span>
+        }
         <button type="button" class="min-h-10 px-3" (click)="help.showModal()">Shortcuts</button>
         <arkaa-theme-toggle />
         <button type="button" class="min-h-10 px-3" (click)="session.signOut()">Sign out</button>

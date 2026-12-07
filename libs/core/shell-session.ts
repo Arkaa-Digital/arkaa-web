@@ -30,6 +30,8 @@ export class ShellSession {
   readonly ready = computed(() => this.info() !== null);
   /** Display name from GET /api/v1/me, else the sign-in name. */
   readonly displayName = computed(() => this.info()?.displayName ?? this.user()?.username ?? '');
+  /** Tenant name from GET /api/v1/me; empty in the synthetic session. */
+  readonly tenantName = computed(() => this.info()?.tenantName ?? '');
 
   async start(): Promise<void> {
     if (this.user()) return;

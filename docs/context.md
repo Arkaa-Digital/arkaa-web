@@ -195,7 +195,13 @@ WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
 
-WEB-023 (in progress on `feature/WEB-023-local-sign-in`): the shell loads its session from
-`GET /api/v1/me` (CORE-034) through `HttpSessionApi` (`libs/core/session-http.ts`); a response off the
-contract stops sign-in. The home greeting uses the display name from that response. Browser tests stub
-the endpoint in `e2e/keycloak-mock.ts`. Next: run against the compose stack and the local how-to.
+WEB-023: the shell loads its session from `GET /api/v1/me` (CORE-034) through `HttpSessionApi`
+(`libs/core/session-http.ts`); a response off the contract stops sign-in. The top bar shows the
+display name and tenant name from that response. Browser tests stub the endpoint in
+`e2e/keycloak-mock.ts`; `e2e/session.spec.ts` covers sign-in, session and sign-out.
+
+Run sign-in locally: in arkaa-deploy `make up` (Keycloak realm `arkaa-dev` with the public
+`arkaa-web` client, PKCE S256, redirect `http://localhost:4200/*`); start the platform so
+`/api/v1/me` answers; here `pnpm start` and open `http://localhost:4200`; sign in as a dev realm
+user (for example `tenant-admin`). The API base comes from `apps/shell/public/assets/config.json`.
+DEP-014 (`make demo`) serves the shell and `/api/` from one origin and runs the stack end to end.
