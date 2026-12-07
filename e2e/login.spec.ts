@@ -25,6 +25,7 @@ test('signs in with Authorization Code + PKCE, picks a facility and remembers it
     'Roles and permissions',
     'Settings',
     'Masters',
+    'Workflows',
     'Module template',
   ]);
   await expect(page.getByLabel('Facility')).toHaveValue('0190a000-0000-7000-8000-000000000002');
