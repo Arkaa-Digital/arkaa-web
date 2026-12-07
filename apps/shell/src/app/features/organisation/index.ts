@@ -1,1 +1,6 @@
-export { DEPARTMENTS_ROUTE_PROVIDERS, departmentsPage } from './organisation.routes';
+export {
+  DEPARTMENTS_ROUTE_PROVIDERS,
+  departmentsPage,
+  WARDS_ROUTE_PROVIDERS,
+  wardsPage,
+} from './organisation.routes';

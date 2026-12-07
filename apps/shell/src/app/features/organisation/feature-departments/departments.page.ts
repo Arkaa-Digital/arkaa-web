@@ -5,12 +5,14 @@ import {
   type DepartmentInput,
   DEPARTMENT_TYPES,
   type FieldErrors,
-  OrganisationStructureError,
   ShellSession,
   validateDepartment,
 } from '@arkaa/core';
 import { Drawer } from '@arkaa/ui';
 import { DepartmentsStore } from '../data-access';
+import { structureErrors } from '../util';
+
+export { structureErrors } from '../util';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
@@ -23,19 +25,6 @@ const emptyDepartment = (): DepartmentInput => ({
   specialty: null,
   costCentreId: null,
 });
-
-/** Turns an adapter failure into field errors or one message for the drawer. */
-export function structureErrors(e: unknown): { fields: FieldErrors; message: string } {
-  if (!(e instanceof OrganisationStructureError)) {
-    return { fields: {}, message: 'Could not save; try again' };
-  }
-  if (e.code === 'duplicate-code') {
-    return { fields: {}, message: 'This code is already used in the facility' };
-  }
-  if (e.code === 'not-allowed') return { fields: {}, message: 'This change is not allowed' };
-  if (e.code === 'not-found') return { fields: {}, message: 'The record no longer exists' };
-  return { fields: e.fields, message: 'Check the highlighted fields' };
-}
 
 /** TEN-S03 departments and cost centres of the current facility. */
 @Component({

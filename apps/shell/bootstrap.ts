@@ -24,7 +24,12 @@ import {
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
-import { DEPARTMENTS_ROUTE_PROVIDERS, departmentsPage } from './src/app/features/organisation';
+import {
+  DEPARTMENTS_ROUTE_PROVIDERS,
+  departmentsPage,
+  WARDS_ROUTE_PROVIDERS,
+  wardsPage,
+} from './src/app/features/organisation';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -116,10 +121,8 @@ bootstrapApplication(Shell, {
             path: 'admin/wards',
             canMatch: [canViewRemote],
             data: { permission: 'TEN.S04.VIEW' },
-            providers: [
-              { provide: OrganisationStructureApi, useClass: InMemoryOrganisationStructureApi },
-            ],
-            loadComponent: () => import('./ward-setup').then((m) => m.WardSetup),
+            providers: WARDS_ROUTE_PROVIDERS,
+            loadComponent: wardsPage,
           },
           {
             // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.

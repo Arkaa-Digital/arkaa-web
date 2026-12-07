@@ -8,8 +8,9 @@ import {
   ShellSession,
   type Ward,
 } from '@arkaa/core';
+import { WardsStore } from '../data-access';
 import { describe, expect, it, vi } from 'vitest';
-import { WardSetup } from './ward-setup';
+import { WardSetup } from './ward-setup.page';
 
 const MAIN = '0190a000-0000-7000-8000-000000000001';
 
@@ -50,6 +51,7 @@ async function open() {
   const injector = Injector.create({
     providers: [
       { provide: OrganisationStructureApi, useValue: api },
+      WardsStore,
       { provide: ShellSession, useValue: { facilities: { current: () => ({ id: MAIN }) } } },
     ],
   });

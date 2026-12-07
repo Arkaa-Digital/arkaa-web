@@ -9,10 +9,8 @@ import {
   type BedInput,
   type BedState,
   canSetBedState,
-  type Department,
   type FieldErrors,
   GENDER_RULES,
-  OrganisationStructureApi,
   type Room,
   type RoomInput,
   ShellSession,
@@ -21,11 +19,11 @@ import {
   validateWard,
   type Ward,
   type WardInput,
-  type WardNode,
   WARD_TYPES,
 } from '@arkaa/core';
 import { Drawer } from '@arkaa/ui';
-import { structureErrors } from './departments';
+import { WardsStore } from '../data-access';
+import { structureErrors } from '../util';
 
 const field = 'min-h-10 rounded border border-border bg-surface px-2';
 
@@ -236,14 +234,15 @@ const newWard = (): WardInput => ({
   `,
 })
 export class WardSetup {
-  private readonly api = inject(OrganisationStructureApi);
+  private readonly store = inject(WardsStore);
   private readonly session = inject(ShellSession);
   protected readonly field = field;
   protected readonly wardTypes = WARD_TYPES;
   protected readonly genderRules = GENDER_RULES;
   protected readonly bedClasses = BED_CLASSES;
-  protected readonly tree = signal<WardNode[]>([]);
-  protected readonly departments = signal<Department[]>([]);
+  /** Entity state comes from the organisation domain store, never held here. */
+  protected readonly tree = this.store.entities;
+  protected readonly departments = this.store.departments;
   protected readonly form = signal<WardForm | null>(null);
   protected readonly drawerOpen = signal(false);
   protected readonly drawerError = signal('');
@@ -303,7 +302,7 @@ export class WardSetup {
   });
 
   constructor() {
-    void this.load();
+    void this.store.load(this.session.facilities.current()?.id ?? '');
   }
 
   protected canSet(bed: Bed, to: BedState) {
@@ -342,7 +341,7 @@ export class WardSetup {
   }
 
   protected async activate(bed: Bed) {
-    await this.run(() => this.api.setBedState(bed.id, 'ACTIVE'), `Bed ${bed.bedNo} is active.`);
+    await this.run(() => this.store.setBedState(bed.id, 'ACTIVE'), `Bed ${bed.bedNo} is active.`);
   }
 
   protected async save() {
@@ -356,27 +355,17 @@ export class WardSetup {
     const errors = this.validate(f.kind, reason);
     this.errors.set(errors);
     if (Object.keys(errors).length) return;
-    const facilityId = this.session.facilities.current()?.id ?? '';
-    const api = this.api;
+    const store = this.store;
     switch (f.kind) {
       case 'ward':
-        return this.run(
-          () => (f.id ? api.updateWard(f.id, ward) : api.addWard(facilityId, ward)),
-          'Ward saved.',
-        );
+        return this.run(() => store.saveWard(f.id, ward), 'Ward saved.');
       case 'room':
-        return this.run(
-          () => (f.id ? api.updateRoom(f.id, room) : api.addRoom(f.wardId, room)),
-          'Room saved.',
-        );
+        return this.run(() => store.saveRoom(f.id, f.wardId, room), 'Room saved.');
       case 'bed':
-        return this.run(
-          () => (f.id ? api.updateBed(f.id, bed) : api.addBed(f.wardId, bed)),
-          'Bed saved.',
-        );
+        return this.run(() => store.saveBed(f.id, f.wardId, bed), 'Bed saved.');
       case 'state':
         return this.run(
-          () => api.setBedState(f.bed.id, f.state, reason),
+          () => store.setBedState(f.bed.id, f.state, reason),
           `Bed ${f.bed.bedNo} is ${f.state === 'BLOCKED' ? 'blocked' : 'under maintenance'}.`,
         );
     }
@@ -401,22 +390,11 @@ export class WardSetup {
       await change();
       this.drawerOpen.set(false);
       this.message.set(done);
-      await this.load();
     } catch (e) {
       const { fields, message } = structureErrors(e);
       this.errors.set(fields);
       this.drawerError.set(message);
       this.message.set(this.drawerOpen() ? '' : message);
     }
-  }
-
-  private async load() {
-    const facilityId = this.session.facilities.current()?.id ?? '';
-    const [tree, departments] = await Promise.all([
-      this.api.wardTree(facilityId),
-      this.api.departments(facilityId),
-    ]);
-    this.tree.set(tree);
-    this.departments.set(departments);
   }
 }
