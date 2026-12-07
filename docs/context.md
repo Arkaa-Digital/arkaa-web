@@ -107,7 +107,10 @@ build toolchain to patched versions; `fflate` is 0.8.3. Moderate advisories in b
 WEB-011 idle sign-out (BR-SHL-02), part 1: `libs/core/idle.ts` holds `IdleTimer` (countdown with a
 warning one minute before, reset on activity; default 15 minutes, `cfg:session.idle_minutes` after
 CORE-031) and `DraftStore` (form values saved on the device per user and facility, offered once, to
-the same user only). Part 2 wires them into the shell (`IdleSession`, warning dialog, sign-out).
+the same user only). Part 2: `IdleSession` (`libs/core/idle-session.ts`) starts the countdown once
+a facility is chosen (`IDLE_SETTING` token), shows the warning dialog, saves registered form values
+and always signs out, even when a form's reader fails. Forms call `IdleSession.register(key, read)`
+and `claim(key)`; the Patient banner demo form in the shell layout is the first registered form.
 
 WEB-014 parts 3-4: the CFG-S01 Configuration Centre at `/admin/settings` (route needs
 `CFG.SETTING.VIEW`, other roles get "Not available yet"); the screen (`libs/admin/settings.ts`, unit-tested on
