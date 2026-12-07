@@ -64,6 +64,16 @@ describe('InMemoryUserApi (IAM-S01)', () => {
     );
   });
 
+  it('refuses a blank name and a login that is already used', async () => {
+    const base = { facilityId: MAIN, role: 'doctor' };
+    await expect(
+      api.invite({ ...base, name: '  ', email: 'blank.name@example.test' }),
+    ).rejects.toEqual(new UserError('no-name'));
+    await expect(
+      api.invite({ ...base, name: 'Other', email: 'doctor.one@other.test' }),
+    ).rejects.toEqual(new UserError('duplicate-login'));
+  });
+
   it('BR-IAM-04: disables instead of deleting; the user stays searchable', async () => {
     const [first] = await api.search({ text: 'doctor.one' });
     await api.disable(first.id);

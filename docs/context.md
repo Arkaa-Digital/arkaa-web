@@ -161,7 +161,9 @@ missing or invalid file stops start-up with a clear error. The development file 
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
 (`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite needs a role
-and `canSignIn` is false without an active role. Part 2 adds the screen at `/admin/users`;
+and `canSignIn` is false without an active role. Part 2: IAM-S01 Users at `/admin/users`
+(`apps/shell/users.ts`; the route needs `IAM.USER.VIEW`): search, status filter, invite in the
+drawer (name, email, facility, one role), disable and enable. MFA reset waits for the auth service;
 WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
 
 Next: admin screens WEB-005/006 need
