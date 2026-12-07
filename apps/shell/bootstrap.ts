@@ -24,12 +24,19 @@ import {
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './layout';
+import { NUMBER_SERIES_ROUTE_PROVIDERS, numberSeriesPage } from './src/app/features/admin';
 import {
   DEPARTMENTS_ROUTE_PROVIDERS,
   departmentsPage,
   WARDS_ROUTE_PROVIDERS,
   wardsPage,
 } from './src/app/features/organisation';
+import {
+  MY_TASKS_ROUTE_PROVIDERS,
+  myTasksPage,
+  RUN_MONITOR_ROUTE_PROVIDERS,
+  runMonitorPage,
+} from './src/app/features/workflow';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -144,6 +151,22 @@ bootstrapApplication(Shell, {
             ],
           },
           {
+            // HUB-S03; WEB-008 swaps in the HTTP adapter from CORE-017.
+            path: 'admin/workflow-runs',
+            canMatch: [canViewRemote],
+            data: { permission: 'HUB.S03.VIEW' },
+            providers: RUN_MONITOR_ROUTE_PROVIDERS,
+            loadComponent: runMonitorPage,
+          },
+          {
+            // HUB-S04; WEB-008 swaps in the HTTP adapter from CORE-028.
+            path: 'my-tasks',
+            canMatch: [canViewRemote],
+            data: { permission: 'HUB.S04.VIEW' },
+            providers: MY_TASKS_ROUTE_PROVIDERS,
+            loadComponent: myTasksPage,
+          },
+          {
             // IAM-S01; WEB-005 swaps in the HTTP adapter from CORE-007.
             path: 'admin/users',
             canMatch: [canViewRemote],
@@ -158,6 +181,14 @@ bootstrapApplication(Shell, {
             data: { permission: 'IAM.ROLE.VIEW' },
             providers: [{ provide: RoleApi, useClass: InMemoryRoleApi }],
             loadComponent: () => import('./roles').then((m) => m.Roles),
+          },
+          {
+            // NUM-S01; WEB-006 swaps in the HTTP adapter from CORE-011.
+            path: 'admin/number-series',
+            canMatch: [canViewRemote],
+            data: { permission: 'CFG.NUM.VIEW' },
+            providers: NUMBER_SERIES_ROUTE_PROVIDERS,
+            loadComponent: numberSeriesPage,
           },
           {
             // CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031.

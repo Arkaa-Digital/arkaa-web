@@ -13,7 +13,7 @@ test('loads a licensed module from its remote only when opened', async ({ page }
   await page.getByRole('button', { name: 'Main Hospital' }).click();
 
   const menu = page.getByRole('navigation', { name: 'Main' });
-  await expect(menu.getByRole('link')).toHaveText(['Home', 'Module template']);
+  await expect(menu.getByRole('link')).toHaveText(['Home', 'My tasks', 'Module template']);
   expect(entries).toEqual([]);
 
   await menu.getByRole('link', { name: 'Module template' }).click();

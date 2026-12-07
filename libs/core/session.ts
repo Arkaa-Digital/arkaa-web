@@ -46,8 +46,12 @@ const ADMIN = [
   'IAM.USER.VIEW',
   'IAM.ROLE.VIEW',
   'CFG.SETTING.VIEW',
+  'CFG.NUM.VIEW',
+  'CFG.NUM.EDIT',
   'MDM.MASTER.VIEW',
   'HUB.WORKFLOW.VIEW',
+  'HUB.S03.VIEW',
+  'HUB.S04.VIEW',
 ];
 
 /** Synthetic data only, until CORE-007 provides GET /session. */
@@ -60,7 +64,8 @@ export class MockSessionApi extends SessionApi {
         { id: '0190a000-0000-7000-8000-000000000001', name: 'Main Hospital' },
         { id: '0190a000-0000-7000-8000-000000000002', name: 'City Clinic' },
       ],
-      permissions: admin ? ADMIN : [],
+      // HUB-S04 is for all staff.
+      permissions: admin ? ADMIN : ['HUB.S04.VIEW'],
       licences: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL'],
     });
   }

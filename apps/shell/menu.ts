@@ -19,6 +19,12 @@ export const SHELL_MENU: MenuItem[] = [
     module: 'IAM',
   },
   { label: 'Settings', route: '/admin/settings', permission: 'CFG.SETTING.VIEW', module: 'CFG' },
+  {
+    label: 'Number series',
+    route: '/admin/number-series',
+    permission: 'CFG.NUM.VIEW',
+    module: 'CFG',
+  },
   { label: 'Masters', route: '/admin/masters', permission: 'MDM.MASTER.VIEW', module: 'MDM' },
   {
     label: 'Workflows',
@@ -26,5 +32,12 @@ export const SHELL_MENU: MenuItem[] = [
     permission: 'HUB.WORKFLOW.VIEW',
     module: 'HUB',
   },
+  {
+    label: 'Run monitor',
+    route: '/admin/workflow-runs',
+    permission: 'HUB.S03.VIEW',
+    module: 'HUB',
+  },
+  { label: 'My tasks', route: '/my-tasks', permission: 'HUB.S04.VIEW', module: 'HUB' },
   { label: 'Registration', route: '/patients', permission: 'PAT.REG.VIEW', module: 'PAT' },
 ];
