@@ -5,6 +5,5 @@ coverage/
 playwright-report/
 test-results/
 pnpm-lock.yaml
-AGENTS.md
-CLAUDE.md
+CONTRIBUTING.md
 .github/pull_request_template.md

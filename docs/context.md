@@ -64,6 +64,18 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
 
+WEB-015 adds TEN-S01/S02 at `/admin/organisation` (`apps/shell/organisation.ts`; the route needs
+`TEN.ORG.VIEW`, other roles get "Not available yet"): tenant profile form and facility table with
+add/edit in the drawer and deactivate (effective today in the facility's time zone, or the
+tenant's when it inherits one; `facilityToday` is shared by screen and adapter). `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
+WEB-015 part 1: `libs/core/organisation.ts` holds the `OrganisationApi` port (records are `FacilityRecord`; `Facility` stays the session type) (TEN-S01 tenant
+profile; TEN-S02 facilities: list, add, edit, deactivate with an effective date) and
+`InMemoryOrganisationApi` with synthetic data (facility ids match `MockSessionApi`). Fields follow
+the data dictionary (`tenant_master`, `facility_master`; no PAN column). Rules: `validateProfile`,
+`validateFacility`, `isGstin` (format only); BR-TEN-01 facility code upper-cased, unique per tenant
+and never changed by an edit; BR-TEN-02 no delete, a facility stays active until its effective date in
+its own time zone (`localDate` in `libs/core/local-date.ts`), so a future date is a scheduled deactivation. WEB-005 swaps in the HTTP adapter from CORE-006.
+
 WEB-013 adds MDM-S01/S02 Global Indicators at `/admin/masters` (`apps/shell/global-indicators.ts`;
 the route needs `MDM.MASTER.VIEW`, other roles get "Not available yet"): indicators grouped by
 module with search and a system marker; per indicator add a value (drawer), relabel, move up or
@@ -184,6 +196,17 @@ plug-ins; the plug-in never imports `libs/admin`; outside its own folder a libra
 through `@arkaa/<lib>` (its `index.ts`; the lazy UI catalog route is the one exception).
 `tools/lint-boundaries.spec.ts` checks the rules; vitest resolves `@arkaa/core` and `@arkaa/ui`.
 
+WEB-020 part 1: `libs/core/organisation-structure.ts` holds the `OrganisationStructureApi` port
+(TEN-S03 departments and cost centres per facility) and `InMemoryOrganisationStructureApi` with
+synthetic data. Department types follow the data dictionary (CLINICAL, DIAGNOSTIC, SUPPORT, ADMIN);
+codes are upper-cased, unique per facility and unchanged by edits; a department's cost centre must
+belong to its facility. Part 2 adds the TEN-S04 ward tree (`wardTree`: wards with rooms and beds)
+with ward types, gender rule, room category and bed class from GI-0016 Bed Class (also the tariff
+class); ward codes and room/bed numbers are upper-cased, unique per facility or ward and unchanged by
+edits; a bed's room must be in its ward. BR-TEN-06 (`canSetBedState`): the screen may set BLOCKED or
+MAINTENANCE with a reason and return to ACTIVE; RETIRED (deactivation) is not offered until the
+occupancy check exists. Part 3 adds the screens.
+
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
 (`example.test`). BR-IAM-04 users are disabled, never deleted; BR-IAM-08 an invite needs a role
@@ -191,6 +214,15 @@ and `canSignIn` is false without an active role. Part 2: IAM-S01 Users at `/admi
 (`apps/shell/users.ts`; the route needs `IAM.USER.VIEW`): search, status filter, invite in the
 drawer (name, email, facility, one role), disable and enable. MFA reset waits for the auth service;
 WEB-005 swaps in the HTTP adapter from CORE-007 and adds IAM-S02.
+
+WEB-019 part 1: `libs/core/number-series.ts` holds the `NumberSeriesApi` port (list with the last
+number issued, read one, create, change pattern) and `InMemoryNumberSeriesApi` with synthetic series.
+`patternIssues` enforces BR-NUM-04 for GST invoice series (at most 16 characters; letters, digits,
+/ and -; spec tokens only: {YYYY}=4, {YY}=2, {FY}=4, {MM}=2, {SEQ:n}=n; {TENANT}=30, {FAC}=20 and {DEPT}=20 count
+at their longest dictionary code length, so a GST pattern cannot overflow; every pattern
+has exactly one {SEQ:n} with n from 1 to 12; other tokens are refused); BR-NUM-01 unique code,
+BR-NUM-02 reset rules and BR-NUM-05 (pattern locked after the first number of the period) are
+checked in the adapter. Part 2 adds the NUM-S01 screen; WEB-006 swaps in the CORE-011 adapter.
 
 Next: admin screens WEB-005/006 need
 CORE-006/007 and CORE-010/011.
@@ -217,3 +249,10 @@ Run sign-in locally:
    `apiBaseUrl` `/api/` from `apps/shell/public/assets/config.json` on its own origin, and the dev
    server forwards `/api` to `http://localhost:8081` (`apps/shell/proxy.conf.json`).
    DEP-014 (`make demo`) serves the shell and `/api/` from one origin and runs the stack end to end.
+
+WEB-021 part 1: `libs/core/run-monitor.ts` holds the `RunMonitorApi` port (HUB-S03: runs by status,
+step history, retry of failed runs keeping the trigger event id with no second run (BR-HUB-03),
+cancel of running runs) and `maskPayload` for fields marked as patient data (BR-HUB-06);
+`libs/core/task-inbox.ts` holds the `TaskInboxApi` port (HUB-S04: open tasks for the user or their
+roles, soonest due first; approve, reject with a required comment, complete). Both have in-memory
+adapters with synthetic data. Next: part 2 adds the two screens, routes and the browser flow.
