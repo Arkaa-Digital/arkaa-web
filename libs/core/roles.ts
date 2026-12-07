@@ -70,7 +70,7 @@ export function checkPermission(
   const [, module, screen, action] = parts;
   if (module === 'SA') return 'platform-permission';
   const entry = catalogue.find((e) => e.module === module && e.screen === screen);
-  return entry?.actions.includes(action) ? null : 'invalid-permission';
+  return action !== undefined && entry?.actions.includes(action) ? null : 'invalid-permission';
 }
 
 export const holdsAdmin = (permissions: readonly string[], catalogue: readonly PermissionEntry[]) =>

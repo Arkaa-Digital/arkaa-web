@@ -1,4 +1,5 @@
 import {
+  ChangeDetectionStrategy,
   Component,
   computed,
   type ElementRef,
@@ -42,6 +43,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
  * "/" focuses search, arrow keys move between rows, Space selects, Enter opens.
  */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-data-table',
   host: { '(document:keydown)': 'shortcut($event)' },
   template: `

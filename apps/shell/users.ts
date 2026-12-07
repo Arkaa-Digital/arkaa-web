@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import {
   canSignIn,
   ShellSession,
@@ -26,6 +26,7 @@ const ERRORS: Record<UserErrorCode, string> = {
 
 /** IAM-S01 user list: search, filter by status, invite, disable and enable. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-users',
   imports: [Drawer],
   template: `
@@ -154,8 +155,9 @@ export class Users {
   }
 
   protected async load() {
+    const status = this.status();
     this.users.set(
-      await this.api.search({ text: this.text(), status: this.status() || undefined }),
+      await this.api.search(status ? { text: this.text(), status } : { text: this.text() }),
     );
   }
 

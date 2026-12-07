@@ -1,4 +1,4 @@
-import { Component, effect, input, model, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, model, signal } from '@angular/core';
 import type { AbstractControl, FormGroup } from '@angular/forms';
 
 let nextId = 0;
@@ -13,6 +13,7 @@ function invalidLeaves(control: AbstractControl): number {
 
 /** Collapsible form section whose header shows how many touched fields are invalid (text, not colour alone). */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-form-section',
   template: `
     <section class="rounded border border-border">

@@ -1,4 +1,11 @@
-import { Component, effect, inject, signal, untracked } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
 import {
   GlobalIndicatorApi,
   IdleSession,
@@ -30,6 +37,7 @@ const emptyDraft = (): ValueDraft => ({
 
 /** MDM-S01 Global Indicator list and MDM-S02 detail (BR-MDM-01). */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-global-indicators',
   imports: [Drawer],
   template: `

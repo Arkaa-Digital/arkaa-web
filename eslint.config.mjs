@@ -47,6 +47,10 @@ export default tseslint.config(
     files: ['**/*.ts'],
     extends: [...tseslint.configs.recommended, ...angular.configs.tsRecommended],
     processor: angular.processInlineTemplates,
+    rules: {
+      // Frontend standard §1: every component uses OnPush change detection.
+      '@angular-eslint/prefer-on-push-component-change-detection': 'error',
+    },
   },
   {
     files: ['**/*.ts'],

@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { DataTable, type TableQuery } from './data-table';
 import type { Column } from './export';
 
@@ -21,6 +21,7 @@ const PATIENTS: DemoPatient[] = Array.from({ length: 45 }, (_, i) => ({
 
 /** Catalog entry: the data table against an in-memory source with 20-row cursor pages. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-table-demo',
   imports: [DataTable],
   template: `
