@@ -199,6 +199,8 @@ WEB-023: the shell loads its session from `GET /api/v1/me` (CORE-034) through `H
 (`libs/core/session-http.ts`); a response off the contract stops sign-in. The top bar shows the
 display name and tenant name from that response. Browser tests stub the endpoint in
 `e2e/keycloak-mock.ts`; `e2e/session.spec.ts` covers sign-in, session and sign-out.
+`e2e-stack/session.spec.ts` runs the same flow against the running stack without stubs
+(`pnpm e2e:stack` after arkaa-deploy `make demo`; `ARKAA_STACK_URL` overrides the shell URL).
 
 Run sign-in locally:
 
