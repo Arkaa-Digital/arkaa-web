@@ -211,7 +211,9 @@ with ward types, gender rule, room category and bed class from GI-0016 Bed Class
 class); ward codes and room/bed numbers are upper-cased, unique per facility or ward and unchanged by
 edits; a bed's room must be in its ward. BR-TEN-06 (`canSetBedState`): the screen may set BLOCKED or
 MAINTENANCE with a reason and return to ACTIVE; RETIRED (deactivation) is not offered until the
-occupancy check exists. Part 3 adds the screens.
+occupancy check exists. Part 3 adds TEN-S03 `/admin/departments` (`apps/shell/departments.ts`, permission
+`TEN.S03.VIEW`): departments of the current facility with type, specialty and cost centre; add and
+edit in the drawer, the code is read-only once saved. Part 4 adds the TEN-S04 ward, room and bed screen.
 
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users

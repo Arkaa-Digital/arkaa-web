@@ -41,6 +41,7 @@ export abstract class SessionApi {
 
 const ADMIN = [
   'TEN.ORG.VIEW',
+  'TEN.S03.VIEW',
   'IAM.USER.VIEW',
   'IAM.ROLE.VIEW',
   'CFG.SETTING.VIEW',
