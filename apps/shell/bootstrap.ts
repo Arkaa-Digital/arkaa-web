@@ -1,5 +1,5 @@
 import { loadRemoteModule } from '@angular-architects/native-federation';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
@@ -54,6 +54,7 @@ const loadRemote = (remote: RemoteModule): Promise<Routes> =>
 
 bootstrapApplication(Shell, {
   providers: [
+    provideZonelessChangeDetection(),
     provideArkaaAuth(runtimeConfig()),
     provideArkaaRemotes({
       // Development address of the sample remote (pnpm start:template).
