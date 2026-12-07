@@ -7,6 +7,8 @@ import {
   GlobalIndicatorApi,
   InMemoryGlobalIndicatorApi,
   InMemoryOrganisationApi,
+  InMemoryRunMonitorApi,
+  RunMonitorApi,
   InMemoryRoleApi,
   InMemorySettingsApi,
   InMemoryUserApi,
@@ -115,6 +117,14 @@ bootstrapApplication(Shell, {
                   import('../../libs/admin/workflows').then((m) => m.WorkflowEditor),
               },
             ],
+          },
+          {
+            // HUB-S03; WEB-008 swaps in the HTTP adapter from CORE-017.
+            path: 'admin/workflow-runs',
+            canMatch: [canViewRemote],
+            data: { permission: 'HUB.S03.VIEW' },
+            providers: [{ provide: RunMonitorApi, useClass: InMemoryRunMonitorApi }],
+            loadComponent: () => import('./run-monitor').then((m) => m.RunMonitor),
           },
           {
             // IAM-S01; WEB-005 swaps in the HTTP adapter from CORE-007.

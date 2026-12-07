@@ -46,6 +46,7 @@ const ADMIN = [
   'CFG.SETTING.VIEW',
   'MDM.MASTER.VIEW',
   'HUB.WORKFLOW.VIEW',
+  'HUB.S03.VIEW',
 ];
 
 /** Synthetic data only, until CORE-007 provides GET /session. */

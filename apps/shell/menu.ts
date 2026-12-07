@@ -24,5 +24,11 @@ export const SHELL_MENU: MenuItem[] = [
     permission: 'HUB.WORKFLOW.VIEW',
     module: 'HUB',
   },
+  {
+    label: 'Run monitor',
+    route: '/admin/workflow-runs',
+    permission: 'HUB.S03.VIEW',
+    module: 'HUB',
+  },
   { label: 'Registration', route: '/patients', permission: 'PAT.REG.VIEW', module: 'PAT' },
 ];
