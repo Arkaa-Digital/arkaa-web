@@ -184,6 +184,12 @@ checks both. WEB-022 zoneless slice: both entry points call `provideZonelessChan
 explicitly and no zone.js is installed or loaded (`tools/zoneless.spec.ts`). Still to do in WEB-022: 80% coverage,
 self-hosted icons, token storage (owner question on #47), then the core/shared/features folder move.
 
+WEB-022 self-hosted assets (frontend standard: fonts and icons self-hosted): Inter comes from the
+installed `@fontsource-variable/inter` package and is bundled with the shell; no page, stylesheet
+or component loads a stylesheet, font, icon or script from another origin, and
+`tools/self-hosted-assets.spec.ts` fails the build if one does. The shell uses no icon font yet; an
+icon set added later must be bundled the same way.
+
 WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/config.json`
 (`authority`, `clientId`, `apiBaseUrl`) before Angular starts (`libs/core/runtime-config.ts`); a
 missing or invalid file stops start-up with a clear error. The development file is
