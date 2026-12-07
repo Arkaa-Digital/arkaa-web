@@ -84,7 +84,7 @@ const field = 'min-h-10 rounded border border-border bg-surface px-2';
               }
             </tbody>
           </table>
-          <fieldset class="grid max-w-md gap-3 rounded border border-border p-4">
+          <fieldset class="grid max-w-md gap-3 rounded-card border border-border p-4">
             <legend class="px-1 font-semibold">Change the value</legend>
             <label class="grid gap-1">
               Level
