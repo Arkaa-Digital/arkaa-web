@@ -79,7 +79,7 @@ the data dictionary (`tenant_master`, `facility_master`; no PAN column). Rules: 
 and never changed by an edit; BR-TEN-02 no delete, a facility stays active until its effective date in
 its own time zone (`localDate` in `libs/core/local-date.ts`), so a future date is a scheduled deactivation. WEB-005 swaps in the HTTP adapter from CORE-006.
 
-WEB-013 adds MDM-S01/S02 Global Indicators at `/admin/masters` (`apps/shell/global-indicators.ts`;
+WEB-013 adds MDM-S01/S02 Global Indicators at `/admin/masters` (WEB-022 moved it to `apps/shell/src/app/features/masters/feature-global-indicators`, state in `GlobalIndicatorsStore`;
 the route needs `MDM.MASTER.VIEW`, other roles get "Not available yet"): indicators grouped by
 module with search and a system marker; per indicator add a value (drawer), relabel, move up or
 down and deactivate. `libs/core/global-indicators.ts` holds the `GlobalIndicatorApi` port and

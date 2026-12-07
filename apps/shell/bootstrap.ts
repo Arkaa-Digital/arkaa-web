@@ -4,8 +4,6 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
   canViewRemote,
-  GlobalIndicatorApi,
-  InMemoryGlobalIndicatorApi,
   InMemorySettingsApi,
   InMemoryWorkflowApi,
   provideArkaaAuth,
@@ -26,6 +24,10 @@ import {
   USERS_ROUTE_PROVIDERS,
   usersPage,
 } from './src/app/features/admin';
+import {
+  GLOBAL_INDICATORS_ROUTE_PROVIDERS,
+  globalIndicatorsPage,
+} from './src/app/features/masters';
 import {
   DEPARTMENTS_ROUTE_PROVIDERS,
   departmentsPage,
@@ -105,8 +107,8 @@ bootstrapApplication(Shell, {
             path: 'admin/masters',
             canMatch: [canViewRemote],
             data: { permission: 'MDM.MASTER.VIEW' },
-            providers: [{ provide: GlobalIndicatorApi, useClass: InMemoryGlobalIndicatorApi }],
-            loadComponent: () => import('./global-indicators').then((m) => m.GlobalIndicators),
+            providers: GLOBAL_INDICATORS_ROUTE_PROVIDERS,
+            loadComponent: globalIndicatorsPage,
           },
           {
             // TEN-S01/S02; WEB-005 swaps in the HTTP adapter from CORE-006.
