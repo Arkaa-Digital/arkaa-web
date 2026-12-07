@@ -37,7 +37,7 @@ export default defineConfig({
       include: ['apps/**/*.ts', 'libs/**/*.ts'],
       exclude: ['**/*.spec.ts', 'libs/**/index.ts', ...ENTRY_POINTS, ...COVERAGE_BASELINE],
       reporter: ['text-summary', 'html', 'lcov'],
-      thresholds: { statements: 70 },
+      thresholds: { statements: 80 },
     },
   },
 });
