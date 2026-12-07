@@ -34,6 +34,9 @@ importers:
       '@fontsource-variable/inter':
         specifier: ^5.2.0
         version: 5.3.0
+      '@ngrx/signals':
+        specifier: ~21.0.1
+        version: 21.0.1(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)
       '@primeuix/themes':
         specifier: ^2.0.0
         version: 2.0.3
@@ -1836,6 +1839,15 @@ packages:
     peerDependencies:
       '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
       '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3
+
+  '@ngrx/signals@21.0.1':
+    resolution: {integrity: sha512-krmZDhgHrnmZrxfEJ41bp/aM8Mc55k5B2N7oCLT5w4M3YbOkbnWPkP6bBWMv4XPI+2rqVgkLRW6DaWLwoESaBw==}
+    peerDependencies:
+      '@angular/core': ^21.0.0
+      rxjs: ^6.5.3 || ^7.4.0
+    peerDependenciesMeta:
+      rxjs:
+        optional: true
 
   '@ngtools/webpack@21.2.32':
     resolution: {integrity: sha512-OFWQFqtKJIeT0phWc49EwDNrNGKp7tf8pPmkNBJ9asaXriym5wTYY+7TqIr5FU3rMC1fyGc67LXDIQ7NLewITA==}
@@ -7746,6 +7758,13 @@ snapshots:
       '@emnapi/runtime': 1.11.3
       '@tybys/wasm-util': 0.10.5
     optional: true
+
+  '@ngrx/signals@21.0.1(@angular/core@21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2))(rxjs@7.8.2)':
+    dependencies:
+      '@angular/core': 21.2.27(@angular/compiler@21.2.27)(rxjs@7.8.2)
+      tslib: 2.9.1
+    optionalDependencies:
+      rxjs: 7.8.2
 
   '@ngtools/webpack@21.2.32(@angular/compiler-cli@21.2.27(@angular/compiler@21.2.27)(supports-color@8.1.1)(typescript@5.9.3))(typescript@5.9.3)(webpack@5.112.0(esbuild@0.28.1)(lightningcss@1.33.0)(postcss@8.5.23))':
     dependencies:
