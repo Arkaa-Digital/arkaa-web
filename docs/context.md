@@ -196,6 +196,13 @@ WEB-022 part 2 (frontend standard: runtime config): the shell reads `/assets/con
 missing or invalid file stops start-up with a clear error. The development file is
 `apps/shell/public/assets/config.json`; a deployment replaces that file, no rebuild needed.
 
+WEB-022 template calls (frontend standard §3.2 and §15): ESLint rule
+`arkaa/no-template-call-with-arguments` (`tools/eslint/template-calls.mjs`) fails the lint for any
+call with arguments in a template outside an event binding (`label(row)`, `items().join(', ')`,
+`key()(row)`); signal reads, event handlers, `$any()` and pipes stay allowed. Screens derive such
+values with `computed()` rows (organisation, roles, users, settings, file repeater, data table) or
+a pure pipe. `tools/template-calls.spec.ts` checks the rule.
+
 WEB-022 dependency rules (frontend standard §2.1, ADR-027): `eslint.config.mjs` fails the lint for
 `import-x/no-cycle` and for `import-x/no-restricted-paths` zones: libraries never import apps;
 `libs/ui` (shared) imports no core, screen or plug-in code; `libs/core` imports no screens or

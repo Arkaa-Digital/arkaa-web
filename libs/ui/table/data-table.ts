@@ -120,11 +120,12 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
             </tr>
           </thead>
           <tbody>
-            @for (row of rows(); track rowKey()(row); let i = $index) {
+            @for (view of rowViews(); track view.key; let i = $index) {
+              @let row = view.row;
               <tr
                 class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
                 [attr.tabindex]="i === active() ? 0 : -1"
-                [attr.aria-selected]="selected().has(rowKey()(row))"
+                [attr.aria-selected]="view.selected"
                 (keydown)="onRowKey($event, i, row)"
                 (focus)="active.set(i)"
                 (dblclick)="open.emit(row)"
@@ -133,8 +134,8 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                   <input
                     type="checkbox"
                     tabindex="-1"
-                    [attr.aria-label]="'Select ' + rowLabel()(row)"
-                    [checked]="selected().has(rowKey()(row))"
+                    [attr.aria-label]="'Select ' + view.label"
+                    [checked]="view.selected"
                     (change)="toggle(row)"
                   />
                 </td>
@@ -193,6 +194,18 @@ export class DataTable<T extends object> {
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly selected = signal(new Set<string>());
+  /** Rows with key, label and selection derived once (no template method calls, §3.2). */
+  protected readonly rowViews = computed(() => {
+    const key = this.rowKey();
+    const label = this.rowLabel();
+    const selected = this.selected();
+    return this.rows().map((row) => ({
+      row,
+      key: key(row),
+      label: label(row),
+      selected: selected.has(key(row)),
+    }));
+  });
   protected readonly active = signal(0);
   protected readonly allSelected = computed(
     () =>
