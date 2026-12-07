@@ -79,7 +79,7 @@ const user = (
   email: `${login}@example.test`,
   status,
   roles,
-  facilityIds: [DEMO_FACILITIES[0]],
+  facilityIds: DEMO_FACILITIES.slice(0, 1),
   lastLogin: status === 'ACTIVE' ? '2026-12-01T09:00:00Z' : null,
 });
 

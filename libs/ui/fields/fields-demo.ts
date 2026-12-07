@@ -1,5 +1,5 @@
 import { JsonPipe } from '@angular/common';
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { DateAgeField, type DateAge } from './date-age-field';
 import { DigitsField } from './digits-field';
@@ -8,6 +8,7 @@ import { PhotoCapture } from './photo-capture';
 
 /** Catalog entry: field components bound to a reactive form, with the form value shown. */
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-fields-demo',
   imports: [DateAgeField, DigitsField, FileRepeater, JsonPipe, PhotoCapture, ReactiveFormsModule],
   template: `

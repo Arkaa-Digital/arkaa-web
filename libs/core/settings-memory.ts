@@ -35,7 +35,7 @@ const active = (
 ): SettingOverride => ({
   level,
   scopeId,
-  scopeName: scopeId ? SCOPE_NAMES[scopeId] : 'Tenant',
+  scopeName: scopeId ? (SCOPE_NAMES[scopeId] ?? scopeId) : 'Tenant',
   value,
   pendingValue: null,
   version: 1,
@@ -76,7 +76,7 @@ function seed(): SettingDetail[] {
       overrides: [
         active('tenant', null, 8),
         active('facility', CITY, 5),
-        active('department', DEPARTMENTS[MAIN][0].id, 3),
+        active('department', DEPARTMENTS[MAIN]?.[0]?.id ?? null, 3),
       ],
     },
     {

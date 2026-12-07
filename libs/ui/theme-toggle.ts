@@ -1,6 +1,7 @@
-import { Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-theme-toggle',
   template: `
     <button type="button" class="min-h-10 px-3" [attr.aria-pressed]="dark()" (click)="toggle()">

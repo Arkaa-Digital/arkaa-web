@@ -72,7 +72,9 @@ export function moveCode(codes: readonly string[], code: string, step: -1 | 1): 
   const from = order.indexOf(code);
   const to = from + step;
   if (from < 0 || to < 0 || to >= order.length) return order;
-  [order[from], order[to]] = [order[to], order[from]];
+  const moved = order[from] as string;
+  order[from] = order[to] as string;
+  order[to] = moved;
   return order;
 }
 

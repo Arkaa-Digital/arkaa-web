@@ -105,9 +105,10 @@ export function validateWorkflow(text: string): WorkflowIssue[] {
     const line = index + 1;
     if (!raw.trim() || raw.trim().startsWith('#')) return;
     const item = /^ {2}- (.*)$/.exec(raw);
-    const field = /^\s*([\w-]+):\s*(.*)$/.exec(item ? item[1] : raw);
+    const field = /^\s*([\w-]+):\s*(.*)$/.exec(item ? (item[1] ?? '') : raw);
     if (!field) return issues.push({ line, message: 'Expected "field: value"' });
-    const [, key, value] = field;
+    const key = field[1] ?? '';
+    const value = field[2] ?? '';
     if (item) steps.push({ line, fields: new Map() });
     if (!/^\s/.test(raw)) {
       if (!TOP_FIELDS.includes(key)) issues.push({ line, message: `Unknown field "${key}"` });
