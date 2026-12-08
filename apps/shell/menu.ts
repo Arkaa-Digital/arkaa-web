@@ -10,6 +10,7 @@ export const SHELL_MENU: MenuItem[] = [
     module: 'TEN',
   },
   { label: 'Departments', route: '/admin/departments', permission: 'TEN.S03.VIEW', module: 'TEN' },
+  { label: 'Wards and beds', route: '/admin/wards', permission: 'TEN.S04.VIEW', module: 'TEN' },
   { label: 'Users and roles', route: '/admin/users', permission: 'IAM.USER.VIEW', module: 'IAM' },
   {
     label: 'Roles and permissions',

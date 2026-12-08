@@ -33,6 +33,8 @@ import {
   departmentsPage,
   ORGANISATION_ROUTE_PROVIDERS,
   organisationPage,
+  WARDS_ROUTE_PROVIDERS,
+  wardsPage,
 } from './src/app/features/organisation';
 import {
   MY_TASKS_ROUTE_PROVIDERS,
@@ -125,6 +127,14 @@ bootstrapApplication(Shell, {
             data: { permission: 'TEN.S03.VIEW' },
             providers: DEPARTMENTS_ROUTE_PROVIDERS,
             loadComponent: departmentsPage,
+          },
+          {
+            // TEN-S04; WEB-005 swaps in the HTTP adapter from CORE-006.
+            path: 'admin/wards',
+            canMatch: [canViewRemote],
+            data: { permission: 'TEN.S04.VIEW' },
+            providers: WARDS_ROUTE_PROVIDERS,
+            loadComponent: wardsPage,
           },
           {
             // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.

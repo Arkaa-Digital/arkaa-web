@@ -101,6 +101,7 @@ export async function mockKeycloak(page: Page, role: string): Promise<AuthorizeR
 const ADMIN = [
   'TEN.ORG.VIEW',
   'TEN.S03.VIEW',
+  'TEN.S04.VIEW',
   'IAM.USER.VIEW',
   'IAM.ROLE.VIEW',
   'CFG.SETTING.VIEW',

@@ -223,7 +223,10 @@ edits; a bed's room must be in its ward. BR-TEN-06 (`canSetBedState`): the scree
 MAINTENANCE with a reason and return to ACTIVE; RETIRED (deactivation) is not offered until the
 occupancy check exists. Part 3 adds TEN-S03 `/admin/departments` (`apps/shell/departments.ts`, permission
 `TEN.S03.VIEW`): departments of the current facility with type, specialty and cost centre; add and
-edit in the drawer, the code is read-only once saved. Part 4 adds the TEN-S04 ward, room and bed screen.
+edit in the drawer, the code is read-only once saved. Part 4 adds TEN-S04 `/admin/wards` (`apps/shell/ward-setup.ts`, permission
+`TEN.S04.VIEW`): the ward, room and bed tree of the current facility with add and edit at each level
+(codes and numbers read-only once saved); Block and Maintenance ask for a reason, Return to active
+clears it; other states are read-only and the screen shows "Deactivation available later".
 
 WEB-018 part 1: `libs/core/users.ts` holds the `UserApi` port (IAM-S01: search by name or login
 with status and role filters, invite, disable, enable) and `InMemoryUserApi` with synthetic users
