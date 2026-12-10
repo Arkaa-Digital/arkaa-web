@@ -1,3 +1,4 @@
+import { readdirSync } from 'node:fs';
 import angular from 'angular-eslint';
 import { createTypeScriptImportResolver } from 'eslint-import-resolver-typescript';
 import importX from 'eslint-plugin-import-x';
@@ -23,6 +24,45 @@ const throughIndex = TARGETS.flatMap((target) =>
  * Dependency rules of frontend standard §2.1 and ADR-027 for the current folders:
  * libs/core = core, libs/ui = shared/ui, libs/admin = feature screens, libs/remote-template = plug-in.
  */
+/**
+ * Shell feature domains (apps/shell/src/app/features/<domain>, frontend standard §2.1): a domain
+ * reaches another domain only through its published data-access index (no deep imports), a
+ * data-access folder never imports another domain, and a feature-* folder never imports a sibling
+ * feature-* folder. Folders are read from disk so a new domain is covered.
+ */
+const FEATURES = './apps/shell/src/app/features';
+const dirs = (path) =>
+  readdirSync(path, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+const DOMAINS = dirs(FEATURES);
+const featureZones = DOMAINS.flatMap((domain) => [
+  // Cross-domain needs go through the other domain's published data-access facade (its index.ts).
+  ...DOMAINS.filter((other) => other !== domain).map((other) => ({
+    target: `${FEATURES}/${domain}`,
+    from: `${FEATURES}/${other}`,
+    except: ['./data-access/index.ts'],
+    message:
+      'A feature domain imports another domain only through its data-access index; else use routing or core.',
+  })),
+  // A data-access folder never imports another domain, not even its facade.
+  {
+    target: `${FEATURES}/${domain}/data-access`,
+    from: DOMAINS.filter((other) => other !== domain).map((other) => `${FEATURES}/${other}`),
+    message: 'A data-access folder never imports another domain.',
+  },
+  ...dirs(`${FEATURES}/${domain}`)
+    .filter((name) => name.startsWith('feature-'))
+    .map((feature, _, features) => ({
+      target: `${FEATURES}/${domain}/${feature}`,
+      from: features
+        .filter((other) => other !== feature)
+        .map((other) => `${FEATURES}/${domain}/${other}`),
+      message:
+        'A feature never imports a sibling feature; move shared code to data-access or util.',
+    })),
+]).filter((zone) => !Array.isArray(zone.from) || zone.from.length > 0);
+
 const zones = [
   { target: './libs', from: './apps', message: 'Libraries never import from an app.' },
   {
@@ -41,6 +81,7 @@ const zones = [
     message: 'A plug-in never imports another feature; use a published facade or routing.',
   },
   ...throughIndex,
+  ...featureZones,
 ];
 
 export default tseslint.config(

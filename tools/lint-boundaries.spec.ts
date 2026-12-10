@@ -44,6 +44,56 @@ describe('frontend standard §2.1: dependency rules fail the lint', () => {
     ).toContain(RESTRICTED);
   });
 
+  it('a shell feature domain reaches another domain only through its data-access facade', async () => {
+    const F = 'apps/shell/src/app/features';
+    // Published facade: the other domain's data-access index.
+    expect(
+      await errors(`${F}/admin/x.ts`, "export * from '../organisation/data-access';\n"),
+    ).not.toContain(RESTRICTED);
+    expect(
+      await errors(
+        `${F}/admin/feature-number-series/x.ts`,
+        "export * from '../../organisation/data-access/index';\n",
+      ),
+    ).not.toContain(RESTRICTED);
+    // Deep imports, feature folders and the domain entry stay blocked.
+    expect(
+      await errors(
+        `${F}/admin/x.ts`,
+        "export * from '../organisation/data-access/departments.store';\n",
+      ),
+    ).toContain(RESTRICTED);
+    expect(
+      await errors(`${F}/admin/x.ts`, "export * from '../organisation/feature-departments';\n"),
+    ).toContain(RESTRICTED);
+    expect(await errors(`${F}/organisation/x.ts`, "export * from '../workflow';\n")).toContain(
+      RESTRICTED,
+    );
+    expect(await errors(`${F}/admin/x.ts`, "export * from './data-access';\n")).not.toContain(
+      RESTRICTED,
+    );
+  });
+
+  it('a data-access folder never imports another domain, not even its facade', async () => {
+    const F = 'apps/shell/src/app/features';
+    expect(
+      await errors(
+        `${F}/admin/data-access/x.ts`,
+        "export * from '../../organisation/data-access';\n",
+      ),
+    ).toContain(RESTRICTED);
+  });
+
+  it('a feature never imports a sibling feature of its domain', async () => {
+    const W = 'apps/shell/src/app/features/workflow';
+    expect(
+      await errors(`${W}/feature-my-tasks/x.ts`, "export * from '../feature-run-monitor';\n"),
+    ).toContain(RESTRICTED);
+    expect(
+      await errors(`${W}/feature-my-tasks/x.ts`, "export * from '../data-access';\n"),
+    ).not.toContain(RESTRICTED);
+  });
+
   it('fails the lint for an import cycle between real files', async () => {
     // The cycle check follows imports on disk, so the fixture is written, linted and removed.
     const dir = mkdtempSync(join('libs', 'cycle-fixture-'));
