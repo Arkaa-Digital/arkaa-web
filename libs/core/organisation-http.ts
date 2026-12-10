@@ -221,7 +221,7 @@ export function httpClientSend(http: HttpClient): HttpSend {
       return { status: response.status, body: response.body, etag: response.headers.get('ETag') };
     } catch (error) {
       if (error instanceof AppError && error.status > 0) {
-        return { status: error.status, body: { code: error.code } };
+        return { status: error.status, body: { code: error.code, errors: error.fieldErrors } };
       }
       throw error;
     }

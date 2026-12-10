@@ -153,3 +153,11 @@ describe('parsePipelineIssues', () => {
     expect(parsePipelineIssues(undefined)).toEqual([]);
   });
 });
+
+describe('parsePipelineIssues after the error interceptor', () => {
+  it('reads field and message entries', () => {
+    expect(parsePipelineIssues([{ field: '/code', message: 'bad' }, { field: 1 }])).toEqual([
+      { path: '/code', message: 'bad' },
+    ]);
+  });
+});

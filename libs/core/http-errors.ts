@@ -41,9 +41,17 @@ function kindOf(status: number): AppErrorKind {
 const safeText = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() && !UNSAFE.test(value) ? value.trim() : null;
 
+/** "<JSON pointer>: <message>" as sent by services that validate a document (CORE-016). */
+const LOCATED = /^(\/[^:]*)?: (.+)$/s;
+
 function fieldErrors(value: unknown): FieldError[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry: unknown) => {
+    if (typeof entry === 'string') {
+      const match = LOCATED.exec(entry);
+      const text = safeText(match?.[2]);
+      return match && text ? [{ field: match[1] ?? '', message: text }] : [];
+    }
     if (typeof entry !== 'object' || entry === null) return [];
     const { field, message } = entry as Record<string, unknown>;
     const text = safeText(message);

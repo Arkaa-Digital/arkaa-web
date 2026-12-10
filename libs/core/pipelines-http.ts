@@ -40,17 +40,25 @@ export class PipelineError extends Error {
 
 const LOCATED = /^(\/[^:]*|): (.*)$/s;
 
-/** Reads the `errors` list of a HUB-PIPELINE-INVALID answer ("<pointer>: <message>"). */
+/**
+ * Reads the `errors` list of a HUB-PIPELINE-INVALID answer: "<pointer>: <message>" strings from
+ * the service, or `{ field, message }` entries once the error interceptor has mapped them.
+ */
 export function parsePipelineIssues(errors: unknown): PipelineIssue[] {
   if (!Array.isArray(errors)) return [];
-  return errors
-    .filter((line): line is string => typeof line === 'string')
-    .map((line) => {
-      const match = LOCATED.exec(line);
-      return match
-        ? { path: match[1] ?? '', message: match[2] ?? '' }
-        : { path: '', message: line };
-    });
+  return errors.flatMap((entry: unknown): PipelineIssue[] => {
+    if (typeof entry === 'string') {
+      const match = LOCATED.exec(entry);
+      return [
+        match ? { path: match[1] ?? '', message: match[2] ?? '' } : { path: '', message: entry },
+      ];
+    }
+    if (typeof entry !== 'object' || entry === null) return [];
+    const { field, message } = entry as Record<string, unknown>;
+    return typeof message === 'string'
+      ? [{ path: typeof field === 'string' ? field : '', message }]
+      : [];
+  });
 }
 
 const ERRORS: Record<number, PipelineErrorCode> = {

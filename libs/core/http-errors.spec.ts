@@ -50,6 +50,16 @@ describe('toAppError', () => {
     expect(JSON.stringify(trace)).not.toContain('X.java');
   });
 
+  it('reads "<pointer>: <message>" strings as field errors', () => {
+    const error = toAppError(
+      problem(422, { errors: ['/steps/1/expression: required', ': schemaVersion missing'] }),
+    );
+    expect(error.fieldErrors).toEqual([
+      { field: '/steps/1/expression', message: 'required' },
+      { field: '', message: 'schemaVersion missing' },
+    ]);
+  });
+
   it('ignores malformed field errors', () => {
     const error = toAppError(
       problem(422, { errors: [{ field: 1 }, 'x', { field: 'a', message: 'b' }] }),
