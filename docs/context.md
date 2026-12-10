@@ -301,3 +301,16 @@ lists runs by status; a drawer shows the step history and the payload masked wit
 `/my-tasks` (`apps/shell/my-tasks.ts`, permission `HUB.S04.VIEW`, granted to all staff in the synthetic
 session) lists open tasks for the user or their roles, soonest due first, with approve, reject
 (comment required) and complete.
+
+WEB-005 part 1 adds `HttpOrganisationApi` (`libs/core/organisation-http.ts`): TEN-S01/S02 against
+the organisation service (CORE-006, `/api/organisation/v1`): profile, facilities (all cursor
+pages), create, update with `If-Match` from the last read version, deactivation with an effective
+date; 404/409/400 become the screen's `not-found`/`duplicate-code`/`invalid`. The screens use it
+only when `/assets/config.json` has `"liveApis": ["organisation"]`; without it they keep the
+in-memory adapter, so the demo is unchanged until the demo user has tenant-wide `TEN.PROFILE.EDIT`
+and `TEN.FACILITY.MANAGE`. CORE-006 does not store the tenant default time zone, billing GSTIN,
+HFR id or NABH status yet: the adapter sends them and shows `Asia/Kolkata`, none, none and
+`NONE` when the service returns nothing.
+The screens have no facility address field yet: the adapter sends the stored address back on
+update and an empty address object on create; an empty facility time zone is sent as the tenant
+default; codes are sent in upper case as the service requires.

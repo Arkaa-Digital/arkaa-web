@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import {
+  isLiveApi,
   loadRuntimeConfig,
   parseRuntimeConfig,
   runtimeConfig,
@@ -11,6 +12,7 @@ const valid = {
   authority: 'http://localhost:8080/realms/arkaa-dev',
   clientId: 'arkaa-web',
   apiBaseUrl: '/api/',
+  liveApis: [] as string[],
 };
 
 const response = (body: unknown, ok = true) =>
@@ -54,6 +56,20 @@ describe('runtime config (standards/01: no environment values compiled in)', () 
     'http://host/api',
   ])('rejects a malformed apiBaseUrl %s', (apiBaseUrl) => {
     expect(() => parseRuntimeConfig({ ...valid, apiBaseUrl })).toThrow('apiBaseUrl');
+  });
+
+  it('keeps every screen on its in-memory adapter unless liveApis names it', async () => {
+    const { apiBaseUrl, authority, clientId } = valid;
+    expect(parseRuntimeConfig({ apiBaseUrl, authority, clientId }).liveApis).toEqual([]);
+    expect(parseRuntimeConfig({ ...valid, liveApis: [' organisation '] }).liveApis).toEqual([
+      'organisation',
+    ]);
+    expect(() => parseRuntimeConfig({ ...valid, liveApis: 'organisation' })).toThrow('liveApis');
+    expect(() => parseRuntimeConfig({ ...valid, liveApis: [1] })).toThrow('liveApis');
+    const live = { ...valid, liveApis: ['organisation'] };
+    await loadRuntimeConfig(vi.fn().mockResolvedValue(response(live)));
+    expect(isLiveApi('organisation')).toBe(true);
+    expect(isLiveApi('workflow')).toBe(false);
   });
 
   it('accepts an absolute https API base', () => {

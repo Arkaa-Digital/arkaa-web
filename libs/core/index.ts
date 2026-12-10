@@ -56,6 +56,7 @@ export { type ScreenShortcuts, type ShellShortcutActions, ShortcutMap } from './
 export { ShellShortcuts } from './shell-shortcuts';
 export { CONNECTION_SOURCE, ConnectionStatus } from './connection-status';
 export {
+  isLiveApi,
   loadRuntimeConfig,
   parseRuntimeConfig,
   type RuntimeConfig,
@@ -256,3 +257,4 @@ export {
   type WorkflowTask,
 } from './task-inbox';
 export * from './organisation-structure';
+export * from './organisation-http';
