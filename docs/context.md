@@ -314,3 +314,12 @@ HFR id or NABH status yet: the adapter sends them and shows `Asia/Kolkata`, none
 The screens have no facility address field yet: the adapter sends the stored address back on
 update and an empty address object on create; an empty facility time zone is sent as the tenant
 default; codes are sent in upper case as the service requires.
+
+WEB-006 part 1 adds `HttpGlobalIndicatorApi` (`libs/core/global-indicators-http.ts`): MDM-S01/S02
+against the configuration service (CORE-032, `/api/configuration/v1/global-indicators`): the
+catalogue one owner module at a time (`INDICATOR_MODULES`), values in service order (all cursor
+pages) and the tenant display text (`PUT .../values/{code}/label`); 404/409/400 become
+`not-found`/`locked-value`/`empty-display`. A tenant can only change the display text of shared
+values, so adding, reordering and deactivating answer `locked-value` without a call. The screen
+uses it only when `/assets/config.json` lists `"global-indicators"` in `liveApis`; otherwise it
+keeps the in-memory adapter.
