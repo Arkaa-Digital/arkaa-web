@@ -258,4 +258,5 @@ export {
 } from './task-inbox';
 export * from './organisation-structure';
 export * from './organisation-http';
+export * from './global-indicators-http';
 export * from './pipelines-http';
