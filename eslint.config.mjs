@@ -6,7 +6,7 @@ import templateCalls from './tools/eslint/template-calls.mjs';
 import templateMethodCalls from './tools/eslint/template-method-calls.mjs';
 
 /** Libraries other code may reach only through their public `index.ts` (frontend standard §2.1). */
-const LIBS = ['core', 'ui', 'remote-template'];
+const LIBS = ['core', 'ui'];
 const TARGETS = ['./apps', ...LIBS.map((lib) => `./libs/${lib}`)];
 const throughIndex = TARGETS.flatMap((target) =>
   LIBS.filter((lib) => target !== `./libs/${lib}`).map((lib) => ({
@@ -21,20 +21,26 @@ const throughIndex = TARGETS.flatMap((target) =>
 
 /**
  * Dependency rules of frontend standard §2.1 and ADR-027 for the current folders:
- * libs/core = core, libs/ui = shared/ui, libs/remote-template = plug-in; screens live in the shell
- * feature domains (apps/shell/src/app/features).
+ * libs/core = core, libs/ui = shared/ui; screens live in the feature domains of each app
+ * (apps/shell/src/app/features, apps/template-remote/src/app/features). The shell and a plug-in
+ * remote never import each other: the shell loads a remote only at runtime (ADR-027).
  */
 const zones = [
   { target: './libs', from: './apps', message: 'Libraries never import from an app.' },
   {
     target: './libs/ui',
-    from: ['./libs/core', './libs/remote-template'],
+    from: './libs/core',
     message: 'The shared design system imports only shared code.',
   },
   {
-    target: './libs/core',
-    from: './libs/remote-template',
-    message: 'Core never imports screens or plug-ins.',
+    target: './apps/template-remote',
+    from: './apps/shell',
+    message: 'A plug-in remote never imports the shell; use @arkaa/core and @arkaa/ui.',
+  },
+  {
+    target: './apps/shell',
+    from: './apps/template-remote',
+    message: 'The shell loads a plug-in remote only at runtime, never by import.',
   },
   ...throughIndex,
 ];

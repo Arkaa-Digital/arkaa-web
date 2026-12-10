@@ -12,8 +12,7 @@
     "skipLibCheck": true,
     "paths": {
       "@arkaa/core": ["./libs/core/index.ts"],
-      "@arkaa/ui": ["./libs/ui/index.ts"],
-      "@arkaa/remote-template": ["./libs/remote-template/index.ts"]
+      "@arkaa/ui": ["./libs/ui/index.ts"]
     }
   },
   "angularCompilerOptions": { "strictTemplates": true },

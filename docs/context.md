@@ -59,8 +59,10 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
 - `RemoteManifestApi` is a port; `MockRemoteManifestApi` lists the sample remote (module `TPL`,
   licensed in `MockSessionApi`) until the licence service publishes a UI manifest endpoint.
   The HTTP adapter must accept `remoteEntry` URLs only from an allow-list of origins.
-- `apps/template-remote` builds `libs/remote-template` as a remote exposing `./routes`
-  (`REMOTE_ROUTES`). Run it with `pnpm start:template` (port 4201) next to `pnpm start`.
+- `apps/template-remote` is the sample remote, laid out like the shell: screens in
+  `src/app/features/template/feature-*`, `REMOTE_ROUTES` (lazy per screen) published by
+  `features/template/index.ts` and exposed as `./routes`. The lint keeps the shell and the remote
+  from importing each other. Run it with `pnpm start:template` (port 4201) next to `pnpm start`.
 - Shared singletons: Angular, RxJS, `angular-auth-oidc-client` (`apps/federation-shared.js`)
   and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
   first module remote uses PrimeNG components, or its theme will not apply.
