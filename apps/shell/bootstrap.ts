@@ -41,6 +41,7 @@ import {
   runMonitorPage,
   WORKFLOW_LIBRARY_ROUTE_PROVIDERS,
   workflowEditorPage,
+  pipelineEditorPage,
   workflowLibraryPage,
 } from './src/app/features/workflow';
 
@@ -138,13 +139,14 @@ bootstrapApplication(Shell, {
             loadComponent: wardsPage,
           },
           {
-            // HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016.
+            // HUB-S01/S02; pipelines on CORE-016 when "pipelines" is in liveApis (WEB-008).
             path: 'admin/workflows',
             canMatch: [canViewRemote],
             data: { permission: 'HUB.WORKFLOW.VIEW' },
             providers: WORKFLOW_LIBRARY_ROUTE_PROVIDERS,
             children: [
               { path: '', loadComponent: workflowLibraryPage },
+              { path: 'pipelines', loadComponent: pipelineEditorPage },
               { path: ':id', loadComponent: workflowEditorPage },
             ],
           },

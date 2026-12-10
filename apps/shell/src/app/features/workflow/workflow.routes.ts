@@ -1,7 +1,13 @@
+import { HttpClient } from '@angular/common/http';
+import { inject } from '@angular/core';
 import {
+  API_BASE_URL,
+  HttpPipelineApi,
+  httpClientSend,
   InMemoryRunMonitorApi,
   InMemoryTaskInboxApi,
   InMemoryWorkflowApi,
+  isLiveApi,
   RunMonitorApi,
   TaskInboxApi,
   WorkflowApi,
@@ -22,10 +28,18 @@ export const MY_TASKS_ROUTE_PROVIDERS = [
 export const runMonitorPage = () => import('./feature-run-monitor').then((m) => m.RunMonitor);
 export const myTasksPage = () => import('./feature-my-tasks').then((m) => m.MyTasks);
 
-/** HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016. */
+/** Pipelines (CORE-016) only when the runtime config lists "pipelines" in liveApis (WEB-008). */
+export function pipelineApi(): HttpPipelineApi | null {
+  if (!isLiveApi('pipelines')) return null;
+  return new HttpPipelineApi(httpClientSend(inject(HttpClient)), inject(API_BASE_URL));
+}
+
+/** HUB-S01/S02: processes stay in memory until CORE-017; pipelines use CORE-016 when live. */
 export const WORKFLOW_LIBRARY_ROUTE_PROVIDERS = [
   { provide: WorkflowApi, useClass: InMemoryWorkflowApi },
+  { provide: HttpPipelineApi, useFactory: pipelineApi },
 ];
 
 export const workflowLibraryPage = () => import('./feature-library').then((m) => m.WorkflowLibrary);
 export const workflowEditorPage = () => import('./feature-library').then((m) => m.WorkflowEditor);
+export const pipelineEditorPage = () => import('./feature-library').then((m) => m.PipelineEditor);

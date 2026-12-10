@@ -314,3 +314,14 @@ HFR id or NABH status yet: the adapter sends them and shows `Asia/Kolkata`, none
 The screens have no facility address field yet: the adapter sends the stored address back on
 update and an empty address object on create; an empty facility time zone is sent as the tenant
 default; codes are sent in upper case as the service requires.
+
+WEB-008 part 1 adds `HttpPipelineApi` (`libs/core/pipelines-http.ts`) for pipelines (kind PIPELINE)
+on the workflow service (CORE-016, `/api/workflow/v1/pipelines`): upload the JSON definition as a
+new version, read a version, dry-run on sample rows and references, publish with sample rows (the
+server re-runs them). 422 `HUB-PIPELINE-INVALID` errors become `{ path, message }` issues by JSON
+pointer; 403/404/409 become `forbidden`/`not-found`/`conflict`. The pipeline editor is at
+`/admin/workflows/pipelines` (button "Pipeline editor" on the library) and works only when
+`/assets/config.json` lists `"pipelines"` in `liveApis` and the user has tenant-wide
+`HUB.EDITOR.EDIT` (`HUB.PIPELINE.PUBLISH` to publish); otherwise it says so. CORE-016 has no list
+endpoint yet, so the library still lists the in-memory processes; processes, the run monitor and
+My Tasks move to the platform with CORE-017 and CORE-028.
