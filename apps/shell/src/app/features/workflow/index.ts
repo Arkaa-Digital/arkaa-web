@@ -3,4 +3,7 @@ export {
   myTasksPage,
   RUN_MONITOR_ROUTE_PROVIDERS,
   runMonitorPage,
+  WORKFLOW_LIBRARY_ROUTE_PROVIDERS,
+  workflowEditorPage,
+  workflowLibraryPage,
 } from './workflow.routes';

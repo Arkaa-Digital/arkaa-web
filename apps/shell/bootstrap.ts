@@ -4,23 +4,21 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
   canViewRemote,
-  InMemorySettingsApi,
-  InMemoryWorkflowApi,
   provideArkaaAuth,
   provideArkaaRemotes,
   type RemoteModule,
   runtimeConfig,
-  SettingsApi,
-  WorkflowApi,
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
-import { Home, Layout, NotReady } from './layout';
+import { Home, Layout, NotReady } from './src/app/core/layout';
 import {
   NUMBER_SERIES_ROUTE_PROVIDERS,
   numberSeriesPage,
   ROLES_ROUTE_PROVIDERS,
   rolesPage,
+  SETTINGS_ROUTE_PROVIDERS,
+  settingsPage,
   USERS_ROUTE_PROVIDERS,
   usersPage,
 } from './src/app/features/admin';
@@ -41,6 +39,9 @@ import {
   myTasksPage,
   RUN_MONITOR_ROUTE_PROVIDERS,
   runMonitorPage,
+  WORKFLOW_LIBRARY_ROUTE_PROVIDERS,
+  workflowEditorPage,
+  workflowLibraryPage,
 } from './src/app/features/workflow';
 
 @Component({
@@ -86,7 +87,7 @@ bootstrapApplication(Shell, {
       {
         // Canvas sign-in artboard (WEB-024); WEB-023 makes it the entry point of the local stack.
         path: 'sign-in',
-        loadComponent: () => import('./sign-in').then((m) => m.SignIn),
+        loadComponent: () => import('./src/app/core/auth').then((m) => m.SignIn),
       },
       {
         path: 'ui',
@@ -141,18 +142,10 @@ bootstrapApplication(Shell, {
             path: 'admin/workflows',
             canMatch: [canViewRemote],
             data: { permission: 'HUB.WORKFLOW.VIEW' },
-            providers: [{ provide: WorkflowApi, useClass: InMemoryWorkflowApi }],
+            providers: WORKFLOW_LIBRARY_ROUTE_PROVIDERS,
             children: [
-              {
-                path: '',
-                loadComponent: () =>
-                  import('../../libs/admin/workflows').then((m) => m.WorkflowLibrary),
-              },
-              {
-                path: ':id',
-                loadComponent: () =>
-                  import('../../libs/admin/workflows').then((m) => m.WorkflowEditor),
-              },
+              { path: '', loadComponent: workflowLibraryPage },
+              { path: ':id', loadComponent: workflowEditorPage },
             ],
           },
           {
@@ -200,9 +193,8 @@ bootstrapApplication(Shell, {
             path: 'admin/settings',
             canMatch: [canViewRemote],
             data: { permission: 'CFG.SETTING.VIEW' },
-            providers: [{ provide: SettingsApi, useClass: InMemorySettingsApi }],
-            loadComponent: () =>
-              import('../../libs/admin/settings').then((m) => m.ConfigurationCentre),
+            providers: SETTINGS_ROUTE_PROVIDERS,
+            loadComponent: settingsPage,
           },
           { path: '**', component: NotReady },
         ],

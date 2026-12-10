@@ -8,7 +8,7 @@ import templateMethodCalls from './tools/eslint/template-method-calls.mjs';
 
 /** Libraries other code may reach only through their public `index.ts` (frontend standard §2.1). */
 const LIBS = ['core', 'ui', 'remote-template'];
-const TARGETS = ['./apps', './libs/admin', ...LIBS.map((lib) => `./libs/${lib}`)];
+const TARGETS = ['./apps', ...LIBS.map((lib) => `./libs/${lib}`)];
 const throughIndex = TARGETS.flatMap((target) =>
   LIBS.filter((lib) => target !== `./libs/${lib}`).map((lib) => ({
     target,
@@ -22,7 +22,8 @@ const throughIndex = TARGETS.flatMap((target) =>
 
 /**
  * Dependency rules of frontend standard §2.1 and ADR-027 for the current folders:
- * libs/core = core, libs/ui = shared/ui, libs/admin = feature screens, libs/remote-template = plug-in.
+ * libs/core = core, libs/ui = shared/ui, libs/remote-template = plug-in; screens live in the shell
+ * feature domains (apps/shell/src/app/features).
  */
 /**
  * Shell feature domains (apps/shell/src/app/features/<domain>, frontend standard §2.1): a domain
@@ -67,18 +68,13 @@ const zones = [
   { target: './libs', from: './apps', message: 'Libraries never import from an app.' },
   {
     target: './libs/ui',
-    from: ['./libs/core', './libs/admin', './libs/remote-template'],
+    from: ['./libs/core', './libs/remote-template'],
     message: 'The shared design system imports only shared code.',
   },
   {
     target: './libs/core',
-    from: ['./libs/admin', './libs/remote-template'],
+    from: './libs/remote-template',
     message: 'Core never imports screens or plug-ins.',
-  },
-  {
-    target: './libs/remote-template',
-    from: './libs/admin',
-    message: 'A plug-in never imports another feature; use a published facade or routing.',
   },
   ...throughIndex,
   ...featureZones,
