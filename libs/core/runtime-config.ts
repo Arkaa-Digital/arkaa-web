@@ -5,6 +5,11 @@ export interface RuntimeConfig {
   /** Public OIDC client with standard flow and PKCE (S256). */
   clientId: string;
   apiBaseUrl: string;
+  /**
+   * Screen domains that call the live platform APIs (for example ["organisation"]); the others keep
+   * their in-memory adapters with synthetic data until their platform story is merged.
+   */
+  liveApis: string[];
 }
 
 export const RUNTIME_CONFIG_URL = '/assets/config.json';
@@ -26,6 +31,11 @@ export function parseRuntimeConfig(document: unknown): RuntimeConfig {
     }
     config[field] = value.trim();
   }
+  const live = source['liveApis'] ?? [];
+  if (!Array.isArray(live) || live.some((item) => typeof item !== 'string')) {
+    throw new RuntimeConfigError(`${RUNTIME_CONFIG_URL}: liveApis must be a list of names`);
+  }
+  config.liveApis = live.map((item: string) => item.trim()).filter(Boolean);
   if (!isHttpUrl(config.authority)) {
     throw new RuntimeConfigError(`${RUNTIME_CONFIG_URL}: authority must be an http(s) URL`);
   }
@@ -76,4 +86,9 @@ export async function loadRuntimeConfig(
 export function runtimeConfig(): RuntimeConfig {
   if (!loaded) throw new RuntimeConfigError('Runtime config not loaded');
   return loaded;
+}
+
+/** True when the runtime config switches this screen domain to the live platform API. */
+export function isLiveApi(name: string): boolean {
+  return loaded?.liveApis.includes(name) ?? false;
 }

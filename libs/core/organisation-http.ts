@@ -1,0 +1,212 @@
+import type { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { AppError } from './http-errors';
+import {
+  type FacilityRecord,
+  type FacilityType,
+  type NewFacility,
+  OrganisationApi,
+  OrganisationError,
+  type ProfileInput,
+  type TenantProfile,
+} from './organisation';
+
+/** One HTTP exchange; the caller adds auth, tenant, trace and Idempotency-Key headers. */
+export interface HttpCall {
+  method: 'GET' | 'POST' | 'PUT';
+  url: string;
+  body?: unknown;
+  headers?: Record<string, string>;
+}
+
+export interface HttpReply {
+  status: number;
+  body: unknown;
+  etag?: string | null;
+}
+
+export type HttpSend = (call: HttpCall) => Promise<HttpReply>;
+
+/**
+ * Fields the screens keep that CORE-006 does not store yet (tenant default time zone, billing
+ * GSTIN, HFR id, NABH status): read back when the platform returns them, otherwise these defaults.
+ */
+const DEFAULT_TIMEZONE = 'Asia/Kolkata';
+
+type Json = Record<string, unknown>;
+
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+const optional = (value: unknown): string | null =>
+  typeof value === 'string' && value ? value : null;
+
+function toProfile(body: Json): TenantProfile {
+  const contact = (body['primaryContact'] ?? {}) as Json;
+  return {
+    code: text(body['code']),
+    legalName: text(body['legalName']),
+    displayName: text(body['displayName']),
+    defaultTimezone: text(body['defaultTimezone']) || DEFAULT_TIMEZONE,
+    billingGstin: optional(body['billingGstin']),
+    contact: {
+      name: text(contact['name']),
+      designation: text(contact['designation']),
+      mobile: text(contact['mobile']),
+      email: text(contact['email']),
+    },
+  };
+}
+
+function toFacility(body: Json): FacilityRecord {
+  return {
+    id: text(body['id']),
+    code: text(body['code']),
+    name: text(body['name']),
+    type: text(body['type']) as FacilityType,
+    stateCode: text(body['stateCode']),
+    timezone: text(body['timezone']),
+    hfrId: optional(body['hfrId']),
+    nabhStatus: (optional(body['nabhStatus']) ?? 'NONE') as FacilityRecord['nabhStatus'],
+    gstin: optional(body['gstin']),
+    active: body['status'] !== 'INACTIVE',
+    inactiveFrom: optional(body['inactiveFrom']),
+  };
+}
+
+function facilityBody(input: NewFacility): Json {
+  return {
+    code: input.code.trim(),
+    name: input.name.trim(),
+    type: input.type,
+    stateCode: input.stateCode,
+    timezone: input.timezone || null,
+    gstin: input.gstin || null,
+    hfrId: input.hfrId || null,
+    nabhStatus: input.nabhStatus,
+  };
+}
+
+const ERRORS: Partial<Record<number, OrganisationError['code']>> = {
+  400: 'invalid',
+  404: 'not-found',
+  409: 'duplicate-code',
+};
+
+/**
+ * TEN-S01/S02 against the organisation service (CORE-006, /api/organisation/v1). Optimistic
+ * locking: every write sends If-Match with the record version this adapter last read.
+ */
+export class HttpOrganisationApi extends OrganisationApi {
+  private profileVersion: number | null = null;
+  private readonly versions = new Map<string, number>();
+
+  constructor(
+    private readonly send: HttpSend,
+    private readonly apiBaseUrl: string,
+  ) {
+    super();
+  }
+
+  private url(path: string): string {
+    return `${this.apiBaseUrl}organisation/v1/${path}`;
+  }
+
+  private async call(call: HttpCall): Promise<Json> {
+    const reply = await this.send(call);
+    if (reply.status >= 200 && reply.status < 300) return (reply.body ?? {}) as Json;
+    const code = ERRORS[reply.status];
+    if (code) throw new OrganisationError(code);
+    throw new Error(`Organisation service answered ${reply.status} for ${call.method} ${call.url}`);
+  }
+
+  private keepProfile(body: Json): TenantProfile {
+    if (typeof body['version'] === 'number') this.profileVersion = body['version'];
+    return toProfile(body);
+  }
+
+  private keepFacility(body: Json): FacilityRecord {
+    const record = toFacility(body);
+    if (typeof body['version'] === 'number') this.versions.set(record.id, body['version']);
+    return record;
+  }
+
+  private static ifMatch(version: number | null | undefined): Record<string, string> {
+    return version == null ? {} : { 'If-Match': `"${version}"` };
+  }
+
+  async profile(): Promise<TenantProfile> {
+    return this.keepProfile(await this.call({ method: 'GET', url: this.url('profile') }));
+  }
+
+  async updateProfile(input: ProfileInput): Promise<TenantProfile> {
+    if (this.profileVersion == null) await this.profile();
+    const body = {
+      legalName: input.legalName.trim(),
+      displayName: input.displayName.trim(),
+      primaryContact: { ...input.contact },
+      defaultTimezone: input.defaultTimezone,
+      billingGstin: input.billingGstin || null,
+    };
+    const headers = HttpOrganisationApi.ifMatch(this.profileVersion);
+    return this.keepProfile(
+      await this.call({ method: 'PUT', url: this.url('profile'), body, headers }),
+    );
+  }
+
+  async facilities(): Promise<FacilityRecord[]> {
+    const all: FacilityRecord[] = [];
+    let cursor: string | null = null;
+    do {
+      const query: string = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
+      const page = await this.call({ method: 'GET', url: this.url(`facilities${query}`) });
+      for (const item of (page['items'] ?? []) as Json[]) all.push(this.keepFacility(item));
+      cursor = optional(page['nextCursor']);
+    } while (cursor);
+    return all;
+  }
+
+  async addFacility(input: NewFacility): Promise<FacilityRecord> {
+    const body = facilityBody(input);
+    return this.keepFacility(
+      await this.call({ method: 'POST', url: this.url('facilities'), body }),
+    );
+  }
+
+  async updateFacility(id: string, input: NewFacility): Promise<FacilityRecord> {
+    const url = this.url(`facilities/${encodeURIComponent(id)}`);
+    if (!this.versions.has(id)) this.keepFacility(await this.call({ method: 'GET', url }));
+    const headers = HttpOrganisationApi.ifMatch(this.versions.get(id));
+    return this.keepFacility(
+      await this.call({ method: 'PUT', url, body: facilityBody(input), headers }),
+    );
+  }
+
+  async deactivateFacility(id: string, from: string): Promise<FacilityRecord> {
+    const url = this.url(`facilities/${encodeURIComponent(id)}/deactivation`);
+    return this.keepFacility(
+      await this.call({ method: 'PUT', url, body: { effectiveDate: from } }),
+    );
+  }
+}
+
+/** HttpSend over Angular's HttpClient, so the shell interceptors add auth and request headers. */
+export function httpClientSend(http: HttpClient): HttpSend {
+  return async (call) => {
+    try {
+      const options = { headers: call.headers ?? {}, observe: 'response' as const };
+      const body = call.body ?? null;
+      const response = await firstValueFrom(
+        call.method === 'GET'
+          ? http.get<unknown>(call.url, options)
+          : call.method === 'POST'
+            ? http.post<unknown>(call.url, body, options)
+            : http.put<unknown>(call.url, body, options),
+      );
+      return { status: response.status, body: response.body, etag: response.headers.get('ETag') };
+    } catch (error) {
+      if (error instanceof AppError && error.status > 0) {
+        return { status: error.status, body: { code: error.code } };
+      }
+      throw error;
+    }
+  };
+}
