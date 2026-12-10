@@ -11,8 +11,8 @@ import {
 import { GlobalIndicatorsStore } from './data-access';
 
 /**
- * MDM-S01/S02: the configuration service (CORE-032) when the runtime config lists "masters" in
- * liveApis (WEB-006), otherwise the in-memory adapter with synthetic data.
+ * MDM-S01/S02: the configuration service (CORE-032) when the runtime config lists
+ * "global-indicators" in liveApis (WEB-006), otherwise the in-memory adapter with synthetic data.
  */
 export function globalIndicatorApi(): GlobalIndicatorApi {
   if (!isLiveApi('global-indicators')) return new InMemoryGlobalIndicatorApi();
