@@ -259,3 +259,4 @@ export {
 export * from './organisation-structure';
 export * from './organisation-http';
 export * from './global-indicators-http';
+export * from './pipelines-http';

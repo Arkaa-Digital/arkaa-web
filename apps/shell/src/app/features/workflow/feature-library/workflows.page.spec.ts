@@ -53,6 +53,15 @@ describe('WorkflowLibrary (HUB-S01)', () => {
   });
 });
 
+describe('WorkflowLibrary pipeline link', () => {
+  it('opens the pipeline editor', async () => {
+    const { injector: i, router } = injector(new InMemoryWorkflowApi());
+    const library = runInInjectionContext(i, () => new WorkflowLibrary());
+    await library['openPipelines']();
+    expect(router.navigate).toHaveBeenCalledWith(['/admin/workflows/pipelines']);
+  });
+});
+
 describe('WorkflowEditor (HUB-S02)', () => {
   it('keeps a published version read-only and saves edits as a new draft', async () => {
     const api = new InMemoryWorkflowApi();

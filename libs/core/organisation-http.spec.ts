@@ -1,7 +1,13 @@
-import { HttpHeaders, HttpResponse, type HttpClient } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpHeaders,
+  HttpResponse,
+  type HttpClient,
+} from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { describe, expect, it } from 'vitest';
-import { AppError } from './http-errors';
+import { AppError, toAppError } from './http-errors';
+import { HttpPipelineApi, type PipelineError } from './pipelines-http';
 import {
   HttpOrganisationApi,
   httpClientSend,
@@ -201,10 +207,28 @@ describe('httpClientSend', () => {
     const send = httpClientSend(client(() => throwError(() => conflict)));
     await expect(send({ method: 'POST', url: '/api/x' })).resolves.toEqual({
       status: 409,
-      body: { code: 'TEN-FACILITY-CONFLICT' },
+      body: { code: 'TEN-FACILITY-CONFLICT', errors: [] },
     });
     const offline = new AppError('network', 0, 'offline');
     const failing = httpClientSend(client(() => throwError(() => offline)));
     await expect(failing({ method: 'GET', url: '/api/x' })).rejects.toBe(offline);
+  });
+
+  it('passes the problem errors through the error interceptor to the adapter', async () => {
+    const problem = new HttpErrorResponse({
+      status: 422,
+      error: {
+        code: 'HUB-PIPELINE-INVALID',
+        errors: ['/steps/0/connector: an allowed tenant connector is required'],
+      },
+    });
+    const send = httpClientSend(client(() => throwError(() => toAppError(problem))));
+    const reply = await send({ method: 'POST', url: '/api/workflow/v1/pipelines', body: {} });
+    expect(reply.status).toBe(422);
+    const api = new HttpPipelineApi(async () => reply, '/api/');
+    const failure = (await api.upload('{}').catch((e: unknown) => e)) as PipelineError;
+    expect(failure.issues).toEqual([
+      { path: '/steps/0/connector', message: 'an allowed tenant connector is required' },
+    ]);
   });
 });

@@ -23,9 +23,10 @@ const option = (code: string) => ({ code, label: code });
     <section class="grid gap-4 p-6">
       <div class="flex items-center gap-4">
         <h1 class="text-page font-semibold">Workflows</h1>
-        <button type="button" [class]="button + ' ml-auto'" (click)="openTemplates()">
-          Clone a template
+        <button type="button" [class]="button + ' ml-auto'" (click)="openPipelines()">
+          Pipeline editor
         </button>
+        <button type="button" [class]="button" (click)="openTemplates()">Clone a template</button>
       </div>
       <arkaa-data-table
         label="Workflows"
@@ -89,6 +90,10 @@ export class WorkflowLibrary {
     const copy = await this.api.cloneTemplate(template.code);
     this.choosing.set(false);
     await this.edit(copy.id);
+  }
+
+  protected async openPipelines(): Promise<void> {
+    await this.router.navigate(['/admin/workflows/pipelines']);
   }
 
   protected async edit(id: string): Promise<void> {
