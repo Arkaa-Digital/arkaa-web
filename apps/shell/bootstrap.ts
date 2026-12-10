@@ -11,7 +11,7 @@ import {
 } from '@arkaa/core';
 import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
-import { Home, Layout, NotReady } from './layout';
+import { Home, Layout, NotReady } from './src/app/core/layout';
 import {
   NUMBER_SERIES_ROUTE_PROVIDERS,
   numberSeriesPage,
@@ -87,7 +87,7 @@ bootstrapApplication(Shell, {
       {
         // Canvas sign-in artboard (WEB-024); WEB-023 makes it the entry point of the local stack.
         path: 'sign-in',
-        loadComponent: () => import('./sign-in').then((m) => m.SignIn),
+        loadComponent: () => import('./src/app/core/auth').then((m) => m.SignIn),
       },
       {
         path: 'ui',

@@ -38,9 +38,12 @@ describe('frontend standard §2.1: dependency rules fail the lint', () => {
   });
 
   it('libraries never import from an app, so a plug-in never imports a shell screen', async () => {
-    expect(await errors('libs/core/x.ts', "export * from '../../apps/shell/menu';\n")).toContain(
-      RESTRICTED,
-    );
+    expect(
+      await errors(
+        'libs/core/x.ts',
+        "export * from '../../apps/shell/src/app/core/layout/menu';\n",
+      ),
+    ).toContain(RESTRICTED);
     expect(
       await errors(
         'libs/remote-template/x.ts',

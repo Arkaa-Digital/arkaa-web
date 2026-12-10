@@ -12,8 +12,8 @@ export const ENTRY_POINTS = ['apps/**/main.ts', 'apps/**/bootstrap.ts'];
  * once its unit tests reach the floor.
  */
 export const COVERAGE_BASELINE = [
-  'apps/shell/layout.ts',
-  'apps/shell/menu.ts',
+  'apps/shell/src/app/core/layout/layout.ts',
+  'apps/shell/src/app/core/layout/menu.ts',
   'libs/ui/fields/fields-demo.ts',
   'libs/ui/fields/file-repeater.ts',
   'libs/ui/fields/photo-capture.ts',
