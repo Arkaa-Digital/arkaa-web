@@ -3,7 +3,9 @@ import {
   InMemoryRoleApi,
   InMemoryUserApi,
   NumberSeriesApi,
+  InMemorySettingsApi,
   RoleApi,
+  SettingsApi,
   UserApi,
 } from '@arkaa/core';
 import { NumberSeriesStore, RolesStore, UsersStore } from './data-access';
@@ -26,3 +28,8 @@ export const usersPage = () => import('./feature-users').then((m) => m.Users);
 export const ROLES_ROUTE_PROVIDERS = [{ provide: RoleApi, useClass: InMemoryRoleApi }, RolesStore];
 
 export const rolesPage = () => import('./feature-roles').then((m) => m.Roles);
+
+/** CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031. */
+export const SETTINGS_ROUTE_PROVIDERS = [{ provide: SettingsApi, useClass: InMemorySettingsApi }];
+
+export const settingsPage = () => import('./feature-settings').then((m) => m.ConfigurationCentre);

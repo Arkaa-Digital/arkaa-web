@@ -3,6 +3,8 @@ export {
   numberSeriesPage,
   ROLES_ROUTE_PROVIDERS,
   rolesPage,
+  SETTINGS_ROUTE_PROVIDERS,
+  settingsPage,
   USERS_ROUTE_PROVIDERS,
   usersPage,
 } from './admin.routes';

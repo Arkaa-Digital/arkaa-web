@@ -1,8 +1,10 @@
 import {
   InMemoryRunMonitorApi,
   InMemoryTaskInboxApi,
+  InMemoryWorkflowApi,
   RunMonitorApi,
   TaskInboxApi,
+  WorkflowApi,
 } from '@arkaa/core';
 import { RunMonitorStore, TaskInboxStore } from './data-access';
 
@@ -19,3 +21,11 @@ export const MY_TASKS_ROUTE_PROVIDERS = [
 
 export const runMonitorPage = () => import('./feature-run-monitor').then((m) => m.RunMonitor);
 export const myTasksPage = () => import('./feature-my-tasks').then((m) => m.MyTasks);
+
+/** HUB-S01/S02; WEB-008 swaps in the HTTP adapter from CORE-016. */
+export const WORKFLOW_LIBRARY_ROUTE_PROVIDERS = [
+  { provide: WorkflowApi, useClass: InMemoryWorkflowApi },
+];
+
+export const workflowLibraryPage = () => import('./feature-library').then((m) => m.WorkflowLibrary);
+export const workflowEditorPage = () => import('./feature-library').then((m) => m.WorkflowEditor);

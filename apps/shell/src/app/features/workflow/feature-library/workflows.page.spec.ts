@@ -2,7 +2,7 @@ import { Injector, runInInjectionContext } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { InMemoryWorkflowApi, WorkflowApi } from '@arkaa/core';
-import { WorkflowEditor, WorkflowLibrary } from './workflows';
+import { WorkflowEditor, WorkflowLibrary } from './workflows.page';
 
 const flush = () => new Promise((done) => setTimeout(done));
 const query = (filters: Record<string, string> = {}, text = '') => ({

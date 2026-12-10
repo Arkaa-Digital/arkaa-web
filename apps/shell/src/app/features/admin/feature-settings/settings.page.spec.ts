@@ -1,7 +1,7 @@
 import { Injector, runInInjectionContext } from '@angular/core';
 import { describe, expect, it } from 'vitest';
 import { FacilityStore, InMemorySettingsApi, SettingsApi, ShellSession } from '@arkaa/core';
-import { ConfigurationCentre } from './settings';
+import { ConfigurationCentre } from './settings.page';
 
 const MAIN = '0190a000-0000-7000-8000-000000000001';
 const CITY = '0190a000-0000-7000-8000-000000000002';
