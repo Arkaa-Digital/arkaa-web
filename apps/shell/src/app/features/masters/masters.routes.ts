@@ -15,7 +15,7 @@ import { GlobalIndicatorsStore } from './data-access';
  * liveApis (WEB-006), otherwise the in-memory adapter with synthetic data.
  */
 export function globalIndicatorApi(): GlobalIndicatorApi {
-  if (!isLiveApi('masters')) return new InMemoryGlobalIndicatorApi();
+  if (!isLiveApi('global-indicators')) return new InMemoryGlobalIndicatorApi();
   return new HttpGlobalIndicatorApi(httpClientSend(inject(HttpClient)), inject(API_BASE_URL));
 }
 
