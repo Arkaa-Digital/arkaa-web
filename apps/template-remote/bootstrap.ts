@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet } from '@angular/router';
-import { REMOTE_ROUTES } from '@arkaa/remote-template';
+import { REMOTE_ROUTES } from './src/app/features/template';
 
 /** Runs the remote on its own for development; the shell loads only the exposed routes. */
 @Component({

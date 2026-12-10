@@ -32,9 +32,12 @@ describe('frontend standard §2.1: dependency rules fail the lint', () => {
     expect(await errors('libs/ui/x.ts', "export { ShellSession } from '@arkaa/core';\n")).toContain(
       RESTRICTED,
     );
-    expect(await errors('libs/ui/x.ts', "export * from '../remote-template';\n")).toContain(
-      RESTRICTED,
-    );
+    expect(
+      await errors(
+        'libs/ui/x.ts',
+        "export * from '../../apps/template-remote/src/app/features/template';\n",
+      ),
+    ).toContain(RESTRICTED);
   });
 
   it('libraries never import from an app, so a plug-in never imports a shell screen', async () => {
@@ -42,12 +45,6 @@ describe('frontend standard §2.1: dependency rules fail the lint', () => {
       await errors(
         'libs/core/x.ts',
         "export * from '../../apps/shell/src/app/core/layout/menu';\n",
-      ),
-    ).toContain(RESTRICTED);
-    expect(
-      await errors(
-        'libs/remote-template/x.ts',
-        "export * from '../../apps/shell/src/app/features/workflow';\n",
       ),
     ).toContain(RESTRICTED);
   });
@@ -90,6 +87,27 @@ describe('frontend standard §2.1: dependency rules fail the lint', () => {
         "export * from '../../organisation/data-access';\n",
       ),
     ).toContain(RESTRICTED);
+  });
+
+  it('keeps the shell and a plug-in remote apart, so the remote loads only at runtime', async () => {
+    expect(
+      await errors(
+        'apps/template-remote/src/app/features/template/x.ts',
+        "export * from '../../../../../shell/src/app/features/workflow';\n",
+      ),
+    ).toContain(RESTRICTED);
+    expect(
+      await errors(
+        'apps/shell/src/app/core/layout/x.ts',
+        "export * from '../../../../../template-remote/src/app/features/template';\n",
+      ),
+    ).toContain(RESTRICTED);
+    expect(
+      await errors(
+        'apps/template-remote/src/app/features/template/x.ts',
+        "export * from '@arkaa/ui';\n",
+      ),
+    ).not.toContain(RESTRICTED);
   });
 
   it('a feature never imports a sibling feature of its domain', async () => {
