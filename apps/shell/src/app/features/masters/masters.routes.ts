@@ -1,9 +1,27 @@
-import { GlobalIndicatorApi, InMemoryGlobalIndicatorApi } from '@arkaa/core';
+import { HttpClient } from '@angular/common/http';
+import { inject } from '@angular/core';
+import {
+  API_BASE_URL,
+  GlobalIndicatorApi,
+  HttpGlobalIndicatorApi,
+  httpClientSend,
+  InMemoryGlobalIndicatorApi,
+  isLiveApi,
+} from '@arkaa/core';
 import { GlobalIndicatorsStore } from './data-access';
 
-/** MDM-S01/S02; WEB-006 swaps in the HTTP adapter from CORE-032. The store lives with the route. */
+/**
+ * MDM-S01/S02: the configuration service (CORE-032) when the runtime config lists "masters" in
+ * liveApis (WEB-006), otherwise the in-memory adapter with synthetic data.
+ */
+export function globalIndicatorApi(): GlobalIndicatorApi {
+  if (!isLiveApi('masters')) return new InMemoryGlobalIndicatorApi();
+  return new HttpGlobalIndicatorApi(httpClientSend(inject(HttpClient)), inject(API_BASE_URL));
+}
+
+/** The store lives with the route (frontend standard §4). */
 export const GLOBAL_INDICATORS_ROUTE_PROVIDERS = [
-  { provide: GlobalIndicatorApi, useClass: InMemoryGlobalIndicatorApi },
+  { provide: GlobalIndicatorApi, useFactory: globalIndicatorApi },
   GlobalIndicatorsStore,
 ];
 
