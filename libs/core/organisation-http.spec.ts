@@ -28,7 +28,7 @@ const FACILITY = {
   code: 'MAIN',
   name: 'Demo Hospital Main',
   type: 'HOSPITAL',
-  address: null,
+  address: { line1: '1 MG Road', city: 'Bengaluru', pincode: '560001' },
   stateCode: '29',
   timezone: 'Asia/Kolkata',
   gstin: null,
@@ -116,13 +116,20 @@ describe('organisation HTTP adapter (CORE-006)', () => {
     expect(facilities[0].nabhStatus).toBe('NONE');
   });
 
-  it('creates a facility; an empty time zone is sent as null', async () => {
+  it('creates a facility with an address object, upper-case code and the tenant zone', async () => {
     const { api, calls } = fake([
+      { status: 200, body: { ...PROFILE, defaultTimezone: 'Asia/Dubai' } },
       { status: 201, body: { ...FACILITY, ...NEW_FACILITY, id: 'f3' } },
     ]);
-    const saved = await api.addFacility(NEW_FACILITY);
-    expect(calls[0]).toMatchObject({ method: 'POST', url: '/api/organisation/v1/facilities' });
-    expect(calls[0].body).toMatchObject({ code: 'CLINIC-1', type: 'CLINIC', timezone: null });
+    await api.profile();
+    const saved = await api.addFacility({ ...NEW_FACILITY, code: 'clinic-1' });
+    expect(calls[1]).toMatchObject({ method: 'POST', url: '/api/organisation/v1/facilities' });
+    expect(calls[1].body).toMatchObject({
+      code: 'CLINIC-1',
+      type: 'CLINIC',
+      address: {},
+      timezone: 'Asia/Dubai',
+    });
     expect(saved.id).toBe('f3');
   });
 
@@ -138,6 +145,7 @@ describe('organisation HTTP adapter (CORE-006)', () => {
       url: `/api/organisation/v1/facilities/${FACILITY.id}`,
       headers: { 'If-Match': '"7"' },
     });
+    expect(calls[1].body).toMatchObject({ address: FACILITY.address, timezone: 'Asia/Kolkata' });
   });
 
   it('deactivates with an effective date', async () => {

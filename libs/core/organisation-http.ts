@@ -72,13 +72,19 @@ function toFacility(body: Json): FacilityRecord {
   };
 }
 
-function facilityBody(input: NewFacility): Json {
+/**
+ * CORE-006 requires an address object and a valid zone id; the screens have no address field yet,
+ * so the stored address is sent back unchanged (an empty object for a new facility), and an empty
+ * time zone means the tenant default. Codes are upper case in the service.
+ */
+function facilityBody(input: NewFacility, address: Json, tenantTimezone: string): Json {
   return {
-    code: input.code.trim(),
+    code: input.code.trim().toUpperCase(),
     name: input.name.trim(),
     type: input.type,
+    address,
     stateCode: input.stateCode,
-    timezone: input.timezone || null,
+    timezone: input.timezone || tenantTimezone,
     gstin: input.gstin || null,
     hfrId: input.hfrId || null,
     nabhStatus: input.nabhStatus,
@@ -98,6 +104,8 @@ const ERRORS: Partial<Record<number, OrganisationError['code']>> = {
 export class HttpOrganisationApi extends OrganisationApi {
   private profileVersion: number | null = null;
   private readonly versions = new Map<string, number>();
+  private readonly addresses = new Map<string, Json>();
+  private tenantTimezone = DEFAULT_TIMEZONE;
 
   constructor(
     private readonly send: HttpSend,
@@ -120,12 +128,16 @@ export class HttpOrganisationApi extends OrganisationApi {
 
   private keepProfile(body: Json): TenantProfile {
     if (typeof body['version'] === 'number') this.profileVersion = body['version'];
-    return toProfile(body);
+    const profile = toProfile(body);
+    this.tenantTimezone = profile.defaultTimezone;
+    return profile;
   }
 
   private keepFacility(body: Json): FacilityRecord {
     const record = toFacility(body);
     if (typeof body['version'] === 'number') this.versions.set(record.id, body['version']);
+    const address = body['address'];
+    this.addresses.set(record.id, typeof address === 'object' && address ? (address as Json) : {});
     return record;
   }
 
@@ -165,7 +177,7 @@ export class HttpOrganisationApi extends OrganisationApi {
   }
 
   async addFacility(input: NewFacility): Promise<FacilityRecord> {
-    const body = facilityBody(input);
+    const body = facilityBody(input, {}, this.tenantTimezone);
     return this.keepFacility(
       await this.call({ method: 'POST', url: this.url('facilities'), body }),
     );
@@ -176,7 +188,12 @@ export class HttpOrganisationApi extends OrganisationApi {
     if (!this.versions.has(id)) this.keepFacility(await this.call({ method: 'GET', url }));
     const headers = HttpOrganisationApi.ifMatch(this.versions.get(id));
     return this.keepFacility(
-      await this.call({ method: 'PUT', url, body: facilityBody(input), headers }),
+      await this.call({
+        method: 'PUT',
+        url,
+        body: facilityBody(input, this.addresses.get(id) ?? {}, this.tenantTimezone),
+        headers,
+      }),
     );
   }
 

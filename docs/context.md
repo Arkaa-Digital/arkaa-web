@@ -311,3 +311,6 @@ in-memory adapter, so the demo is unchanged until the demo user has tenant-wide 
 and `TEN.FACILITY.MANAGE`. CORE-006 does not store the tenant default time zone, billing GSTIN,
 HFR id or NABH status yet: the adapter sends them and shows `Asia/Kolkata`, none, none and
 `NONE` when the service returns nothing.
+The screens have no facility address field yet: the adapter sends the stored address back on
+update and an empty address object on create; an empty facility time zone is sent as the tenant
+default; codes are sent in upper case as the service requires.
