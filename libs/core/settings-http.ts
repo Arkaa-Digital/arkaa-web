@@ -12,8 +12,6 @@ import {
 
 type Json = Record<string, unknown>;
 
-const LEVELS: OverrideLevel[] = ['tenant', 'facility', 'department'];
-
 const ERRORS: Partial<Record<number, SettingsError['code']>> = {
   400: 'invalid-value',
   404: 'unknown-key',
@@ -91,12 +89,17 @@ export class HttpSettingsApi extends SettingsApi {
   async get(key: string): Promise<SettingDetail> {
     const definition = this.keyOf(key);
     const overrides: SettingOverride[] = [];
-    for (const level of LEVELS) {
+    // The service refuses department history when the signed session has no department.
+    const levels: OverrideLevel[] = this.scope.departments.length
+      ? ['tenant', 'facility', 'department']
+      : ['tenant', 'facility'];
+    for (const level of levels) {
       const path = `/${encodeURIComponent(key)}/overrides/${level.toUpperCase()}/versions`;
       const items = ((await this.call({ method: 'GET', url: this.url(path) })) as Json[]) ?? [];
       const ids = items.map((item) => String(item['id']));
       this.revisions.set(`${key}|${level}`, ids);
-      const latest = items[items.length - 1];
+      // History is newest first (effective_from DESC).
+      const latest = items[0];
       if (!latest || latest['cleared'] === true) continue;
       const scope = this.scopeOf(level);
       overrides.push({
@@ -120,7 +123,7 @@ export class HttpSettingsApi extends SettingsApi {
     if (change.scopeId !== this.scopeOf(change.level).id) throw new SettingsError('invalid-scope');
     const ids = this.revisions.get(`${key}|${change.level}`) ?? [];
     if (change.expectedVersion !== ids.length) throw new SettingsError('conflict');
-    const current = ids[ids.length - 1];
+    const current = ids[0];
     await this.call({
       method: 'PUT',
       url: this.url(`/${encodeURIComponent(key)}/overrides/${change.level.toUpperCase()}`),

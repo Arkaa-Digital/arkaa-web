@@ -21,7 +21,7 @@ const SCOPE = {
 };
 const BASE = `/api/configuration/v1/settings/${encodeURIComponent(KEY.key)}/overrides`;
 
-function fake(replies: Record<string, HttpReply>) {
+function fake(replies: Record<string, HttpReply>, scope = SCOPE) {
   const calls: HttpCall[] = [];
   const send = async (call: HttpCall): Promise<HttpReply> => {
     calls.push(call);
@@ -33,7 +33,7 @@ function fake(replies: Record<string, HttpReply>) {
       send,
       '/api/',
       [KEY],
-      () => SCOPE,
+      () => scope,
       () => 'req-1',
     ),
   };
@@ -51,8 +51,8 @@ describe('HttpSettingsApi (CFG-S01 on CORE-031)', () => {
       [`GET ${BASE}/TENANT/versions`]: {
         status: 200,
         body: [
-          { id: 'r1', value: 9, cleared: false },
           { id: 'r2', value: 8, cleared: false },
+          { id: 'r1', value: 9, cleared: false },
         ],
       },
       [`GET ${BASE}/FACILITY/versions`]: {
@@ -73,11 +73,30 @@ describe('HttpSettingsApi (CFG-S01 on CORE-031)', () => {
     ]);
   });
 
-  it('sets an override with the current revision and a request key', async () => {
+  it('loads a facility session without department history', async () => {
+    const { api, calls } = fake(
+      {
+        [`GET ${BASE}/DEPARTMENT/versions`]: { status: 400, body: { code: 'SCOPE' } },
+        [`GET ${BASE}/FACILITY/versions`]: {
+          status: 200,
+          body: [{ id: 'r5', value: 4, cleared: false }],
+        },
+      },
+      { ...SCOPE, departments: [] },
+    );
+    const detail = await api.get(KEY.key);
+    expect(detail.overrides.map((o) => [o.level, o.value])).toEqual([['facility', 4]]);
+    expect(calls.map((c) => c.url)).not.toContain(`${BASE}/DEPARTMENT/versions`);
+  });
+
+  it('sets an override with the newest revision and a request key', async () => {
     const { api, calls } = fake({
       [`GET ${BASE}/TENANT/versions`]: {
         status: 200,
-        body: [{ id: 'r1', value: 9, cleared: false }],
+        body: [
+          { id: 'r2', value: 8, cleared: false },
+          { id: 'r1', value: 9, cleared: false },
+        ],
       },
     });
     await api.get(KEY.key);
@@ -85,14 +104,14 @@ describe('HttpSettingsApi (CFG-S01 on CORE-031)', () => {
       level: 'tenant',
       scopeId: null,
       value: 7,
-      expectedVersion: 1,
+      expectedVersion: 2,
     });
     const put = calls.find((c) => c.method === 'PUT');
     expect(put).toEqual({
       method: 'PUT',
       url: `${BASE}/TENANT`,
       body: { value: 7 },
-      headers: { 'Idempotency-Key': 'req-1', 'If-Match': '"r1"' },
+      headers: { 'Idempotency-Key': 'req-1', 'If-Match': '"r2"' },
     });
   });
 

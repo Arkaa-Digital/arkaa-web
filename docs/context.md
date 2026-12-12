@@ -327,7 +327,8 @@ keeps the in-memory adapter.
 WEB-006 part 2 adds `HttpSettingsApi` (`libs/core/settings-http.ts`): CFG-S01 against the
 configuration service (CORE-031, `/api/configuration/v1/settings`). Key names, types and ranges
 come from `SETTING_CATALOG` until the service publishes key metadata; values are the latest
-revision per level (`.../overrides/{LEVEL}/versions`, cleared levels skipped). Writes send
+revision per level (`.../overrides/{LEVEL}/versions`, newest first, cleared levels skipped;
+department history only when the session has a department). Writes send
 `PUT .../overrides/{LEVEL}` with a fresh `Idempotency-Key` and `If-Match` (quoted revision id, or
 `"none"` for the first change); 400/404/409 become `invalid-value`/`unknown-key`/`conflict`. The
 service derives scope from the signed session, so another facility answers `invalid-scope`
