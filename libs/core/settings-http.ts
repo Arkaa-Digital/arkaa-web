@@ -1,0 +1,131 @@
+import type { HttpCall, HttpSend } from './organisation-http';
+import {
+  type OverrideChange,
+  type OverrideLevel,
+  SettingsApi,
+  SettingsError,
+  type SettingDetail,
+  type SettingKey,
+  type SettingOverride,
+  type SettingValue,
+} from './settings';
+
+type Json = Record<string, unknown>;
+
+const LEVELS: OverrideLevel[] = ['tenant', 'facility', 'department'];
+
+const ERRORS: Partial<Record<number, SettingsError['code']>> = {
+  400: 'invalid-value',
+  404: 'unknown-key',
+  409: 'conflict',
+};
+
+/** Session scope the configuration service derives from the signed facility session. */
+export interface SettingsSessionScope {
+  facilityId: string;
+  facilityName: string;
+  departments: { id: string; name: string }[];
+}
+
+/**
+ * CFG-S01 against the configuration service (CORE-031, /api/configuration/v1/settings).
+ * The service owns values and revisions; key names, types and ranges come from the screen
+ * catalog until the service publishes key metadata. Writes apply to the signed session scope,
+ * so another facility answers "invalid-scope" without a call.
+ */
+export class HttpSettingsApi extends SettingsApi {
+  /** Latest revision id per key and level, indexed by the version number shown to the screen. */
+  private readonly revisions = new Map<string, string[]>();
+
+  constructor(
+    private readonly send: HttpSend,
+    private readonly apiBaseUrl: string,
+    private readonly catalog: readonly SettingKey[],
+    private readonly scope: SettingsSessionScope,
+    private readonly requestKey: () => string = () => crypto.randomUUID(),
+  ) {
+    super();
+  }
+
+  private url(path: string): string {
+    return `${this.apiBaseUrl}configuration/v1/settings${path}`;
+  }
+
+  private async call(call: HttpCall): Promise<unknown> {
+    const reply = await this.send(call);
+    if (reply.status >= 200 && reply.status < 300) return reply.body ?? {};
+    const code = ERRORS[reply.status];
+    if (code) throw new SettingsError(code);
+    throw new Error(
+      `Configuration service answered ${reply.status} for ${call.method} ${call.url}`,
+    );
+  }
+
+  private keyOf(key: string): SettingKey {
+    const found = this.catalog.find((k) => k.key === key);
+    if (!found) throw new SettingsError('unknown-key');
+    return found;
+  }
+
+  private scopeOf(level: OverrideLevel): { id: string | null; name: string } {
+    if (level === 'tenant') return { id: null, name: 'Tenant' };
+    if (level === 'facility') return { id: this.scope.facilityId, name: this.scope.facilityName };
+    const department = this.scope.departments[0];
+    return { id: department?.id ?? null, name: department?.name ?? 'Department' };
+  }
+
+  async listKeys(search = '') {
+    const term = search.trim().toLowerCase();
+    const groups = new Map<string, SettingKey[]>();
+    for (const key of this.catalog) {
+      if (term && !`${key.name} ${key.key}`.toLowerCase().includes(term)) continue;
+      groups.set(key.module, [...(groups.get(key.module) ?? []), key]);
+    }
+    return [...groups].map(([module, keys]) => ({ module, keys }));
+  }
+
+  async get(key: string): Promise<SettingDetail> {
+    const definition = this.keyOf(key);
+    const overrides: SettingOverride[] = [];
+    for (const level of LEVELS) {
+      const path = `/${encodeURIComponent(key)}/overrides/${level.toUpperCase()}/versions`;
+      const items = ((await this.call({ method: 'GET', url: this.url(path) })) as Json[]) ?? [];
+      const ids = items.map((item) => String(item['id']));
+      this.revisions.set(`${key}|${level}`, ids);
+      const latest = items[items.length - 1];
+      if (!latest || latest['cleared'] === true) continue;
+      const scope = this.scopeOf(level);
+      overrides.push({
+        level,
+        scopeId: scope.id,
+        scopeName: scope.name,
+        value: latest['value'] as SettingValue,
+        pendingValue: null,
+        version: ids.length,
+      });
+    }
+    return { key: definition, overrides };
+  }
+
+  async departments(facilityId: string) {
+    return facilityId === this.scope.facilityId ? this.scope.departments : [];
+  }
+
+  async setOverride(key: string, change: OverrideChange) {
+    this.keyOf(key);
+    if (change.scopeId !== this.scopeOf(change.level).id) throw new SettingsError('invalid-scope');
+    const ids = this.revisions.get(`${key}|${change.level}`) ?? [];
+    if (change.expectedVersion !== ids.length) throw new SettingsError('conflict');
+    const current = ids[ids.length - 1];
+    await this.call({
+      method: 'PUT',
+      url: this.url(`/${encodeURIComponent(key)}/overrides/${change.level.toUpperCase()}`),
+      body: { value: change.value },
+      headers: {
+        'Idempotency-Key': this.requestKey(),
+        'If-Match': current ? `"${current}"` : '"none"',
+      },
+    });
+    return { status: 'active' as const, detail: await this.get(key) };
+  }
+}
