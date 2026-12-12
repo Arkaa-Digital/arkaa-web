@@ -7,6 +7,10 @@ export interface UserClaims {
   username: string;
   tenantId: string;
   roles: string[];
+  /** Signed department scope (`department_id` claim), when the identity provider sets one. */
+  departmentId?: string;
+  /** Bearer facility scope (`facility_id` claim), when the identity provider sets one. */
+  facilityId?: string;
 }
 
 /** What the shell needs after sign-in: facilities, effective permissions and licensed modules. */
@@ -23,6 +27,8 @@ interface TokenPayload {
   sub?: string;
   preferred_username?: string;
   tenant_id?: string;
+  department_id?: string;
+  facility_id?: string;
   realm_access?: { roles?: string[] };
 }
 
@@ -34,6 +40,8 @@ export function readClaims(payload: TokenPayload): UserClaims {
     username: payload.preferred_username ?? payload.sub,
     tenantId: payload.tenant_id,
     roles: payload.realm_access?.roles ?? [],
+    ...(payload.department_id ? { departmentId: payload.department_id } : {}),
+    ...(payload.facility_id ? { facilityId: payload.facility_id } : {}),
   };
 }
 

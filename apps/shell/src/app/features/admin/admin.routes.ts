@@ -1,5 +1,14 @@
+import { HttpClient } from '@angular/common/http';
+import { inject } from '@angular/core';
 import {
+  API_BASE_URL,
+  HttpSettingsApi,
+  httpClientSend,
   InMemoryNumberSeriesApi,
+  isLiveApi,
+  SETTING_CATALOG,
+  settingsSessionScope,
+  ShellSession,
   InMemoryRoleApi,
   InMemoryUserApi,
   NumberSeriesApi,
@@ -29,7 +38,22 @@ export const ROLES_ROUTE_PROVIDERS = [{ provide: RoleApi, useClass: InMemoryRole
 
 export const rolesPage = () => import('./feature-roles').then((m) => m.Roles);
 
-/** CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031. */
-export const SETTINGS_ROUTE_PROVIDERS = [{ provide: SettingsApi, useClass: InMemorySettingsApi }];
+/**
+ * CFG-S01: the configuration service (CORE-031) when the runtime config lists "settings" in
+ * liveApis, otherwise the in-memory adapter with synthetic data. Live writes apply to the signed
+ * bearer session's facility and department claims; another selected facility is refused.
+ */
+export function settingsApi(): SettingsApi {
+  if (!isLiveApi('settings')) return new InMemorySettingsApi();
+  const session = inject(ShellSession);
+  return new HttpSettingsApi(
+    httpClientSend(inject(HttpClient)),
+    inject(API_BASE_URL),
+    SETTING_CATALOG,
+    () => settingsSessionScope(session.facilities.current(), session.user()),
+  );
+}
+
+export const SETTINGS_ROUTE_PROVIDERS = [{ provide: SettingsApi, useFactory: settingsApi }];
 
 export const settingsPage = () => import('./feature-settings').then((m) => m.ConfigurationCentre);

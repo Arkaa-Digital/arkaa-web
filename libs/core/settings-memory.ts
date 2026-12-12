@@ -132,6 +132,9 @@ function seed(): SettingDetail[] {
 
 const copy = <T>(value: T): T => structuredClone(value);
 
+/** Key definitions shown by CFG-S01; the HTTP adapter reads values for these keys. */
+export const SETTING_CATALOG: readonly SettingKey[] = seed().map((setting) => setting.key);
+
 @Injectable()
 export class InMemorySettingsApi extends SettingsApi {
   private readonly settings = seed();
