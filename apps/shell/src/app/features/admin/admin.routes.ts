@@ -41,7 +41,7 @@ export const rolesPage = () => import('./feature-roles').then((m) => m.Roles);
 /**
  * CFG-S01: the configuration service (CORE-031) when the runtime config lists "settings" in
  * liveApis, otherwise the in-memory adapter with synthetic data. Live writes apply to the signed
- * session facility and the signed department claim.
+ * bearer session's facility and department claims; another selected facility is refused.
  */
 export function settingsApi(): SettingsApi {
   if (!isLiveApi('settings')) return new InMemorySettingsApi();
@@ -50,7 +50,7 @@ export function settingsApi(): SettingsApi {
     httpClientSend(inject(HttpClient)),
     inject(API_BASE_URL),
     SETTING_CATALOG,
-    () => settingsSessionScope(session.facilities.current(), session.user()?.departmentId),
+    () => settingsSessionScope(session.facilities.current(), session.user()),
   );
 }
 

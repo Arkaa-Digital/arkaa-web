@@ -15,6 +15,7 @@ const KEY: SettingKey = {
   requiresApproval: false,
 };
 const SCOPE = {
+  signed: true,
   facilityId: 'f1',
   facilityName: 'Main Hospital',
   departments: [{ id: 'd1', name: 'Billing' }],
@@ -168,7 +169,10 @@ describe('HttpSettingsApi (CFG-S01 on CORE-031)', () => {
           body: [{ id: 'r7', value: 3, cleared: false }],
         },
       },
-      settingsSessionScope({ id: 'f1', name: 'Main Hospital' }, 'd9'),
+      settingsSessionScope(
+        { id: 'f1', name: 'Main Hospital' },
+        { facilityId: 'f1', departmentId: 'd9' },
+      ),
     );
     const detail = await api.get(KEY.key);
     expect(detail.overrides).toEqual([
@@ -188,15 +192,51 @@ describe('HttpSettingsApi (CFG-S01 on CORE-031)', () => {
     );
   });
 
-  it('builds the live scope from the facility and the signed department claim', () => {
-    expect(settingsSessionScope(null, undefined)).toEqual({
-      facilityId: '',
-      facilityName: '',
-      departments: [],
+  it('builds the live scope only for the bearer facility', () => {
+    const main = { id: 'f1', name: 'Main Hospital' };
+    expect(settingsSessionScope(main, { facilityId: 'f1', departmentId: 'd9' })).toEqual({
+      signed: true,
+      facilityId: 'f1',
+      facilityName: 'Main Hospital',
+      departments: [{ id: 'd9', name: 'Signed department' }],
     });
-    expect(settingsSessionScope({ id: 'f1', name: 'Main Hospital' }, 'd9').departments).toEqual([
-      { id: 'd9', name: 'Signed department' },
-    ]);
+    const unsigned = { signed: false, facilityId: '', facilityName: '', departments: [] };
+    expect(
+      settingsSessionScope(
+        { id: 'f2', name: 'City Clinic' },
+        { facilityId: 'f1', departmentId: 'd9' },
+      ),
+    ).toEqual(unsigned);
+    expect(settingsSessionScope(main, null)).toEqual(unsigned);
+    expect(settingsSessionScope(null, { facilityId: 'f1' })).toEqual(unsigned);
+  });
+
+  it('sends no request after a switch away from the bearer facility', async () => {
+    const claims = { facilityId: 'f1', departmentId: 'd9' };
+    let selected = { id: 'f1', name: 'Main Hospital' };
+    const calls: HttpCall[] = [];
+    const send = async (call: HttpCall): Promise<HttpReply> => {
+      calls.push(call);
+      return { status: 200, body: [{ id: 'r1', value: 3, cleared: false }] };
+    };
+    const api = new HttpSettingsApi(send, '/api/', [KEY], () =>
+      settingsSessionScope(selected, claims),
+    );
+    const before = await api.get(KEY.key);
+    expect(before.overrides.map((o) => o.scopeId)).toEqual([null, 'f1', 'd9']);
+    selected = { id: 'f2', name: 'City Clinic' };
+    const sent = calls.length;
+    await expect(api.get(KEY.key)).rejects.toEqual(new SettingsError('invalid-scope'));
+    await expect(
+      api.setOverride(KEY.key, {
+        level: 'department',
+        scopeId: 'd9',
+        value: 2,
+        expectedVersion: 1,
+      }),
+    ).rejects.toEqual(new SettingsError('invalid-scope'));
+    expect(calls.length).toBe(sent);
+    expect(await api.departments('f2')).toEqual([]);
   });
 
   it('offers only the session facility departments', async () => {

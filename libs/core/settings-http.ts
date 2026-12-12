@@ -20,20 +20,31 @@ const ERRORS: Partial<Record<number, SettingsError['code']>> = {
 
 /** Session scope the configuration service derives from the signed facility session. */
 export interface SettingsSessionScope {
+  /** The selected facility is the bearer session's facility. */
+  signed: boolean;
   facilityId: string;
   facilityName: string;
   departments: { id: string; name: string }[];
 }
 
-/** Live CFG-S01 scope: the selected facility and the signed department claim, if any. */
+/**
+ * Live CFG-S01 scope from the bearer session: the service checks X-Facility-Id against the bearer
+ * `facility_id` claim and takes the department from `department_id`. A shell facility other than
+ * the bearer facility is not signed, so the adapter refuses it instead of sending the request.
+ */
 export function settingsSessionScope(
-  facility: { id: string; name: string } | null,
-  departmentId: string | undefined,
+  selected: { id: string; name: string } | null,
+  claims: { facilityId?: string; departmentId?: string } | null,
 ): SettingsSessionScope {
+  const signed = !!selected && !!claims?.facilityId && selected.id === claims.facilityId;
   return {
-    facilityId: facility?.id ?? '',
-    facilityName: facility?.name ?? '',
-    departments: departmentId ? [{ id: departmentId, name: 'Signed department' }] : [],
+    signed,
+    facilityId: signed ? selected.id : '',
+    facilityName: signed ? selected.name : '',
+    departments:
+      signed && claims?.departmentId
+        ? [{ id: claims.departmentId, name: 'Signed department' }]
+        : [],
   };
 }
 
@@ -100,6 +111,7 @@ export class HttpSettingsApi extends SettingsApi {
 
   async get(key: string): Promise<SettingDetail> {
     const definition = this.keyOf(key);
+    if (!this.scope.signed) throw new SettingsError('invalid-scope');
     const overrides: SettingOverride[] = [];
     // The service refuses department history when the signed session has no department.
     const levels: OverrideLevel[] = this.scope.departments.length
@@ -142,7 +154,9 @@ export class HttpSettingsApi extends SettingsApi {
 
   async setOverride(key: string, change: OverrideChange) {
     this.keyOf(key);
-    if (change.scopeId !== this.scopeOf(change.level).id) throw new SettingsError('invalid-scope');
+    if (!this.scope.signed || change.scopeId !== this.scopeOf(change.level).id) {
+      throw new SettingsError('invalid-scope');
+    }
     const ids = this.revisions.get(`${key}|${change.level}`) ?? [];
     if (change.expectedVersion !== ids.length) throw new SettingsError('conflict');
     const current = ids[0];

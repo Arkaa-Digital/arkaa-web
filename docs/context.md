@@ -333,7 +333,10 @@ when the session has a department). Writes send
 `PUT .../overrides/{LEVEL}` with a fresh `Idempotency-Key` and `If-Match` (quoted revision id, or
 `"none"` for the first change); 400/404/409 become `invalid-value`/`unknown-key`/`conflict`. The
 service derives scope from the signed session, so another facility answers `invalid-scope`
-without a call; the department scope is the signed `department_id` claim (`settingsSessionScope`). The screen
+without a call; the scope comes from the bearer session (`settingsSessionScope`): the service checks
+`X-Facility-Id` against the bearer `facility_id` claim, so the adapter works only while the shell
+facility is that facility (department from `department_id`); after a switch to another facility it
+answers `invalid-scope` without a request until the sign-in issues a token for that facility. The screen
 uses it only when `/assets/config.json` lists `"settings"` in `liveApis`; the platform catalog
 (`config_key_master`) must hold the same keys, otherwise reads and writes answer `unknown-key`.
 NUM-S01 keeps the in-memory `NumberSeriesApi` (no number series HTTP path in the contract).
