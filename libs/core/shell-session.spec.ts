@@ -56,13 +56,13 @@ describe('ShellSession', () => {
   it('takes permissions from the signed facility selection on the auth service', async () => {
     const select = vi.fn(async (id: string) => ({
       facilityToken: `signed-${id}`,
-      permissions: ['CFG.SETTING.VIEW'],
+      permissions: ['CFG.SETTINGS.VIEW'],
     }));
     const { shell } = session(undefined, { select });
     await shell.start();
     expect(select).toHaveBeenCalledWith('F1');
     expect(shell.facilityToken()).toBe('signed-F1');
-    expect(shell.permissions()).toEqual(['CFG.SETTING.VIEW']);
+    expect(shell.permissions()).toEqual(['CFG.SETTINGS.VIEW']);
   });
 
   it('applies only the latest of overlapping facility switches', async () => {
@@ -80,19 +80,19 @@ describe('ShellSession', () => {
     await shell.start();
     const first = shell.selectFacility('F1');
     const second = shell.selectFacility('F2');
-    pending['F2']?.(['CFG.SETTING.VIEW']);
+    pending['F2']?.(['CFG.SETTINGS.VIEW']);
     await second;
     pending['F1']?.(['TEN.ORG.VIEW']);
     await first;
     expect(shell.facilities.current()?.id).toBe('F2');
     expect(shell.facilityToken()).toBe('signed-F2');
-    expect(shell.permissions()).toEqual(['CFG.SETTING.VIEW']);
+    expect(shell.permissions()).toEqual(['CFG.SETTINGS.VIEW']);
   });
 
   it('grants nothing in a live session until a facility choice is signed', async () => {
     const select = vi.fn(async (id: string) => ({
       facilityToken: `signed-${id}`,
-      permissions: ['CFG.SETTING.VIEW'],
+      permissions: ['CFG.SETTINGS.VIEW'],
     }));
     const { shell } = session(undefined, { select }, [
       { id: 'F1', name: 'Main hospital' },
@@ -103,7 +103,7 @@ describe('ShellSession', () => {
     expect(select).not.toHaveBeenCalled();
     expect(shell.permissions()).toEqual([]);
     await shell.selectFacility('F2');
-    expect(shell.permissions()).toEqual(['CFG.SETTING.VIEW']);
+    expect(shell.permissions()).toEqual(['CFG.SETTINGS.VIEW']);
   });
 
   it('grants nothing while a facility selection is refused', async () => {

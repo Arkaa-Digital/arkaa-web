@@ -18,7 +18,7 @@ export const SHELL_MENU: MenuItem[] = [
     permission: 'IAM.ROLE.VIEW',
     module: 'IAM',
   },
-  { label: 'Settings', route: '/admin/settings', permission: 'CFG.SETTING.VIEW', module: 'CFG' },
+  { label: 'Settings', route: '/admin/settings', permission: 'CFG.SETTINGS.VIEW', module: 'CFG' },
   {
     label: 'Number series',
     route: '/admin/number-series',

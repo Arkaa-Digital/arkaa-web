@@ -194,7 +194,7 @@ bootstrapApplication(Shell, {
             // CFG-S01; WEB-006 swaps in the HTTP adapter from CORE-031.
             path: 'admin/settings',
             canMatch: [canViewRemote],
-            data: { permission: 'CFG.SETTING.VIEW' },
+            data: { permission: 'CFG.SETTINGS.VIEW' },
             providers: SETTINGS_ROUTE_PROVIDERS,
             loadComponent: settingsPage,
           },

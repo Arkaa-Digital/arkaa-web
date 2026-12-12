@@ -334,6 +334,8 @@ refused, and only the latest of overlapping facility switches applies its result
 selection is bound to the bearer token, so it must be renewed after a token refresh. Without
 "auth" the permissions from `GET /api/v1/me` apply (compact demo preview session). IAM-S01..S03
 keep the in-memory adapters: the contract has no user or role administration path yet.
+The Settings menu and route use the published `CFG.SETTINGS.VIEW` (CORE-031); `toSessionInfo` reads
+the compact preview's older `CFG.SETTING.VIEW` as that code so the preview menu is unchanged.
 
 WEB-008 part 1 adds `HttpPipelineApi` (`libs/core/pipelines-http.ts`) for pipelines (kind PIPELINE)
 on the workflow service (CORE-016, `/api/workflow/v1/pipelines`): upload the JSON definition as a

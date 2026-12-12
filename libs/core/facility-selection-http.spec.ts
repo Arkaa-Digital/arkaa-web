@@ -19,12 +19,12 @@ describe('HttpFacilitySelectionApi (shell sign-in step 3 on CORE-007)', () => {
       'POST /api/auth/v1/me/facility': { status: 200, body: { facilityToken: 'signed' } },
       'GET /api/auth/v1/me/permissions': {
         status: 200,
-        body: ['TEN.ORG.VIEW', 'CFG.SETTING.VIEW'],
+        body: ['TEN.ORG.VIEW', 'CFG.SETTINGS.VIEW'],
       },
     });
     expect(await api.select(FACILITY)).toEqual({
       facilityToken: 'signed',
-      permissions: ['TEN.ORG.VIEW', 'CFG.SETTING.VIEW'],
+      permissions: ['TEN.ORG.VIEW', 'CFG.SETTINGS.VIEW'],
     });
     expect(calls).toEqual([
       { method: 'POST', url: '/api/auth/v1/me/facility', body: { facilityId: FACILITY } },
