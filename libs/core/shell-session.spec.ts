@@ -15,12 +15,13 @@ const INFO: SessionInfo = {
 function session(
   payload: object = { sub: 'u-1', tenant_id: 't-1', preferred_username: 'demo' },
   selection: { select: (id: string) => Promise<unknown> } | null = null,
+  facilities: SessionInfo['facilities'] = INFO.facilities,
 ) {
   const oidc = {
     getPayloadFromAccessToken: vi.fn(() => of(payload)),
     logoff: vi.fn(() => of(null)),
   };
-  const load = vi.fn(() => of(INFO));
+  const load = vi.fn(() => of({ ...INFO, facilities }));
   const injector = Injector.create({
     providers: [
       { provide: OidcSecurityService, useValue: oidc },
@@ -61,6 +62,47 @@ describe('ShellSession', () => {
     await shell.start();
     expect(select).toHaveBeenCalledWith('F1');
     expect(shell.facilityToken()).toBe('signed-F1');
+    expect(shell.permissions()).toEqual(['CFG.SETTING.VIEW']);
+  });
+
+  it('applies only the latest of overlapping facility switches', async () => {
+    const pending: Record<string, (grant: string[]) => void> = {};
+    const select = vi.fn(
+      (id: string) =>
+        new Promise((resolve) => {
+          pending[id] = (permissions) => resolve({ facilityToken: `signed-${id}`, permissions });
+        }),
+    );
+    const { shell } = session(undefined, { select }, [
+      { id: 'F1', name: 'Main hospital' },
+      { id: 'F2', name: 'City clinic' },
+    ]);
+    await shell.start();
+    const first = shell.selectFacility('F1');
+    const second = shell.selectFacility('F2');
+    pending['F2']?.(['CFG.SETTING.VIEW']);
+    await second;
+    pending['F1']?.(['TEN.ORG.VIEW']);
+    await first;
+    expect(shell.facilities.current()?.id).toBe('F2');
+    expect(shell.facilityToken()).toBe('signed-F2');
+    expect(shell.permissions()).toEqual(['CFG.SETTING.VIEW']);
+  });
+
+  it('grants nothing in a live session until a facility choice is signed', async () => {
+    const select = vi.fn(async (id: string) => ({
+      facilityToken: `signed-${id}`,
+      permissions: ['CFG.SETTING.VIEW'],
+    }));
+    const { shell } = session(undefined, { select }, [
+      { id: 'F1', name: 'Main hospital' },
+      { id: 'F2', name: 'City clinic' },
+    ]);
+    expect(shell.permissions()).toEqual([]);
+    await shell.start();
+    expect(select).not.toHaveBeenCalled();
+    expect(shell.permissions()).toEqual([]);
+    await shell.selectFacility('F2');
     expect(shell.permissions()).toEqual(['CFG.SETTING.VIEW']);
   });
 

@@ -33,7 +33,10 @@ export class ShellSession {
   private readonly api = inject(SessionApi);
   private readonly selection = inject(FACILITY_SELECTION);
   private readonly info = signal<SessionInfo | null>(null);
-  private readonly selected = signal<string[] | null>(null);
+  /** Live: empty until a signed selection succeeds; null keeps the GET /api/v1/me permissions. */
+  private readonly selected = signal<string[] | null>(this.selection ? [] : null);
+  /** Only the latest facility choice may apply its result. */
+  private choice = 0;
 
   readonly user = signal<UserClaims | null>(null);
   readonly facilities = new FacilityStore(deviceStorage());
@@ -62,9 +65,11 @@ export class ShellSession {
   async selectFacility(facilityId: string): Promise<void> {
     this.facilities.select(facilityId);
     if (!this.selection) return;
+    const choice = ++this.choice;
     this.facilityToken.set(null);
     this.selected.set([]);
     const result = await this.selection.select(facilityId);
+    if (choice !== this.choice) return;
     this.facilityToken.set(result.facilityToken);
     this.selected.set(result.permissions);
   }
