@@ -16,7 +16,10 @@ import { withArkaaHeaders } from './headers';
 import { API_INTERCEPTORS } from './http-chain';
 import { SessionApi } from './session';
 import { HttpSessionApi } from './session-http';
-import { API_BASE_URL, ShellSession } from './shell-session';
+import { HttpFacilitySelectionApi } from './facility-selection-http';
+import { httpClientSend } from './organisation-http';
+import { isLiveApi } from './runtime-config';
+import { API_BASE_URL, FACILITY_SELECTION, ShellSession } from './shell-session';
 import { TokenMemoryStorage } from './token-storage';
 
 export { buildMenu, type MenuItem } from './menu';
@@ -48,7 +51,7 @@ export {
   retryDelay,
 } from './http-resilience';
 export { refreshOn401Interceptor, TokenRefresh } from './token-refresh';
-export { API_BASE_URL, ShellSession } from './shell-session';
+export { API_BASE_URL, FACILITY_SELECTION, ShellSession } from './shell-session';
 export { PatientBannerSlot } from './patient-banner';
 export { DraftStore, type Drafts, IdleTimer, idleMinutes, type IdleSetting } from './idle';
 export { DRAFT_STORAGE, IDLE_SETTING, IdleSession } from './idle-session';
@@ -123,6 +126,15 @@ export function provideArkaaAuth(config: ArkaaAuthConfig): EnvironmentProviders 
         const http = inject(HttpClient);
         return new HttpSessionApi((url) => http.get<unknown>(url), config.apiBaseUrl);
       },
+    },
+    {
+      // WEB-005: facility selection and permissions from the auth service (CORE-007) when the
+      // runtime config lists "auth" in liveApis; otherwise the GET /api/v1/me permissions apply.
+      provide: FACILITY_SELECTION,
+      useFactory: () =>
+        isLiveApi('auth')
+          ? new HttpFacilitySelectionApi(httpClientSend(inject(HttpClient)), config.apiBaseUrl)
+          : null,
     },
   ]);
 }
@@ -260,3 +272,9 @@ export * from './organisation-structure';
 export * from './organisation-http';
 export * from './global-indicators-http';
 export * from './pipelines-http';
+export {
+  type FacilitySelection,
+  FacilitySelectionError,
+  type FacilitySelectionErrorCode,
+  HttpFacilitySelectionApi,
+} from './facility-selection-http';

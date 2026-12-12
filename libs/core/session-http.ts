@@ -21,6 +21,14 @@ function named(value: unknown, field: string): { id: string; name: string } {
   return { id: item.id, name: item.name };
 }
 
+/**
+ * Permission codes of the compact preview session that predate the published service codes; they
+ * are read as the published code so the preview keeps its menu (CORE-031 uses CFG.SETTINGS.VIEW).
+ */
+const PREVIEW_CODES: Readonly<Record<string, string>> = {
+  'CFG.SETTING.VIEW': 'CFG.SETTINGS.VIEW',
+};
+
 /** Maps the CORE-034 contract to what the shell uses; a response off the contract stops sign-in. */
 export function toSessionInfo(body: unknown): SessionInfo {
   if (typeof body !== 'object' || body === null) throw new Error('Session response is empty');
@@ -30,7 +38,9 @@ export function toSessionInfo(body: unknown): SessionInfo {
   if (typeof user?.displayName !== 'string') throw new Error('Session response: user missing');
   return {
     facilities: me['facilities'].map((facility) => named(facility, 'facilities')),
-    permissions: strings(me['permissions'], 'permissions'),
+    permissions: strings(me['permissions'], 'permissions').map(
+      (code) => PREVIEW_CODES[code] ?? code,
+    ),
     licences: strings(me['licensedModules'], 'licensedModules'),
     displayName: user.displayName,
     tenantName: named(me['tenant'], 'tenant').name,

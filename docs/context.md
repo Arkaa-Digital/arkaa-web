@@ -324,6 +324,19 @@ values, so adding, reordering and deactivating answer `locked-value` without a c
 uses it only when `/assets/config.json` lists `"global-indicators"` in `liveApis`; otherwise it
 keeps the in-memory adapter.
 
+WEB-005 adds `HttpFacilitySelectionApi` (`libs/core/facility-selection-http.ts`) for shell sign-in
+step 3 on the auth service (CORE-007): `POST /api/auth/v1/me/facility` signs the choice, then
+`GET /api/auth/v1/me/permissions` with `X-Facility-Token` returns the effective permissions;
+401/403 become `session-ended`/`not-assigned`. `ShellSession.selectFacility` uses it when
+`FACILITY_SELECTION` is set (`liveApis: ["auth"]`): permissions and `facilityToken` follow the
+signed selection, start empty, are cleared while a new selection runs, stay empty when it is
+refused, and only the latest of overlapping facility switches applies its result. The
+selection is bound to the bearer token, so it must be renewed after a token refresh. Without
+"auth" the permissions from `GET /api/v1/me` apply (compact demo preview session). IAM-S01..S03
+keep the in-memory adapters: the contract has no user or role administration path yet.
+The Settings menu and route use the published `CFG.SETTINGS.VIEW` (CORE-031); `toSessionInfo` reads
+the compact preview's older `CFG.SETTING.VIEW` as that code so the preview menu is unchanged.
+
 WEB-008 part 1 adds `HttpPipelineApi` (`libs/core/pipelines-http.ts`) for pipelines (kind PIPELINE)
 on the workflow service (CORE-016, `/api/workflow/v1/pipelines`): upload the JSON definition as a
 new version, read a version, dry-run on sample rows and references, publish with sample rows (the
