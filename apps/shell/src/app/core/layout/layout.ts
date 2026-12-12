@@ -266,7 +266,8 @@ export class Layout {
   /** BR-SHL-03: switching facility closes patient context and returns home. */
   protected choose(facilityId: string) {
     const switching = this.facility() !== null;
-    this.session.facilities.select(facilityId);
+    // A refused selection leaves no permissions (fail closed); the menu shows Home only.
+    this.session.selectFacility(facilityId).catch(() => undefined);
     if (switching) {
       this.banner.clear();
       void this.router.navigateByUrl('/');
