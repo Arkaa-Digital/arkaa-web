@@ -41,7 +41,7 @@ export class HttpSettingsApi extends SettingsApi {
     private readonly send: HttpSend,
     private readonly apiBaseUrl: string,
     private readonly catalog: readonly SettingKey[],
-    private readonly scope: SettingsSessionScope,
+    private readonly session: () => SettingsSessionScope,
     private readonly requestKey: () => string = () => crypto.randomUUID(),
   ) {
     super();
@@ -65,6 +65,10 @@ export class HttpSettingsApi extends SettingsApi {
     const found = this.catalog.find((k) => k.key === key);
     if (!found) throw new SettingsError('unknown-key');
     return found;
+  }
+
+  private get scope(): SettingsSessionScope {
+    return this.session();
   }
 
   private scopeOf(level: OverrideLevel): { id: string | null; name: string } {

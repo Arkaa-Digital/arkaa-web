@@ -27,7 +27,16 @@ function fake(replies: Record<string, HttpReply>) {
     calls.push(call);
     return replies[`${call.method} ${call.url}`] ?? { status: 200, body: [] };
   };
-  return { calls, api: new HttpSettingsApi(send, '/api/', [KEY], SCOPE, () => 'req-1') };
+  return {
+    calls,
+    api: new HttpSettingsApi(
+      send,
+      '/api/',
+      [KEY],
+      () => SCOPE,
+      () => 'req-1',
+    ),
+  };
 }
 
 describe('HttpSettingsApi (CFG-S01 on CORE-031)', () => {

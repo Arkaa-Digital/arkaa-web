@@ -324,6 +324,18 @@ values, so adding, reordering and deactivating answer `locked-value` without a c
 uses it only when `/assets/config.json` lists `"global-indicators"` in `liveApis`; otherwise it
 keeps the in-memory adapter.
 
+WEB-006 part 2 adds `HttpSettingsApi` (`libs/core/settings-http.ts`): CFG-S01 against the
+configuration service (CORE-031, `/api/configuration/v1/settings`). Key names, types and ranges
+come from `SETTING_CATALOG` until the service publishes key metadata; values are the latest
+revision per level (`.../overrides/{LEVEL}/versions`, cleared levels skipped). Writes send
+`PUT .../overrides/{LEVEL}` with a fresh `Idempotency-Key` and `If-Match` (quoted revision id, or
+`"none"` for the first change); 400/404/409 become `invalid-value`/`unknown-key`/`conflict`. The
+service derives scope from the signed session, so another facility answers `invalid-scope`
+without a call and department overrides wait for the organisation department lookup. The screen
+uses it only when `/assets/config.json` lists `"settings"` in `liveApis`; the platform catalog
+(`config_key_master`) must hold the same keys, otherwise reads and writes answer `unknown-key`.
+NUM-S01 keeps the in-memory `NumberSeriesApi` (no number series HTTP path in the contract).
+
 WEB-008 part 1 adds `HttpPipelineApi` (`libs/core/pipelines-http.ts`) for pipelines (kind PIPELINE)
 on the workflow service (CORE-016, `/api/workflow/v1/pipelines`): upload the JSON definition as a
 new version, read a version, dry-run on sample rows and references, publish with sample rows (the
