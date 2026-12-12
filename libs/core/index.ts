@@ -260,3 +260,9 @@ export * from './organisation-structure';
 export * from './organisation-http';
 export * from './global-indicators-http';
 export * from './pipelines-http';
+export {
+  type FacilitySelection,
+  FacilitySelectionError,
+  type FacilitySelectionErrorCode,
+  HttpFacilitySelectionApi,
+} from './facility-selection-http';
