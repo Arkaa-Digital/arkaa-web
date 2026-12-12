@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HttpCall, HttpReply } from './organisation-http';
 import { SettingsError, type SettingKey } from './settings';
-import { HttpSettingsApi } from './settings-http';
+import { HttpSettingsApi, settingsSessionScope } from './settings-http';
 
 const KEY: SettingKey = {
   key: 'cfg:bill.discount.max_percent_without_approval',
@@ -140,6 +140,63 @@ describe('HttpSettingsApi (CFG-S01 on CORE-031)', () => {
       api.setOverride(KEY.key, { level: 'tenant', scopeId: null, value: 4, expectedVersion: 0 }),
     ).rejects.toEqual(new SettingsError('conflict'));
     await expect(api.get('cfg:unknown')).rejects.toEqual(new SettingsError('unknown-key'));
+  });
+
+  it('loads a tenant-only key when the service refuses the other levels', async () => {
+    const { api } = fake({
+      [`GET ${BASE}/TENANT/versions`]: {
+        status: 200,
+        body: [{ id: 'r1', value: 6, cleared: false }],
+      },
+      [`GET ${BASE}/FACILITY/versions`]: { status: 400, body: { code: 'CFG-INVALID-VALUE' } },
+      [`GET ${BASE}/DEPARTMENT/versions`]: { status: 400, body: { code: 'CFG-INVALID-VALUE' } },
+    });
+    const detail = await api.get(KEY.key);
+    expect(detail.overrides.map((o) => [o.level, o.value])).toEqual([['tenant', 6]]);
+  });
+
+  it('still reports other history failures', async () => {
+    const { api } = fake({ [`GET ${BASE}/TENANT/versions`]: { status: 404, body: {} } });
+    await expect(api.get(KEY.key)).rejects.toEqual(new SettingsError('unknown-key'));
+  });
+
+  it('reads and sets a department override in a session with a signed department', async () => {
+    const { api, calls } = fake(
+      {
+        [`GET ${BASE}/DEPARTMENT/versions`]: {
+          status: 200,
+          body: [{ id: 'r7', value: 3, cleared: false }],
+        },
+      },
+      settingsSessionScope({ id: 'f1', name: 'Main Hospital' }, 'd9'),
+    );
+    const detail = await api.get(KEY.key);
+    expect(detail.overrides).toEqual([
+      expect.objectContaining({ level: 'department', scopeId: 'd9', value: 3, version: 1 }),
+    ]);
+    await api.setOverride(KEY.key, {
+      level: 'department',
+      scopeId: 'd9',
+      value: 2,
+      expectedVersion: 1,
+    });
+    expect(calls.find((c) => c.method === 'PUT')).toEqual(
+      expect.objectContaining({
+        url: `${BASE}/DEPARTMENT`,
+        headers: expect.objectContaining({ 'If-Match': '"r7"' }),
+      }),
+    );
+  });
+
+  it('builds the live scope from the facility and the signed department claim', () => {
+    expect(settingsSessionScope(null, undefined)).toEqual({
+      facilityId: '',
+      facilityName: '',
+      departments: [],
+    });
+    expect(settingsSessionScope({ id: 'f1', name: 'Main Hospital' }, 'd9').departments).toEqual([
+      { id: 'd9', name: 'Signed department' },
+    ]);
   });
 
   it('offers only the session facility departments', async () => {

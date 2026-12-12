@@ -18,6 +18,13 @@ describe('readClaims', () => {
     });
   });
 
+  it('reads the signed department scope when the token carries one', () => {
+    expect(readClaims({ sub: 'user-1', tenant_id: 't-1', department_id: 'd-1' }).departmentId).toBe(
+      'd-1',
+    );
+    expect(readClaims({ sub: 'user-1', tenant_id: 't-1' })).not.toHaveProperty('departmentId');
+  });
+
   it('rejects a token without a tenant', () => {
     expect(() => readClaims({ sub: 'user-1', realm_access: { roles: [] } })).toThrow(/tenant/);
   });

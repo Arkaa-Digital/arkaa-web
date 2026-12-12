@@ -7,6 +7,7 @@ import {
   InMemoryNumberSeriesApi,
   isLiveApi,
   SETTING_CATALOG,
+  settingsSessionScope,
   ShellSession,
   InMemoryRoleApi,
   InMemoryUserApi,
@@ -40,7 +41,7 @@ export const rolesPage = () => import('./feature-roles').then((m) => m.Roles);
 /**
  * CFG-S01: the configuration service (CORE-031) when the runtime config lists "settings" in
  * liveApis, otherwise the in-memory adapter with synthetic data. Live writes apply to the signed
- * session facility; department overrides wait for the organisation department lookup.
+ * session facility and the signed department claim.
  */
 export function settingsApi(): SettingsApi {
   if (!isLiveApi('settings')) return new InMemorySettingsApi();
@@ -49,14 +50,7 @@ export function settingsApi(): SettingsApi {
     httpClientSend(inject(HttpClient)),
     inject(API_BASE_URL),
     SETTING_CATALOG,
-    () => {
-      const facility = session.facilities.current();
-      return {
-        facilityId: facility?.id ?? '',
-        facilityName: facility?.name ?? '',
-        departments: [],
-      };
-    },
+    () => settingsSessionScope(session.facilities.current(), session.user()?.departmentId),
   );
 }
 

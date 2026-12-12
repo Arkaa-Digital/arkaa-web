@@ -223,7 +223,7 @@ export {
   validateSetting,
 } from './settings';
 export { InMemorySettingsApi, SETTING_CATALOG } from './settings-memory';
-export { HttpSettingsApi, type SettingsSessionScope } from './settings-http';
+export { HttpSettingsApi, settingsSessionScope, type SettingsSessionScope } from './settings-http';
 export {
   validateWorkflow,
   WorkflowApi,

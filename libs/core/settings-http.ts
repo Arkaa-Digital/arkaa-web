@@ -25,6 +25,18 @@ export interface SettingsSessionScope {
   departments: { id: string; name: string }[];
 }
 
+/** Live CFG-S01 scope: the selected facility and the signed department claim, if any. */
+export function settingsSessionScope(
+  facility: { id: string; name: string } | null,
+  departmentId: string | undefined,
+): SettingsSessionScope {
+  return {
+    facilityId: facility?.id ?? '',
+    facilityName: facility?.name ?? '',
+    departments: departmentId ? [{ id: departmentId, name: 'Signed department' }] : [],
+  };
+}
+
 /**
  * CFG-S01 against the configuration service (CORE-031, /api/configuration/v1/settings).
  * The service owns values and revisions; key names, types and ranges come from the screen
@@ -95,7 +107,8 @@ export class HttpSettingsApi extends SettingsApi {
       : ['tenant', 'facility'];
     for (const level of levels) {
       const path = `/${encodeURIComponent(key)}/overrides/${level.toUpperCase()}/versions`;
-      const items = ((await this.call({ method: 'GET', url: this.url(path) })) as Json[]) ?? [];
+      // A level outside the key's allowed scope levels answers 400: the key has no override there.
+      const items = await this.history(path);
       const ids = items.map((item) => String(item['id']));
       this.revisions.set(`${key}|${level}`, ids);
       // History is newest first (effective_from DESC).
@@ -112,6 +125,15 @@ export class HttpSettingsApi extends SettingsApi {
       });
     }
     return { key: definition, overrides };
+  }
+
+  private async history(path: string): Promise<Json[]> {
+    try {
+      return ((await this.call({ method: 'GET', url: this.url(path) })) as Json[]) ?? [];
+    } catch (error) {
+      if (error instanceof SettingsError && error.code === 'invalid-value') return [];
+      throw error;
+    }
   }
 
   async departments(facilityId: string) {
