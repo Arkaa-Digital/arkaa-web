@@ -26,6 +26,11 @@ describe('GET /api/v1/me adapter (CORE-034)', () => {
     });
   });
 
+  it('reads the preview settings grant as the published code', () => {
+    const info = toSessionInfo({ ...ME, permissions: ['TEN.ORG.VIEW', 'CFG.SETTING.VIEW'] });
+    expect(info.permissions).toEqual(['TEN.ORG.VIEW', 'CFG.SETTINGS.VIEW']);
+  });
+
   it('refuses a response that does not match the contract', () => {
     expect(() => toSessionInfo({ ...ME, facilities: undefined })).toThrow(/facilities/);
     expect(() => toSessionInfo({ ...ME, permissions: [3] })).toThrow(/permissions/);
