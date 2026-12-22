@@ -1,6 +1,6 @@
 /** Class recipes for the libs/ui primitives. Colours come from tokens.css only. */
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger';
 export type ButtonSize = 'default' | 'compact';
 
 const BUTTON_BASE =
@@ -10,8 +10,14 @@ const BUTTON_BASE =
 
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-primary-contrast hover:bg-primary-dark',
-  secondary: 'border border-border-strong bg-surface text-text hover:bg-row-hover',
+  secondary:
+    'border border-border-strong bg-surface text-text hover:bg-row-hover ' +
+    'aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent-text',
   ghost: 'bg-transparent text-primary hover:bg-row-hover',
+  /** Top bar and menu rows: text colour at rest, accent wash on hover and while its panel is open. */
+  quiet:
+    'bg-transparent text-text hover:bg-accent-soft hover:text-accent-text ' +
+    'aria-expanded:bg-accent-soft aria-expanded:text-accent-text aria-pressed:bg-accent-soft aria-pressed:text-accent-text',
   danger: 'bg-error text-primary-contrast hover:opacity-90',
 };
 

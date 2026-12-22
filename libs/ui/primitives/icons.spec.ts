@@ -25,4 +25,27 @@ describe('icon set', () => {
       expect(ICON_NAMES).toContain(name);
     }
   });
+
+  it('covers the shell top bar, navigation and Administration panel', () => {
+    for (const name of [
+      'building',
+      'bell',
+      'help',
+      'patients',
+      'tasks',
+      'sliders',
+      'checklist',
+      'workflow',
+      'lock',
+      'key',
+      'audit-log',
+      'keyboard',
+      'globe',
+      'sun',
+      'sign-out',
+      'module',
+    ] as const) {
+      expect(ICON_NAMES).toContain(name);
+    }
+  });
 });
