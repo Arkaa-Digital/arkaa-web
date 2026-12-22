@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
-import { readyForBaseline, shot } from './visual';
+import { expectAccessible, readyForBaseline, shot } from './visual';
 
 test('adds a Global Indicator value and rejects a duplicate code', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
@@ -121,5 +121,19 @@ for (const [width, height] of [
     await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
     await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`masters-${width}.png`, shot(page));
+    await expectAccessible(page);
+    // Edit state: inline input with Cancel and Save, then the Add value drawer.
+    const first = page
+      .getByRole('list', { name: /values$/ })
+      .getByRole('listitem')
+      .first();
+    await first.getByRole('button', { name: /^Actions for / }).click();
+    await page.getByRole('menuitem', { name: 'Edit' }).click();
+    await expect(first.getByRole('button', { name: 'Save' })).toBeVisible();
+    await expectAccessible(page);
+    await first.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Add value' }).click();
+    await expect(page.getByRole('dialog', { name: 'Add value' })).toBeVisible();
+    await expectAccessible(page);
   });
 }
