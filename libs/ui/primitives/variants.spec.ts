@@ -11,6 +11,13 @@ describe('button classes', () => {
     expect(buttonClasses('danger', 'default', false)).toContain('bg-error');
   });
 
+  it('keeps quiet buttons in text colour and marks an open panel with the accent wash', () => {
+    const quiet = buttonClasses('quiet', 'default', true);
+    expect(quiet).toContain('text-text');
+    expect(quiet).toContain('aria-expanded:bg-accent-soft');
+    expect(quiet).toContain('aria-pressed:text-accent-text');
+  });
+
   it('keeps a 40px target by default and a 32px one in compact density', () => {
     expect(buttonClasses('primary', 'default', false)).toContain('min-h-10');
     expect(buttonClasses('primary', 'compact', false)).toContain('min-h-8');

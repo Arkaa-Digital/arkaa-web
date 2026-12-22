@@ -43,6 +43,7 @@ let nextId = 0;
       [size]="size()"
       [iconOnly]="iconOnly()"
       [label]="label()"
+      [class]="iconOnly() && chevron() ? 'w-auto! px-2!' : ''"
       [id]="id + '-trigger'"
       aria-haspopup="menu"
       [attr.aria-expanded]="open()"
@@ -53,6 +54,9 @@ let nextId = 0;
       <ng-content select="[arkaaMenuTrigger]" />
       @if (!iconOnly()) {
         {{ label() }}
+      }
+      @if (chevron()) {
+        <arkaa-icon name="chevron-down" [size]="16" />
       }
     </button>
     @if (open()) {
@@ -103,6 +107,8 @@ export class Menu {
   readonly size = input<'default' | 'compact'>('default');
   readonly iconOnly = input(false);
   readonly align = input<'start' | 'end'>('start');
+  /** Shows a chevron after the label, e.g. on a switcher whose label is the current choice. */
+  readonly chevron = input(false);
   readonly selected = output<string>();
 
   protected readonly id = `arkaa-menu-${nextId++}`;

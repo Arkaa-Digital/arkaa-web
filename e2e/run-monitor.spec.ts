@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 
 test('opens a failed run, sees masked patient data and retries it', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Run monitor' })
-    .click();
+  await openAdmin(page, 'Workflows', 'Runs');
   await expect(page.getByRole('heading', { name: 'Run monitor', level: 1 })).toBeVisible();
   await page.getByLabel('Status').selectOption('FAILED');
   const runs = page.getByRole('table', { name: 'Workflow runs' });

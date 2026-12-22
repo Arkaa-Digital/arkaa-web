@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 
 test('overrides a number setting for a facility and rejects an out-of-range value', async ({
@@ -7,10 +8,7 @@ test('overrides a number setting for a facility and rejects an out-of-range valu
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Settings' })
-    .click();
+  await openAdmin(page, 'Settings');
   await expect(page.getByRole('heading', { name: 'Configuration Centre' })).toBeVisible();
 
   await page.getByLabel('Search settings').fill('discount');

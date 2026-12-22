@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 
 test('clones a default role, ticks a permission and saves', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Roles and permissions' })
-    .click();
+  await openAdmin(page, 'Users and roles', 'Roles');
 
   await page.getByRole('button', { name: 'Front desk (template)' }).click();
   await expect(page.getByText('Default role: a read-only template.')).toBeVisible();

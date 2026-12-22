@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 
 test('adds a Global Indicator value and rejects a duplicate code', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Masters' })
-    .click();
+  await openAdmin(page, 'Masters');
   await expect(page.getByRole('heading', { name: 'Global Indicators' })).toBeVisible();
 
   await page.getByLabel('Search indicators').fill('title');

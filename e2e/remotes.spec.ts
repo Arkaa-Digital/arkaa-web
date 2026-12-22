@@ -21,7 +21,9 @@ test('loads a licensed module from its remote only when opened', async ({ page }
   await expect(page.getByRole('heading', { name: 'Module template' })).toBeVisible();
   expect(entries).toEqual(['http://127.0.0.1:4201/remoteEntry.json']);
   // Shell frame stays: the remote renders inside the layout.
-  await expect(page.getByLabel('Facility')).toBeVisible();
+  await expect(
+    page.getByRole('banner').getByRole('button', { name: 'Main Hospital' }),
+  ).toBeVisible();
 });
 
 test('opens a remote route from a deep link after sign-in', async ({ page }) => {

@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 
 test('departments list the facility departments and add one', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Departments' })
-    .click();
+  await openAdmin(page, 'Organisation', 'Departments');
   const table = page.getByRole('table', { name: 'Departments' });
   await expect(table.getByRole('row', { name: /GEN-MED/ })).toContainText('CC-100 Medicine');
   await page.getByRole('button', { name: 'Add department' }).click();
