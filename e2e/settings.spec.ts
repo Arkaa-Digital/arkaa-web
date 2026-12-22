@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
+import { readyForBaseline, SHOT } from './visual';
 
 test('overrides a number setting for a facility and rejects an out-of-range value', async ({
   page,
@@ -53,9 +54,6 @@ test('the Configuration Centre is not reachable without the settings permission'
   await expect(page.getByRole('heading', { name: 'Not available yet' })).toBeVisible();
 });
 
-/** Same tolerance as the catalog baselines: font anti-aliasing differs slightly between hosts. */
-const SHOT = { animations: 'disabled', maxDiffPixelRatio: 0.02 } as const;
-
 for (const [width, height] of [
   [1440, 900],
   [768, 900],
@@ -67,7 +65,7 @@ for (const [width, height] of [
     await page.goto('/admin/settings');
     await page.getByRole('button', { name: 'Main Hospital' }).click();
     await expect(page.getByRole('switch', { name: 'Prices include tax' })).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
+    await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`settings-${width}.png`, SHOT);
   });
 }
