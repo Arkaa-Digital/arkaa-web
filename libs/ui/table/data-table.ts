@@ -18,6 +18,8 @@ import {
 } from '@angular/core';
 import { Button } from '../primitives/button';
 import { Icon } from '../primitives/icon';
+import { Menu, type MenuItem } from '../primitives/menu';
+import { StatusChip } from '../primitives/status-chip';
 import { type Column, download, toCsv, toXlsx } from './export';
 import { ariaSort, nextSort, sortRows, type TableSort } from './table-sort';
 
@@ -59,6 +61,8 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
   imports: [
     Button,
     Icon,
+    Menu,
+    StatusChip,
     NgTemplateOutlet,
     CdkVirtualScrollViewport,
     CdkFixedSizeVirtualScroll,
@@ -160,6 +164,9 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               </button>
             </th>
           }
+          @if (rowActions().length) {
+            <th class="w-12 p-2"><span class="sr-only">Actions</span></th>
+          }
         </tr>
       </ng-template>
       <ng-template #rowTemplate let-view let-i="index">
@@ -183,15 +190,34 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               (change)="toggle(row)"
             />
           </td>
-          @for (column of columns(); track column.key) {
+          @for (cell of view.cells; track cell.key) {
             <td
               [class.p-2]="!compact()"
               [class.px-2]="compact()"
               [class.py-1]="compact()"
-              [class.text-right]="column.numeric"
-              [class.tabular-nums]="column.numeric"
+              [class.text-right]="cell.numeric"
+              [class.tabular-nums]="cell.numeric"
             >
-              {{ row[column.key] }}
+              @if (cell.tone) {
+                <arkaa-status-chip [tone]="cell.tone">{{ cell.value }}</arkaa-status-chip>
+              } @else {
+                {{ cell.value }}
+              }
+            </td>
+          }
+          @if (rowActions().length) {
+            <td class="px-2 text-right">
+              <arkaa-menu
+                variant="ghost"
+                size="compact"
+                align="end"
+                [iconOnly]="true"
+                [items]="rowActions()"
+                [label]="'Actions for ' + view.label"
+                (selected)="rowAction.emit({ action: $event, row })"
+              >
+                <arkaa-icon arkaaMenuTrigger name="more" [size]="16" />
+              </arkaa-menu>
             </td>
           }
         </tr>
@@ -199,7 +225,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
       <ng-template #emptyRows>
         @if (error()) {
           <tr>
-            <td class="p-4 text-center" [attr.colspan]="columns().length + 1" role="alert">
+            <td class="p-4 text-center" [attr.colspan]="span()" role="alert">
               <p class="mb-2 text-error">{{ error() }}</p>
               <button arkaaButton variant="secondary" type="button" (click)="retry()">
                 <arkaa-icon name="refresh" [size]="16" /> Try again
@@ -209,14 +235,14 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
         } @else if (loading()) {
           @for (line of skeleton; track line) {
             <tr class="border-t border-border" aria-hidden="true">
-              <td [attr.colspan]="columns().length + 1" class="p-2">
+              <td [attr.colspan]="span()" class="p-2">
                 <span class="block h-4 animate-pulse rounded bg-surface-muted"></span>
               </td>
             </tr>
           }
         } @else {
           <tr>
-            <td class="p-4 text-center text-text-muted" [attr.colspan]="columns().length + 1">
+            <td class="p-4 text-center text-text-muted" [attr.colspan]="span()">
               No matching records
             </td>
           </tr>
@@ -317,6 +343,9 @@ export class DataTable<T extends object> {
   readonly virtual = input(false);
   /** "/" focuses this table's search; set false on all but one table of a page. */
   readonly searchShortcut = input(true);
+  /** Actions offered per row in a menu at the end of the row. */
+  readonly rowActions = input<MenuItem[]>([]);
+  readonly rowAction = output<{ action: string; row: T }>();
   readonly open = output<T>();
   readonly selectionChange = output<T[]>();
 
@@ -335,6 +364,9 @@ export class DataTable<T extends object> {
     () => (this.densityChoice() ?? this.density()) === 'compact',
   );
   protected readonly skeleton = [1, 2, 3, 4, 5];
+  protected readonly span = computed(
+    () => this.columns().length + 1 + (this.rowActions().length ? 1 : 0),
+  );
   protected readonly rowHeight = computed(() => (this.compact() ? 32 : 40));
   protected readonly headerOffset = signal(0);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
@@ -351,8 +383,15 @@ export class DataTable<T extends object> {
     const key = this.rowKey();
     const label = this.rowLabel();
     const selected = this.selected();
+    const columns = this.columns();
     return sortRows(this.rows(), this.sort()).map((row) => ({
       row,
+      cells: columns.map((column) => ({
+        key: column.key,
+        value: row[column.key],
+        numeric: !!column.numeric,
+        tone: column.tone?.(row[column.key]) ?? null,
+      })),
       key: key(row),
       label: label(row),
       selected: selected.has(key(row)),

@@ -43,9 +43,9 @@ test('selects rows by keyboard and exports them', async ({ page }) => {
   const text = readFileSync(await file.path(), 'utf8');
   expect(text.charCodeAt(0)).toBe(0xfeff);
   expect(text.trim().split('\r\n')).toEqual([
-    'UHID,Name,Mobile,Gender,Due (₹)',
-    'U-0001,Test Patient 01,9000000001,M,0',
-    'U-0002,Test Patient 02,9000000002,F,125.5',
+    'UHID,Name,Mobile,Gender,Status,Due (₹)',
+    'U-0001,Test Patient 01,9000000001,M,Billed,0',
+    'U-0002,Test Patient 02,9000000002,F,Waiting,125.5',
   ]);
 
   const xlsx = page.waitForEvent('download');
@@ -114,4 +114,14 @@ test('renders 10,000 rows with virtual scroll and keeps the header in view', asy
   const head = await table.locator('thead').boundingBox();
   const box = await viewport.boundingBox();
   expect(Math.abs((head?.y ?? 0) - (box?.y ?? 0))).toBeLessThan(4);
+});
+
+test('shows status as a chip and runs a row action from the row menu', async ({ page }) => {
+  await page.goto('/ui');
+  const demo = page.getByTestId('table-demo');
+  const first = demo.getByRole('table', { name: 'Example patients' }).locator('tbody tr').first();
+  await expect(first.locator('arkaa-status-chip')).toHaveText('Billed');
+  await first.getByRole('button', { name: 'Actions for U-0001' }).click();
+  await page.getByRole('menuitem', { name: 'Print slip' }).click();
+  await expect(demo.getByTestId('table-opened')).toHaveText('Printed U-0001');
 });

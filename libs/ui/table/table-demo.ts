@@ -8,6 +8,7 @@ interface DemoPatient {
   mobile: string;
   gender: string;
   due: number;
+  status: string;
 }
 
 /** Synthetic records only. */
@@ -17,6 +18,7 @@ const PATIENTS: DemoPatient[] = Array.from({ length: 45 }, (_, i) => ({
   mobile: `90000${String(i + 1).padStart(5, '0')}`,
   gender: i % 2 ? 'F' : 'M',
   due: (i * 125.5) % 2000,
+  status: i % 3 ? 'Waiting' : 'Billed',
 }));
 
 /** Catalog entry: the data table against an in-memory source with 20-row cursor pages. */
@@ -36,6 +38,8 @@ const PATIENTS: DemoPatient[] = Array.from({ length: 45 }, (_, i) => ({
         [searchTypes]="searchTypes"
         [filters]="filters"
         [canExport]="true"
+        [rowActions]="actions"
+        (rowAction)="opened.set($event.action + ' ' + $event.row.uhid)"
         (open)="opened.set('Opened ' + $event.uhid)"
       />
       <p class="text-caption" data-testid="table-opened">{{ opened() }}</p>
@@ -44,12 +48,17 @@ const PATIENTS: DemoPatient[] = Array.from({ length: 45 }, (_, i) => ({
 })
 export class TableDemo {
   protected readonly opened = signal('');
+  protected readonly actions = [
+    { id: 'Viewed', label: 'View details' },
+    { id: 'Printed', label: 'Print slip' },
+  ];
   protected readonly key = (row: DemoPatient) => row.uhid;
   protected readonly columns: Column<DemoPatient>[] = [
     { key: 'uhid', header: 'UHID' },
     { key: 'name', header: 'Name' },
     { key: 'mobile', header: 'Mobile' },
     { key: 'gender', header: 'Gender' },
+    { key: 'status', header: 'Status', tone: (value) => (value === 'Billed' ? 'done' : 'waiting') },
     { key: 'due', header: 'Due (₹)', numeric: true },
   ];
   protected readonly searchTypes = [
