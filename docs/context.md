@@ -396,3 +396,7 @@ billing) with rule messages from `validateProfile`, the facilities table on `ark
 drawer with Cancel and Add facility, the sticky save bar, the unsaved-changes guard on the route
 and toasts (`arkaa-toaster` now sits in the shell). `DataTable.reload()` reloads page one after a
 screen saves a row.
+WEB-028 part 2 rebuilds Users (IAM-S01) to DOC-007 04 and 04b: page header "Users and roles"
+with Invite user, status chips with counts (All, Active, Invited, Disabled), the users table on
+`arkaa-data-table` (roles and facilities by name, "No active role" when BR-IAM-08 stops sign-in,
+row menu Enable and Disable) and the Invite user drawer with the server's reason under its field.

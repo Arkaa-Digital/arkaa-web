@@ -1,17 +1,35 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
-  canSignIn,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  ROLE_CODES,
   ShellSession,
   UserError,
   type UserErrorCode,
-  ROLE_CODES,
-  type UserStatus,
   type UserSummary,
 } from '@arkaa/core';
-import { Drawer } from '@arkaa/ui';
+import {
+  Button,
+  type Column,
+  DataTable,
+  Drawer,
+  Field,
+  FieldInput,
+  FilterChips,
+  Icon,
+  type MenuItem,
+  PageHeader,
+  type TableQuery,
+  Toasts,
+} from '@arkaa/ui';
 import { UsersStore } from '../data-access';
-
-const field = 'min-h-10 rounded border border-border bg-surface px-2';
+import { roleLabel, statusChips, type UserRow, userRow, userTone } from './users-view';
 
 const ERRORS: Record<UserErrorCode, string> = {
   'not-found': 'This user no longer exists',
@@ -24,171 +42,209 @@ const ERRORS: Record<UserErrorCode, string> = {
   'no-name': 'Enter a name',
 };
 
-/** IAM-S01 user list: search, filter by status, invite, disable and enable. */
+/** The form field that an invite error belongs to. */
+const ERROR_FIELD: Partial<Record<UserErrorCode, 'name' | 'email' | 'role' | 'facilityId'>> = {
+  'no-name': 'name',
+  'invalid-email': 'email',
+  'duplicate-email': 'email',
+  'no-role': 'role',
+  'unknown-role': 'role',
+  'no-facility': 'facilityId',
+};
+
+/** IAM-S01 users per DOC-007 04 and 04b: search, status chips, invite, disable and enable. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-users',
-  imports: [Drawer],
+  imports: [
+    Button,
+    DataTable,
+    Drawer,
+    Field,
+    FieldInput,
+    FilterChips,
+    Icon,
+    PageHeader,
+    ReactiveFormsModule,
+  ],
   template: `
-    <section class="grid gap-4 p-6">
-      <div class="flex items-center gap-4">
-        <h1 class="text-page font-semibold">Users</h1>
-        <button type="button" class="ml-auto min-h-10 px-3" (click)="inviting.set(true)">
-          Invite user
-        </button>
+    <arkaa-page-header
+      title="Users and roles"
+      description="People who can sign in, what they can do and where."
+    >
+      <button actions arkaaButton type="button" (click)="startInvite()">
+        <arkaa-icon name="add" [size]="18" />Invite user
+      </button>
+    </arkaa-page-header>
+    <section class="rounded-card border border-border bg-surface">
+      <div class="border-b border-border px-4 py-3">
+        <arkaa-filter-chips
+          label="Status"
+          [chips]="chips()"
+          [selected]="status()"
+          (selectedChange)="filter($event)"
+        />
       </div>
-      <div class="flex flex-wrap gap-4">
-        <label class="grid gap-1">
-          Search users
-          <input
-            type="search"
-            [class]="field"
-            (input)="text.set($any($event.target).value); load()"
-          />
-        </label>
-        <label class="grid gap-1">
-          Status
-          <select [class]="field" (change)="status.set($any($event.target).value); load()">
-            <option value="">All</option>
-            <option value="ACTIVE">Active</option>
-            <option value="INVITED">Invited</option>
-            <option value="DISABLED">Disabled</option>
-          </select>
-        </label>
-      </div>
-      @if (message()) {
-        <p role="status">{{ message() }}</p>
-      }
-      <table class="text-left" aria-label="Users">
-        <thead>
-          <tr>
-            <th class="pr-4">Name</th>
-            <th class="pr-4">Login</th>
-            <th class="pr-4">Status</th>
-            <th class="pr-4">Roles</th>
-            <th class="pr-4">Last login</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows(); track row.user.id) {
-            @let u = row.user;
-            <tr>
-              <td>{{ u.name }}</td>
-              <td>{{ u.login }}</td>
-              <td>
-                {{ u.status }}
-                @if (row.noActiveRole) {
-                  <span class="block text-sm">Cannot sign in: no active role</span>
-                }
-              </td>
-              <td>{{ row.roles }}</td>
-              <td>{{ row.lastLogin }}</td>
-              <td>
-                @if (u.status === 'DISABLED') {
-                  <button type="button" (click)="enable(u)">Enable</button>
-                } @else {
-                  <button type="button" (click)="disable(u)">Disable</button>
-                }
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="6">No users match.</td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      <arkaa-drawer title="Invite user" [(open)]="inviting">
-        <form id="invite" class="grid gap-3" (submit)="$event.preventDefault(); invite()">
-          <label class="grid gap-1">
-            Full name
-            <input [class]="field" #name (input)="draft.name = name.value" />
-          </label>
-          <label class="grid gap-1">
-            Email
-            <input type="email" [class]="field" #email (input)="draft.email = email.value" />
-          </label>
-          <label class="grid gap-1">
-            Facility
-            <select [class]="field" #fac (change)="draft.facilityId = fac.value">
-              @for (f of session.facilities.available(); track f.id) {
-                <option [value]="f.id">{{ f.name }}</option>
-              }
-            </select>
-          </label>
-          <label class="grid gap-1">
-            Role
-            <select [class]="field" #role (change)="draft.role = role.value">
-              <option value="">Choose a role</option>
-              @for (r of roles; track r) {
-                <option [value]="r">{{ r }}</option>
-              }
-            </select>
-          </label>
-          @if (error()) {
-            <p role="alert">{{ error() }}</p>
-          }
-        </form>
-        <button drawer-actions type="submit" form="invite" class="min-h-10 px-3">
-          Send invite
-        </button>
-      </arkaa-drawer>
+      <arkaa-data-table
+        label="Users"
+        [columns]="columns"
+        [source]="source"
+        [rowKey]="rowKey"
+        [rowLabel]="rowName"
+        [searchTypes]="searchTypes"
+        [rowActions]="rowActions"
+        maxHeight="none"
+        (rowAction)="act($event.action, $event.row.user)"
+      />
     </section>
+
+    <arkaa-drawer title="Invite user" [(open)]="inviting">
+      <form id="invite" class="grid gap-3.5" [formGroup]="invite" (ngSubmit)="send()">
+        <arkaa-field label="Full name" [required]="true">
+          <input arkaaInput formControlName="name" autocomplete="off" />
+        </arkaa-field>
+        <arkaa-field
+          label="Work email"
+          [required]="true"
+          hint="An invitation link is sent to this address"
+        >
+          <input arkaaInput type="email" formControlName="email" autocomplete="off" />
+        </arkaa-field>
+        <arkaa-field label="Role" [required]="true" [messages]="{ required: 'Choose a role' }">
+          <select arkaaInput formControlName="role">
+            <option value="">Choose a role</option>
+            @for (r of roles; track r.code) {
+              <option [value]="r.code">{{ r.label }}</option>
+            }
+          </select>
+        </arkaa-field>
+        <arkaa-field label="Facility" [required]="true">
+          <select arkaaInput formControlName="facilityId">
+            @for (f of session.facilities.available(); track f.id) {
+              <option [value]="f.id">{{ f.name }}</option>
+            }
+          </select>
+        </arkaa-field>
+        @if (error()) {
+          <p role="alert" class="m-0 text-caption text-error">{{ error() }}</p>
+        }
+      </form>
+      <button
+        drawer-actions
+        arkaaButton
+        variant="secondary"
+        type="button"
+        (click)="inviting.set(false)"
+      >
+        Cancel
+      </button>
+      <button drawer-actions arkaaButton type="submit" form="invite">Send invitation</button>
+    </arkaa-drawer>
   `,
 })
 export class Users {
   private readonly store = inject(UsersStore);
+  private readonly toasts = inject(Toasts);
   protected readonly session = inject(ShellSession);
-  protected readonly field = field;
-  protected readonly roles = ROLE_CODES;
+  private readonly table = viewChild(DataTable);
+  private readonly fb = new FormBuilder().nonNullable;
+
+  protected readonly roles = ROLE_CODES.map((code) => ({ code, label: roleLabel(code) }));
   protected readonly users = this.store.entities;
-  protected readonly text = signal('');
-  protected readonly status = signal<UserStatus | ''>('');
+  protected readonly status = signal('');
   protected readonly inviting = signal(false);
-  protected readonly message = signal('');
   protected readonly error = signal('');
-  /** Table rows with derived display values (no method calls in the template, §3.2). */
-  protected readonly rows = computed(() =>
-    this.users().map((user) => ({
-      user,
-      noActiveRole: !canSignIn(user) && user.status !== 'DISABLED',
-      roles: user.roles.join(', '),
-      lastLogin: user.lastLogin ? user.lastLogin.slice(0, 10) : 'Never',
-    })),
-  );
-  protected draft = { name: '', email: '', facilityId: '', role: '' };
+  protected readonly chips = computed(() => statusChips(this.users()));
+  protected readonly invite = this.fb.group({
+    name: ['', Validators.required],
+    email: ['', [Validators.required, Validators.email]],
+    role: ['', Validators.required],
+    facilityId: ['', Validators.required],
+  });
 
-  constructor() {
-    void this.load();
-  }
+  protected readonly columns: Column<UserRow>[] = [
+    { key: 'name', header: 'Name' },
+    { key: 'email', header: 'Email' },
+    { key: 'role', header: 'Role' },
+    { key: 'facility', header: 'Facility' },
+    { key: 'lastSignIn', header: 'Last sign-in' },
+    { key: 'status', header: 'Status', tone: (value) => userTone(String(value)) },
+  ];
+  protected readonly searchTypes = [{ code: 'text', label: 'Name or email' }];
+  protected readonly rowActions: MenuItem[] = [
+    { id: 'enable', label: 'Enable' },
+    { id: 'disable', label: 'Disable', danger: true },
+  ];
+  protected readonly rowKey = (row: UserRow) => row.id;
+  protected readonly rowName = (row: UserRow) => row.name;
+  protected readonly source = async ({ text }: TableQuery) => {
+    await this.store.search({ text });
+    return { rows: this.rows(), nextCursor: null };
+  };
 
-  protected async load() {
+  /** Users of the current search with the chosen status, as table rows. */
+  protected rows(): UserRow[] {
+    const facilities = new Map(this.session.facilities.available().map((f) => [f.id, f.name]));
     const status = this.status();
-    await this.store.search(status ? { text: this.text(), status } : { text: this.text() });
+    return this.users()
+      .filter((user) => !status || user.status === status)
+      .map((user) => userRow(user, facilities));
   }
 
-  protected async invite() {
+  protected filter(status: string) {
+    this.status.set(status);
+    this.table()?.reload();
+  }
+
+  protected startInvite() {
+    this.invite.reset({
+      name: '',
+      email: '',
+      role: '',
+      facilityId: this.session.facilities.current()?.id ?? '',
+    });
+    this.error.set('');
+    this.inviting.set(true);
+  }
+
+  protected async send() {
+    if (this.invite.invalid) {
+      this.invite.markAllAsTouched();
+      return;
+    }
     try {
-      const facilityId = this.draft.facilityId || this.session.facilities.available()[0]?.id || '';
-      const user = await this.store.invite({ ...this.draft, facilityId });
+      const user = await this.store.invite(this.invite.getRawValue());
       this.inviting.set(false);
-      this.error.set('');
-      this.message.set(`Invitation sent to ${user.email}.`);
+      this.toasts.show('success', `Invitation sent to ${user.email}`);
+      this.table()?.reload();
     } catch (e) {
-      this.error.set(
-        e instanceof UserError ? ERRORS[e.code] : 'Could not send the invite; try again',
-      );
+      const code = e instanceof UserError ? e.code : null;
+      const field = code ? ERROR_FIELD[code] : undefined;
+      if (code && field) {
+        const control = this.invite.controls[field];
+        control.setErrors({ rule: ERRORS[code] });
+        control.markAsTouched();
+      }
+      this.error.set(code ? ERRORS[code] : 'Could not send the invitation; try again');
     }
   }
 
-  protected async disable(u: UserSummary) {
-    await this.store.disable(u.id);
-    this.message.set(`${u.name} disabled.`);
-  }
-
-  protected async enable(u: UserSummary) {
-    await this.store.enable(u.id);
-    this.message.set(`${u.name} enabled.`);
+  protected async act(action: string, user: UserSummary) {
+    if (action === 'disable') {
+      if (user.status === 'DISABLED') {
+        this.toasts.show('info', `${user.name} is already disabled`);
+        return;
+      }
+      await this.store.disable(user.id);
+      this.toasts.show('success', `${user.name} disabled`);
+    } else {
+      if (user.status !== 'DISABLED') {
+        this.toasts.show('info', `${user.name} is already enabled`);
+        return;
+      }
+      await this.store.enable(user.id);
+      this.toasts.show('success', `${user.name} enabled`);
+    }
+    this.table()?.reload();
   }
 }
