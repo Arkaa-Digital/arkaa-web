@@ -113,6 +113,9 @@ test('the shell has no serious or critical accessibility violations', async ({ p
   expect(blocking.map((v) => v.id)).toEqual([]);
 });
 
+/** Same tolerance as the catalog baselines: font anti-aliasing differs slightly between hosts. */
+const SHOT = { animations: 'disabled', maxDiffPixelRatio: 0.02 } as const;
+
 for (const [width, height] of [
   [1440, 900],
   [768, 900],
@@ -120,13 +123,20 @@ for (const [width, height] of [
 ] as const) {
   test(`shell visual baselines at ${width} px (DOC-007 01 and 02)`, async ({ page }) => {
     await signIn(page, 'tenant-admin', width, height);
+    if (width > 640) {
+      // The licensed module remote adds its menu entry after sign-in.
+      await expect(
+        page
+          .getByRole('navigation', { name: 'Main' })
+          .getByRole('link', { name: 'Module template' }),
+      ).toBeAttached();
+    }
+    await page.evaluate(() => document.fonts.ready);
     await page.getByRole('button', { name: 'Account menu' }).click();
-    await expect(page).toHaveScreenshot(`app-shell-${width}.png`, { animations: 'disabled' });
+    await expect(page).toHaveScreenshot(`app-shell-${width}.png`, SHOT);
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: 'Administration' }).click();
     await page.mouse.move(0, height - 1);
-    await expect(page).toHaveScreenshot(`administration-panel-${width}.png`, {
-      animations: 'disabled',
-    });
+    await expect(page).toHaveScreenshot(`administration-panel-${width}.png`, SHOT);
   });
 }
