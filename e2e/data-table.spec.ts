@@ -69,3 +69,33 @@ test('a new search keeps one row reachable with Tab', async ({ page }) => {
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute('tabindex', '0');
 });
+
+test('sorts by a column header, switches density and keeps the header visible', async ({
+  page,
+}) => {
+  await page.goto('/ui');
+  const table = page.getByRole('table', { name: 'Example patients' });
+  const rows = table.locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+
+  const due = table.getByRole('columnheader', { name: /Due/ });
+  await expect(due).toHaveAttribute('aria-sort', 'none');
+  await due.getByRole('button').click();
+  await expect(due).toHaveAttribute('aria-sort', 'ascending');
+  await due.getByRole('button').click();
+  await expect(due).toHaveAttribute('aria-sort', 'descending');
+  const first = Number((await rows.first().locator('td').last().textContent())?.trim());
+  const second = Number((await rows.nth(1).locator('td').last().textContent())?.trim());
+  expect(first).toBeGreaterThanOrEqual(second);
+
+  const before = (await rows.first().boundingBox())?.height ?? 0;
+  await page.getByRole('button', { name: 'Compact rows' }).click();
+  await expect(page.getByRole('button', { name: 'Comfortable rows' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  const after = (await rows.first().boundingBox())?.height ?? 0;
+  expect(after).toBeLessThan(before);
+
+  await expect(table.locator('thead')).toHaveCSS('position', 'sticky');
+});

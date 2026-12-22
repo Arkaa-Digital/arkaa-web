@@ -10,7 +10,12 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Button } from '../primitives/button';
+import { Icon } from '../primitives/icon';
 import { type Column, download, toCsv, toXlsx } from './export';
+import { ariaSort, nextSort, sortRows, type TableSort } from './table-sort';
+
+export type TableDensity = 'comfortable' | 'compact';
 
 export interface Option {
   code: string;
@@ -45,6 +50,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-data-table',
+  imports: [Button, Icon],
   host: { '(document:keydown)': 'shortcut($event)' },
   template: `
     <div class="grid gap-3">
@@ -86,23 +92,38 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
         }
         @if (canExport()) {
           <div class="ml-auto flex gap-2">
-            <button type="button" class="min-h-10 px-3 text-primary" (click)="export('csv')">
-              Export CSV
+            <button arkaaButton variant="secondary" type="button" (click)="export('csv')">
+              <arkaa-icon name="download" [size]="16" /> Export CSV
             </button>
-            <button type="button" class="min-h-10 px-3 text-primary" (click)="export('xlsx')">
-              Export XLSX
+            <button arkaaButton variant="secondary" type="button" (click)="export('xlsx')">
+              <arkaa-icon name="download" [size]="16" /> Export XLSX
             </button>
           </div>
         }
+        <button
+          arkaaButton
+          variant="ghost"
+          type="button"
+          [class.ml-auto]="!canExport()"
+          [attr.aria-pressed]="compact()"
+          (click)="toggleDensity()"
+        >
+          {{ compact() ? 'Comfortable rows' : 'Compact rows' }}
+        </button>
       </div>
       <p class="text-caption text-text-muted" aria-live="polite">{{ summary() }}</p>
-      <div class="overflow-x-auto rounded-card border border-border">
+      <div
+        class="overflow-auto rounded-card border border-border bg-surface shadow-sm"
+        [style.max-height]="maxHeight()"
+      >
         <table
           class="w-full border-collapse text-dense tabular-nums"
           [attr.aria-label]="label()"
           [attr.aria-busy]="loading()"
         >
-          <thead class="bg-surface-muted text-left text-caption text-text-muted">
+          <thead
+            class="sticky top-0 z-10 bg-surface-muted text-left text-caption text-text-muted shadow-[inset_0_-1px_0_var(--color-border)]"
+          >
             <tr>
               <th class="w-10 p-2">
                 <input
@@ -112,9 +133,29 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                   (change)="selectAll($any($event.target).checked)"
                 />
               </th>
-              @for (column of columns(); track column.key) {
-                <th class="p-2 font-medium" [class.text-right]="column.numeric">
-                  {{ column.header }}
+              @for (column of headers(); track column.key) {
+                <th
+                  class="font-medium"
+                  [class.p-2]="!compact()"
+                  [class.px-2]="compact()"
+                  [class.py-1]="compact()"
+                  [class.text-right]="column.numeric"
+                  [attr.aria-sort]="column.ariaSort"
+                >
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded font-medium hover:text-text focus-visible:outline-2"
+                    (click)="sortBy(column.key)"
+                  >
+                    {{ column.header }}
+                    @if (column.ariaSort !== 'none') {
+                      <arkaa-icon
+                        name="chevron-down"
+                        [size]="14"
+                        [class.rotate-180]="column.ariaSort === 'ascending'"
+                      />
+                    }
+                  </button>
                 </th>
               }
             </tr>
@@ -130,7 +171,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                 (focus)="active.set(i)"
                 (dblclick)="open.emit(row)"
               >
-                <td class="p-2">
+                <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
                   <input
                     type="checkbox"
                     tabindex="-1"
@@ -141,7 +182,9 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                 </td>
                 @for (column of columns(); track column.key) {
                   <td
-                    class="p-2"
+                    [class.p-2]="!compact()"
+                    [class.px-2]="compact()"
+                    [class.py-1]="compact()"
                     [class.text-right]="column.numeric"
                     [class.tabular-nums]="column.numeric"
                   >
@@ -150,19 +193,40 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                 }
               </tr>
             } @empty {
-              <tr>
-                <td class="p-4 text-center text-text-muted" [attr.colspan]="columns().length + 1">
-                  {{ loading() ? 'Loading…' : 'No matching records' }}
-                </td>
-              </tr>
+              @if (error()) {
+                <tr>
+                  <td class="p-4 text-center" [attr.colspan]="columns().length + 1" role="alert">
+                    <p class="mb-2 text-error">{{ error() }}</p>
+                    <button arkaaButton variant="secondary" type="button" (click)="retry()">
+                      <arkaa-icon name="refresh" [size]="16" /> Try again
+                    </button>
+                  </td>
+                </tr>
+              } @else if (loading()) {
+                @for (line of skeleton; track line) {
+                  <tr class="border-t border-border" aria-hidden="true">
+                    <td [attr.colspan]="columns().length + 1" class="p-2">
+                      <span class="block h-4 animate-pulse rounded bg-surface-muted"></span>
+                    </td>
+                  </tr>
+                }
+              } @else {
+                <tr>
+                  <td class="p-4 text-center text-text-muted" [attr.colspan]="columns().length + 1">
+                    No matching records
+                  </td>
+                </tr>
+              }
             }
           </tbody>
         </table>
       </div>
       @if (nextCursor()) {
         <button
+          arkaaButton
+          variant="secondary"
           type="button"
-          class="min-h-10 justify-self-center px-3 text-primary"
+          class="justify-self-center"
           [disabled]="loading()"
           (click)="loadMore()"
         >
@@ -183,6 +247,9 @@ export class DataTable<T extends object> {
   readonly canExport = input(false);
   readonly exportName = input('export');
   readonly debounceMs = input(300);
+  readonly density = input<TableDensity>('comfortable');
+  /** Height of the scroll area; the header stays visible while rows scroll. */
+  readonly maxHeight = input('70vh');
   readonly open = output<T>();
   readonly selectionChange = output<T[]>();
 
@@ -194,12 +261,26 @@ export class DataTable<T extends object> {
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly selected = signal(new Set<string>());
+  protected readonly error = signal('');
+  protected readonly sort = signal<TableSort | null>(null);
+  private readonly densityChoice = signal<TableDensity | null>(null);
+  protected readonly compact = computed(
+    () => (this.densityChoice() ?? this.density()) === 'compact',
+  );
+  protected readonly skeleton = [1, 2, 3, 4, 5];
+  protected readonly headers = computed(() =>
+    this.columns().map((column) => ({
+      ...column,
+      key: String(column.key),
+      ariaSort: ariaSort(this.sort(), String(column.key)),
+    })),
+  );
   /** Rows with key, label and selection derived once (no template method calls, §3.2). */
   protected readonly rowViews = computed(() => {
     const key = this.rowKey();
     const label = this.rowLabel();
     const selected = this.selected();
-    return this.rows().map((row) => ({
+    return sortRows(this.rows(), this.sort()).map((row) => ({
       row,
       key: key(row),
       label: label(row),
@@ -216,6 +297,7 @@ export class DataTable<T extends object> {
     return `${this.rows().length} loaded${this.nextCursor() ? ', more available' : ''}${count ? ` · ${count} selected` : ''}`;
   });
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private lastQuery: { query: TableQuery; reset: boolean } | null = null;
   private request = 0;
 
   constructor() {
@@ -253,7 +335,9 @@ export class DataTable<T extends object> {
 
   private async fetch(query: TableQuery, reset: boolean) {
     const request = ++this.request;
+    this.lastQuery = { query, reset };
     this.loading.set(true);
+    this.error.set('');
     try {
       const page = await this.source()(query);
       if (request !== this.request) return; // a newer query won
@@ -264,9 +348,27 @@ export class DataTable<T extends object> {
         this.active.set(0);
         this.setSelection(new Set());
       }
+    } catch {
+      if (request === this.request) {
+        if (reset) this.rows.set([]);
+        this.error.set('The list could not be loaded.');
+      }
     } finally {
       if (request === this.request) this.loading.set(false);
     }
+  }
+
+  protected retry() {
+    if (this.lastQuery) void this.fetch(this.lastQuery.query, this.lastQuery.reset);
+  }
+
+  protected sortBy(key: string) {
+    this.sort.update((current) => nextSort(current, key));
+    this.active.set(0);
+  }
+
+  protected toggleDensity() {
+    this.densityChoice.set(this.compact() ? 'comfortable' : 'compact');
   }
 
   protected toggle(row: T) {
