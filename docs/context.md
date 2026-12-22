@@ -64,8 +64,7 @@ WEB-003 makes the shell a Native Federation host (`@angular-architects/native-fe
   `features/template/index.ts` and exposed as `./routes`. The lint keeps the shell and the remote
   from importing each other. Run it with `pnpm start:template` (port 4201) next to `pnpm start`.
 - Shared singletons: Angular, RxJS, `angular-auth-oidc-client` (`apps/federation-shared.js`)
-  and `@arkaa/core`. `@arkaa/ui` and PrimeNG are bundled per app for now; share them when the
-  first module remote uses PrimeNG components, or its theme will not apply.
+  and `@arkaa/core`. `@arkaa/ui` is bundled per app.
 
 WEB-015 adds TEN-S01/S02 at `/admin/organisation` (WEB-022 moved it to
 `apps/shell/src/app/features/organisation/feature-organisation`, with the tenant profile and the
@@ -364,3 +363,15 @@ pointer; 403/404/409 become `forbidden`/`not-found`/`conflict`. The pipeline edi
 `HUB.EDITOR.EDIT` (`HUB.PIPELINE.PUBLISH` to publish); otherwise it says so. CORE-016 has no list
 endpoint yet, so the library still lists the in-memory processes; processes, the run monitor and
 My Tasks move to the platform with CORE-017 and CORE-028.
+
+WEB-026 makes `@arkaa/ui` the only component kit (frontend standard section 11) and removes
+PrimeNG. Primitives in `libs/ui/primitives`: `button[arkaaButton]` (primary, secondary, ghost,
+danger; compact; icon-only needs `label`), `arkaa-page-header`, `arkaa-status-chip`,
+`arkaa-badge`, `arkaa-kpi-card`, `arkaa-tabs` and `arkaa-filter-chips`, all shown at `/ui`.
+`tools/ui-kit-only.spec.ts` fails the tests when a screen uses a raw `<table>`, a `<button>`
+without `arkaaButton` or a PrimeNG import; screens built before the rule are on a baseline that
+may only shrink.
+The data table has a "Columns" chooser (`arkaa-menu` checkbox items, `menuitemcheckbox`); hidden
+columns are left out of the view and of CSV/XLSX export, and the last visible column cannot be hidden.
+With `serverSort` the table sends `sort` in `TableQuery` and reloads the first page on a header
+click; without it `sort` is null and loaded rows are sorted in the browser.

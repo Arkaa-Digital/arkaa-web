@@ -1,9 +1,12 @@
 import { strToU8, zipSync } from 'fflate';
+import type { StatusTone } from '../primitives/variants';
 
 export interface Column<T> {
   key: keyof T & string;
   header: string;
   numeric?: boolean;
+  /** Show the value as a status chip; returns the tone for the value. */
+  tone?: (value: T[keyof T & string]) => StatusTone;
 }
 
 const cell = (value: unknown) => (value === null || value === undefined ? '' : String(value));

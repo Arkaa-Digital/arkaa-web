@@ -1,4 +1,10 @@
 import {
+  CdkFixedSizeVirtualScroll,
+  CdkVirtualForOf,
+  CdkVirtualScrollViewport,
+} from '@angular/cdk/scrolling';
+import { NgTemplateOutlet } from '@angular/common';
+import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -10,7 +16,16 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Button } from '../primitives/button';
+import { Icon } from '../primitives/icon';
+import { Menu, type MenuItem } from '../primitives/menu';
+import { StatusChip } from '../primitives/status-chip';
 import { type Column, download, toCsv, toXlsx } from './export';
+import { columnMenu, toggleColumn, visibleColumns } from './table-columns';
+import { buildQuery, type TableQuery, viewOrder } from './table-query';
+import { ariaSort, nextSort, type TableSort } from './table-sort';
+
+export type TableDensity = 'comfortable' | 'compact';
 
 export interface Option {
   code: string;
@@ -23,12 +38,7 @@ export interface TableFilter {
   options: Option[];
 }
 
-export interface TableQuery {
-  searchType: string;
-  text: string;
-  filters: Record<string, string>;
-  cursor: string | null;
-}
+export type { TableQuery } from './table-query';
 
 export interface TablePage<T> {
   rows: T[];
@@ -45,6 +55,16 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-data-table',
+  imports: [
+    Button,
+    Icon,
+    Menu,
+    StatusChip,
+    NgTemplateOutlet,
+    CdkVirtualScrollViewport,
+    CdkFixedSizeVirtualScroll,
+    CdkVirtualForOf,
+  ],
   host: { '(document:keydown)': 'shortcut($event)' },
   template: `
     <div class="grid gap-3">
@@ -86,83 +106,231 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
         }
         @if (canExport()) {
           <div class="ml-auto flex gap-2">
-            <button type="button" class="min-h-10 px-3 text-primary" (click)="export('csv')">
-              Export CSV
+            <button arkaaButton variant="secondary" type="button" (click)="export('csv')">
+              <arkaa-icon name="download" [size]="16" /> Export CSV
             </button>
-            <button type="button" class="min-h-10 px-3 text-primary" (click)="export('xlsx')">
-              Export XLSX
+            <button arkaaButton variant="secondary" type="button" (click)="export('xlsx')">
+              <arkaa-icon name="download" [size]="16" /> Export XLSX
             </button>
           </div>
         }
+        <arkaa-menu
+          label="Columns"
+          variant="ghost"
+          align="end"
+          [class.ml-auto]="!canExport()"
+          [items]="columnItems()"
+          (selected)="toggleColumn($event)"
+        />
+        <button
+          arkaaButton
+          variant="ghost"
+          type="button"
+          [attr.aria-pressed]="compact()"
+          (click)="toggleDensity()"
+        >
+          {{ compact() ? 'Comfortable rows' : 'Compact rows' }}
+        </button>
       </div>
       <p class="text-caption text-text-muted" aria-live="polite">{{ summary() }}</p>
-      <div class="overflow-x-auto rounded-card border border-border">
-        <table
-          class="w-full border-collapse text-dense tabular-nums"
-          [attr.aria-label]="label()"
-          [attr.aria-busy]="loading()"
-        >
-          <thead class="bg-surface-muted text-left text-caption text-text-muted">
-            <tr>
-              <th class="w-10 p-2">
-                <input
-                  type="checkbox"
-                  aria-label="Select all loaded rows"
-                  [checked]="allSelected()"
-                  (change)="selectAll($any($event.target).checked)"
-                />
-              </th>
-              @for (column of columns(); track column.key) {
-                <th class="p-2 font-medium" [class.text-right]="column.numeric">
-                  {{ column.header }}
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (view of rowViews(); track view.key; let i = $index) {
-              @let row = view.row;
-              <tr
-                class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
-                [attr.tabindex]="i === active() ? 0 : -1"
-                [attr.aria-selected]="view.selected"
-                (keydown)="onRowKey($event, i, row)"
-                (focus)="active.set(i)"
-                (dblclick)="open.emit(row)"
+      <ng-template #headRow>
+        <tr>
+          <th class="w-10 p-2">
+            <input
+              type="checkbox"
+              aria-label="Select all loaded rows"
+              [checked]="allSelected()"
+              (change)="selectAll($any($event.target).checked)"
+            />
+          </th>
+          @for (column of headers(); track column.key) {
+            <th
+              class="font-medium"
+              [class.p-2]="!compact()"
+              [class.px-2]="compact()"
+              [class.py-1]="compact()"
+              [class.text-right]="column.numeric"
+              [attr.aria-sort]="column.ariaSort"
+            >
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded font-medium hover:text-text focus-visible:outline-2"
+                (click)="sortBy(column.key)"
               >
-                <td class="p-2">
-                  <input
-                    type="checkbox"
-                    tabindex="-1"
-                    [attr.aria-label]="'Select ' + view.label"
-                    [checked]="view.selected"
-                    (change)="toggle(row)"
+                {{ column.header }}
+                @if (column.ariaSort !== 'none') {
+                  <arkaa-icon
+                    name="chevron-down"
+                    [size]="14"
+                    [class.rotate-180]="column.ariaSort === 'ascending'"
                   />
-                </td>
-                @for (column of columns(); track column.key) {
-                  <td
-                    class="p-2"
-                    [class.text-right]="column.numeric"
-                    [class.tabular-nums]="column.numeric"
-                  >
-                    {{ row[column.key] }}
-                  </td>
                 }
-              </tr>
-            } @empty {
-              <tr>
-                <td class="p-4 text-center text-text-muted" [attr.colspan]="columns().length + 1">
-                  {{ loading() ? 'Loading…' : 'No matching records' }}
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-      @if (nextCursor()) {
+              </button>
+            </th>
+          }
+          @if (rowActions().length) {
+            <th class="w-12 p-2"><span class="sr-only">Actions</span></th>
+          }
+        </tr>
+      </ng-template>
+      <ng-template #rowTemplate let-view let-i="index">
+        @let row = view.row;
+        <tr
+          class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
+          [attr.tabindex]="i === active() ? 0 : -1"
+          [attr.aria-selected]="view.selected"
+          [attr.data-row]="i"
+          [style.height.px]="virtual() ? rowHeight() : null"
+          (keydown)="onRowKey($event, i, row)"
+          (focus)="active.set(i)"
+          (dblclick)="open.emit(row)"
+        >
+          <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
+            <input
+              type="checkbox"
+              tabindex="-1"
+              [attr.aria-label]="'Select ' + view.label"
+              [checked]="view.selected"
+              (change)="toggle(row)"
+            />
+          </td>
+          @for (cell of view.cells; track cell.key) {
+            <td
+              [class.p-2]="!compact()"
+              [class.px-2]="compact()"
+              [class.py-1]="compact()"
+              [class.text-right]="cell.numeric"
+              [class.tabular-nums]="cell.numeric"
+            >
+              @if (cell.tone) {
+                <arkaa-status-chip [tone]="cell.tone">{{ cell.value }}</arkaa-status-chip>
+              } @else {
+                {{ cell.value }}
+              }
+            </td>
+          }
+          @if (rowActions().length) {
+            <td class="px-2 text-right">
+              <arkaa-menu
+                variant="ghost"
+                size="compact"
+                align="end"
+                [iconOnly]="true"
+                [items]="rowActions()"
+                [label]="'Actions for ' + view.label"
+                (selected)="rowAction.emit({ action: $event, row })"
+              >
+                <arkaa-icon arkaaMenuTrigger name="more" [size]="16" />
+              </arkaa-menu>
+            </td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template #emptyRows>
+        @if (error()) {
+          <tr>
+            <td class="p-4 text-center" [attr.colspan]="span()" role="alert">
+              <p class="mb-2 text-error">{{ error() }}</p>
+              <button arkaaButton variant="secondary" type="button" (click)="retry()">
+                <arkaa-icon name="refresh" [size]="16" /> Try again
+              </button>
+            </td>
+          </tr>
+        } @else if (loading()) {
+          @for (line of skeleton; track line) {
+            <tr class="border-t border-border" aria-hidden="true">
+              <td [attr.colspan]="span()" class="p-2">
+                <span class="block h-4 animate-pulse rounded bg-surface-muted"></span>
+              </td>
+            </tr>
+          }
+        } @else {
+          <tr>
+            <td class="p-4 text-center text-text-muted" [attr.colspan]="span()">
+              No matching records
+            </td>
+          </tr>
+        }
+      </ng-template>
+      @if (virtual()) {
+        <cdk-virtual-scroll-viewport
+          class="rounded-card border border-border bg-surface shadow-sm"
+          [itemSize]="rowHeight()"
+          [style.height]="maxHeight()"
+          (scroll)="syncHeader()"
+          (scrolledIndexChange)="syncHeader()"
+        >
+          <table
+            class="w-full border-collapse text-dense tabular-nums"
+            [attr.aria-label]="label()"
+            [attr.aria-busy]="loading()"
+          >
+            <thead
+              class="sticky top-0 z-10 bg-surface-muted text-left text-caption text-text-muted shadow-[inset_0_-1px_0_var(--color-border)]"
+              [style.top.px]="headerOffset()"
+            >
+              <ng-container [ngTemplateOutlet]="headRow" />
+            </thead>
+            <tbody>
+              <ng-container
+                *cdkVirtualFor="let view of rowViews(); let i = index; trackBy: trackView"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="rowTemplate"
+                  [ngTemplateOutletContext]="{ $implicit: view, index: i }"
+                />
+              </ng-container>
+              @if (!rowViews().length) {
+                <ng-container [ngTemplateOutlet]="emptyRows" />
+              }
+            </tbody>
+          </table>
+        </cdk-virtual-scroll-viewport>
+      } @else {
+        <div
+          class="overflow-auto rounded-card border border-border bg-surface shadow-sm"
+          [style.max-height]="maxHeight()"
+        >
+          <table
+            class="w-full border-collapse text-dense tabular-nums"
+            [attr.aria-label]="label()"
+            [attr.aria-busy]="loading()"
+          >
+            <thead
+              class="sticky top-0 z-10 bg-surface-muted text-left text-caption text-text-muted shadow-[inset_0_-1px_0_var(--color-border)]"
+            >
+              <ng-container [ngTemplateOutlet]="headRow" />
+            </thead>
+            <tbody>
+              @for (view of rowViews(); track view.key; let i = $index) {
+                <ng-container
+                  [ngTemplateOutlet]="rowTemplate"
+                  [ngTemplateOutletContext]="{ $implicit: view, index: i }"
+                />
+              } @empty {
+                <ng-container [ngTemplateOutlet]="emptyRows" />
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      @if (error() && rowViews().length) {
+        <div
+          class="flex flex-wrap items-center justify-center gap-2 text-error"
+          role="alert"
+          data-testid="table-load-error"
+        >
+          <span>{{ error() }}</span>
+          <button arkaaButton variant="secondary" type="button" (click)="retry()">
+            <arkaa-icon name="refresh" [size]="16" /> Try again
+          </button>
+        </div>
+      } @else if (nextCursor()) {
         <button
+          arkaaButton
+          variant="secondary"
           type="button"
-          class="min-h-10 justify-self-center px-3 text-primary"
+          class="justify-self-center"
           [disabled]="loading()"
           (click)="loadMore()"
         >
@@ -183,6 +351,18 @@ export class DataTable<T extends object> {
   readonly canExport = input(false);
   readonly exportName = input('export');
   readonly debounceMs = input(300);
+  readonly density = input<TableDensity>('comfortable');
+  /** Height of the scroll area; the header stays visible while rows scroll. */
+  readonly maxHeight = input('70vh');
+  /** The source sorts: a header click asks the server for the first page in the new order. */
+  readonly serverSort = input(false);
+  /** Render only the visible rows; use for long lists (thousands of rows). */
+  readonly virtual = input(false);
+  /** "/" focuses this table's search; set false on all but one table of a page. */
+  readonly searchShortcut = input(true);
+  /** Actions offered per row in a menu at the end of the row. */
+  readonly rowActions = input<MenuItem[]>([]);
+  readonly rowAction = output<{ action: string; row: T }>();
   readonly open = output<T>();
   readonly selectionChange = output<T[]>();
 
@@ -194,13 +374,45 @@ export class DataTable<T extends object> {
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly selected = signal(new Set<string>());
+  protected readonly error = signal('');
+  protected readonly sort = signal<TableSort | null>(null);
+  private readonly densityChoice = signal<TableDensity | null>(null);
+  protected readonly compact = computed(
+    () => (this.densityChoice() ?? this.density()) === 'compact',
+  );
+  protected readonly skeleton = [1, 2, 3, 4, 5];
+  protected readonly span = computed(
+    () => this.shown().length + 1 + (this.rowActions().length ? 1 : 0),
+  );
+  protected readonly rowHeight = computed(() => (this.compact() ? 32 : 40));
+  protected readonly headerOffset = signal(0);
+  private readonly viewport = viewChild(CdkVirtualScrollViewport);
+  protected readonly trackView = (_: number, view: { key: string }) => view.key;
+  /** Keys of columns the user hid with the column chooser. */
+  protected readonly hidden = signal<ReadonlySet<string>>(new Set());
+  protected readonly shown = computed(() => visibleColumns(this.columns(), this.hidden()));
+  protected readonly columnItems = computed(() => columnMenu(this.columns(), this.hidden()));
+  protected readonly headers = computed(() =>
+    this.shown().map((column) => ({
+      ...column,
+      key: String(column.key),
+      ariaSort: ariaSort(this.sort(), String(column.key)),
+    })),
+  );
   /** Rows with key, label and selection derived once (no template method calls, §3.2). */
   protected readonly rowViews = computed(() => {
     const key = this.rowKey();
     const label = this.rowLabel();
     const selected = this.selected();
-    return this.rows().map((row) => ({
+    const columns = this.shown();
+    return viewOrder(this.rows(), this.sort(), this.serverSort()).map((row) => ({
       row,
+      cells: columns.map((column) => ({
+        key: column.key,
+        value: row[column.key],
+        numeric: !!column.numeric,
+        tone: column.tone?.(row[column.key]) ?? null,
+      })),
       key: key(row),
       label: label(row),
       selected: selected.has(key(row)),
@@ -216,16 +428,14 @@ export class DataTable<T extends object> {
     return `${this.rows().length} loaded${this.nextCursor() ? ', more available' : ''}${count ? ` · ${count} selected` : ''}`;
   });
   private timer: ReturnType<typeof setTimeout> | undefined;
+  private lastQuery: { query: TableQuery; reset: boolean } | null = null;
   private request = 0;
 
   constructor() {
     effect(() => {
-      const query = {
-        searchType: this.searchType() || (this.searchTypes()[0]?.code ?? ''),
-        text: this.text(),
-        filters: this.filterValues(),
-        cursor: null,
-      };
+      // Sort is read (and so refetches) only when the server sorts.
+      const serverSort = this.serverSort();
+      const query = this.query(null, serverSort ? this.sort() : null);
       untracked(() => void this.fetch(query, true));
     });
   }
@@ -240,20 +450,26 @@ export class DataTable<T extends object> {
   }
 
   protected loadMore() {
-    void this.fetch(
-      {
-        searchType: this.searchType() || (this.searchTypes()[0]?.code ?? ''),
-        text: this.text(),
-        filters: this.filterValues(),
-        cursor: this.nextCursor(),
-      },
-      false,
-    );
+    void this.fetch(this.query(this.nextCursor(), this.sort()), false);
+  }
+
+  private query(cursor: string | null, sort: TableSort | null): TableQuery {
+    return buildQuery({
+      searchType: this.searchType(),
+      searchTypes: this.searchTypes(),
+      text: this.text(),
+      filters: this.filterValues(),
+      cursor,
+      sort,
+      serverSort: this.serverSort(),
+    });
   }
 
   private async fetch(query: TableQuery, reset: boolean) {
     const request = ++this.request;
+    this.lastQuery = { query, reset };
     this.loading.set(true);
+    this.error.set('');
     try {
       const page = await this.source()(query);
       if (request !== this.request) return; // a newer query won
@@ -264,9 +480,44 @@ export class DataTable<T extends object> {
         this.active.set(0);
         this.setSelection(new Set());
       }
+    } catch {
+      if (request === this.request) {
+        if (reset) {
+          // The old rows, cursor and selection belong to the previous query: drop them all so
+          // "Load more" cannot mix that cursor with the new query and retry asks for page one.
+          this.rows.set([]);
+          this.nextCursor.set(null);
+          this.active.set(0);
+          this.setSelection(new Set());
+        }
+        this.error.set(reset ? 'The list could not be loaded.' : 'More rows could not be loaded.');
+      }
     } finally {
       if (request === this.request) this.loading.set(false);
     }
+  }
+
+  /** The virtual viewport moves the table; shift the sticky header back so it stays on top. */
+  protected syncHeader() {
+    const viewport = this.viewport();
+    if (viewport) this.headerOffset.set(-viewport.getOffsetToRenderedContentStart()!);
+  }
+
+  protected retry() {
+    if (this.lastQuery) void this.fetch(this.lastQuery.query, this.lastQuery.reset);
+  }
+
+  protected sortBy(key: string) {
+    this.sort.update((current) => nextSort(current, key));
+    this.active.set(0);
+  }
+
+  protected toggleColumn(key: string) {
+    this.hidden.update((hidden) => toggleColumn(hidden, key, this.columns()));
+  }
+
+  protected toggleDensity() {
+    this.densityChoice.set(this.compact() ? 'comfortable' : 'compact');
   }
 
   protected toggle(row: T) {
@@ -290,9 +541,14 @@ export class DataTable<T extends object> {
       event.preventDefault();
       const target = Math.max(0, Math.min(this.rows().length - 1, to));
       this.active.set(target);
-      (
-        (event.currentTarget as HTMLElement).parentElement?.children[target] as HTMLElement
-      )?.focus();
+      const body = (event.currentTarget as HTMLElement).parentElement;
+      const focus = () =>
+        (body?.querySelector(`[data-row="${target}"]`) as HTMLElement | null)?.focus();
+      const viewport = this.viewport();
+      if (viewport) {
+        viewport.scrollToIndex(target);
+        requestAnimationFrame(() => requestAnimationFrame(focus));
+      } else focus();
     };
     if (event.key === 'ArrowDown') move(index + 1);
     else if (event.key === 'ArrowUp') move(index - 1);
@@ -306,7 +562,7 @@ export class DataTable<T extends object> {
     const target = event.target as HTMLElement;
     const typing =
       ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable;
-    if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey) {
+    if (event.key === '/' && this.searchShortcut() && !typing && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       this.searchBox()?.nativeElement.focus();
     }
@@ -318,13 +574,13 @@ export class DataTable<T extends object> {
     if (format === 'csv') {
       download(
         `${this.exportName()}.csv`,
-        '\uFEFF' + toCsv(this.columns(), rows),
+        '\uFEFF' + toCsv(this.shown(), rows),
         'text/csv;charset=utf-8',
       );
     } else {
       download(
         `${this.exportName()}.xlsx`,
-        toXlsx(this.columns(), rows),
+        toXlsx(this.shown(), rows),
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       );
     }

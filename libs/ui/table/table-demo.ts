@@ -8,6 +8,29 @@ interface DemoPatient {
   mobile: string;
   gender: string;
   due: number;
+  status: string;
+}
+
+/**
+ * Test hook for the catalog's synthetic sources (no effect unless a test sets it): `fail` makes
+ * that many next requests fail, `paged` pages the long list by 20, `cursors` records each request.
+ */
+interface DemoHook {
+  fail: number;
+  paged: boolean;
+  cursors: { table: string; cursor: string | null }[];
+}
+
+async function demoRequest(table: string, cursor: string | null) {
+  const hook = (globalThis as { arkaaTableDemo?: DemoHook }).arkaaTableDemo;
+  if (!hook) return false;
+  hook.cursors.push({ table, cursor });
+  if (hook.fail > 0) {
+    hook.fail--;
+    await new Promise((done) => setTimeout(done, 50));
+    throw new Error('Simulated failure');
+  }
+  return hook.paged;
 }
 
 /** Synthetic records only. */
@@ -17,6 +40,7 @@ const PATIENTS: DemoPatient[] = Array.from({ length: 45 }, (_, i) => ({
   mobile: `90000${String(i + 1).padStart(5, '0')}`,
   gender: i % 2 ? 'F' : 'M',
   due: (i * 125.5) % 2000,
+  status: i % 3 ? 'Waiting' : 'Billed',
 }));
 
 /** Catalog entry: the data table against an in-memory source with 20-row cursor pages. */
@@ -25,29 +49,38 @@ const PATIENTS: DemoPatient[] = Array.from({ length: 45 }, (_, i) => ({
   selector: 'arkaa-table-demo',
   imports: [DataTable],
   template: `
-    <arkaa-data-table
-      label="Example patients"
-      exportName="patients"
-      [columns]="columns"
-      [source]="source"
-      [rowKey]="key"
-      [rowLabel]="key"
-      [searchTypes]="searchTypes"
-      [filters]="filters"
-      [canExport]="true"
-      (open)="opened.set('Opened ' + $event.uhid)"
-    />
-    <p class="text-caption" data-testid="table-opened">{{ opened() }}</p>
+    <div data-testid="table-demo">
+      <arkaa-data-table
+        label="Example patients"
+        exportName="patients"
+        [columns]="columns"
+        [source]="source"
+        [rowKey]="key"
+        [rowLabel]="key"
+        [searchTypes]="searchTypes"
+        [filters]="filters"
+        [canExport]="true"
+        [rowActions]="actions"
+        (rowAction)="opened.set($event.action + ' ' + $event.row.uhid)"
+        (open)="opened.set('Opened ' + $event.uhid)"
+      />
+      <p class="text-caption" data-testid="table-opened">{{ opened() }}</p>
+    </div>
   `,
 })
 export class TableDemo {
   protected readonly opened = signal('');
+  protected readonly actions = [
+    { id: 'Viewed', label: 'View details' },
+    { id: 'Printed', label: 'Print slip' },
+  ];
   protected readonly key = (row: DemoPatient) => row.uhid;
   protected readonly columns: Column<DemoPatient>[] = [
     { key: 'uhid', header: 'UHID' },
     { key: 'name', header: 'Name' },
     { key: 'mobile', header: 'Mobile' },
     { key: 'gender', header: 'Gender' },
+    { key: 'status', header: 'Status', tone: (value) => (value === 'Billed' ? 'done' : 'waiting') },
     { key: 'due', header: 'Due (₹)', numeric: true },
   ];
   protected readonly searchTypes = [
@@ -66,6 +99,7 @@ export class TableDemo {
     },
   ];
   protected readonly source = async (query: TableQuery) => {
+    await demoRequest('patients', query.cursor);
     await new Promise((done) => setTimeout(done, 50));
     const field = query.searchType as 'name' | 'uhid' | 'mobile';
     const text = query.text.toLowerCase();
@@ -79,6 +113,60 @@ export class TableDemo {
     return {
       rows: matches.slice(start, end),
       nextCursor: end < matches.length ? String(end) : null,
+    };
+  };
+}
+
+interface DemoVisit {
+  id: string;
+  name: string;
+  department: string;
+  amount: number;
+}
+
+/** Synthetic records only: 10,000 rows, rendered with virtual scroll. */
+const DEPARTMENTS = ['General medicine', 'Paediatrics', 'Orthopaedics', 'Cardiology'] as const;
+const VISITS: DemoVisit[] = Array.from({ length: 10_000 }, (_, i) => ({
+  id: `V-${String(i + 1).padStart(5, '0')}`,
+  name: `Test Patient ${String(i + 1).padStart(5, '0')}`,
+  department: DEPARTMENTS[i % 4] ?? 'General medicine',
+  amount: (i * 37) % 5000,
+}));
+
+/** Catalog entry: a long list kept smooth by rendering only the visible rows. */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'arkaa-virtual-table-demo',
+  imports: [DataTable],
+  template: `
+    <arkaa-data-table
+      label="Example visits"
+      maxHeight="420px"
+      [virtual]="true"
+      [searchShortcut]="false"
+      [columns]="columns"
+      [source]="source"
+      [rowKey]="key"
+    />
+  `,
+})
+export class VirtualTableDemo {
+  protected readonly key = (row: DemoVisit) => row.id;
+  protected readonly columns: Column<DemoVisit>[] = [
+    { key: 'id', header: 'Visit' },
+    { key: 'name', header: 'Name' },
+    { key: 'department', header: 'Department' },
+    { key: 'amount', header: 'Amount (₹)', numeric: true },
+  ];
+  protected readonly source = async (query: TableQuery) => {
+    const paged = await demoRequest('visits', query.cursor);
+    const text = query.text.toLowerCase();
+    const rows = text ? VISITS.filter((v) => v.name.toLowerCase().includes(text)) : VISITS;
+    if (!paged) return { rows, nextCursor: null };
+    const start = Number(query.cursor ?? 0);
+    return {
+      rows: rows.slice(start, start + 20),
+      nextCursor: start + 20 < rows.length ? String(start + 20) : null,
     };
   };
 }

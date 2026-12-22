@@ -9,12 +9,15 @@ import {
   viewChild,
 } from '@angular/core';
 
+import { Button } from '../primitives/button';
+
 let nextId = 0;
 
 /** Side drawer on the native modal dialog: focus stays inside, Esc closes, focus returns to the opener. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-drawer',
+  imports: [Button],
   template: `
     <dialog
       #dialog
@@ -25,7 +28,13 @@ let nextId = 0;
       <div class="flex h-full flex-col">
         <header class="flex items-center gap-4 border-b border-border px-4 py-3">
           <h2 [id]="id" class="text-section font-semibold">{{ title() }}</h2>
-          <button type="button" class="ml-auto min-h-10 px-3" (click)="open.set(false)">
+          <button
+            arkaaButton
+            variant="ghost"
+            type="button"
+            class="ml-auto"
+            (click)="open.set(false)"
+          >
             Close
           </button>
         </header>

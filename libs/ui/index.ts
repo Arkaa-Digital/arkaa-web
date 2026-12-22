@@ -1,9 +1,5 @@
-import { providePrimeNG } from 'primeng/config';
-import { arkaaPreset, themeOptions } from './theme';
 export { ThemeToggle } from './theme-toggle';
 export { applyThemeMode, readThemeMode, type ThemeMode } from './theme-mode';
-export const provideArkaaUi = () =>
-  providePrimeNG({ theme: { preset: arkaaPreset, options: themeOptions } });
 export { DigitsField } from './fields/digits-field';
 export { DateAgeField, type DateAge } from './fields/date-age-field';
 export * from './fields/rules';
@@ -19,3 +15,22 @@ export {
   type TableSource,
 } from './table/data-table';
 export { type Column, toCsv, toXlsx } from './table/export';
+export { Button } from './primitives/button';
+export { StatusChip } from './primitives/status-chip';
+export { Badge } from './primitives/badge';
+export { KpiCard } from './primitives/kpi-card';
+export { PageHeader, type Crumb } from './primitives/page-header';
+export type { ButtonSize, ButtonVariant, StatusTone } from './primitives/variants';
+export { Tabs, type TabItem } from './primitives/tabs';
+export { FilterChips, type FilterChip } from './primitives/filter-chips';
+export { Avatar } from './primitives/avatar';
+export { Toaster, Toasts } from './primitives/toaster';
+export type { ToastTone } from './primitives/toast-queue';
+export { ConfirmDialog } from './primitives/confirm-dialog';
+export { Menu, type MenuItem } from './primitives/menu';
+export { Field, FieldInput } from './form/field';
+export { SaveBar } from './form/save-bar';
+export { unsavedChangesGuard } from './form/unsaved-changes.guard';
+export { type HasUnsavedChanges, fieldError } from './form/form-rules';
+export { Icon } from './primitives/icon';
+export { ICON_NAMES, type IconName } from './primitives/icons';
