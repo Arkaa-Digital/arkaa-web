@@ -13,11 +13,12 @@ test('Ctrl+K focuses search, Alt+n opens visible menu sections and the help pane
   await expect(page.getByRole('searchbox', { name: 'Search' })).toBeFocused();
 
   await page.keyboard.press('Alt+2');
-  await expect(page).toHaveURL(/\/admin\/organisation$/);
+  await expect(page).toHaveURL(/\/my-tasks$/);
   await page.keyboard.press('Alt+1');
   await expect(page).toHaveURL(/\/$/);
 
-  await page.getByRole('button', { name: 'Shortcuts' }).click();
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page.getByRole('button', { name: 'Keyboard shortcuts' }).click();
   const help = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
   await expect(help).toContainText('Ctrl+K');
   await page.keyboard.press('Escape');

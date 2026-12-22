@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 
 test('invites a user, disables them and finds them as disabled', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Users and roles' })
-    .click();
+  await openAdmin(page, 'Users and roles');
   await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Invite user' }).click();
@@ -16,7 +14,7 @@ test('invites a user, disables them and finds them as disabled', async ({ page }
   await page.getByLabel('Email').fill('new.doctor@example.test');
   await page.getByRole('button', { name: 'Send invite' }).click();
   await expect(page.getByRole('dialog').getByRole('alert')).toContainText('Choose a role');
-  await page.getByLabel('Role').selectOption('doctor');
+  await page.getByRole('combobox', { name: 'Role' }).selectOption('doctor');
   await page.getByRole('button', { name: 'Send invite' }).click();
   await expect(page.getByRole('status')).toHaveText('Invitation sent to new.doctor@example.test.');
 

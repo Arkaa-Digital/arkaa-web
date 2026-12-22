@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 
 test('adds a ward, a room and a bed, then blocks the bed with a reason', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Wards and beds' })
-    .click();
+  await openAdmin(page, 'Organisation', 'Wards and beds');
   await expect(page.getByRole('heading', { name: 'Wards and beds', level: 1 })).toBeVisible();
   await expect(page.getByText('Deactivation available later')).toBeVisible();
 

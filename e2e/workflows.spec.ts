@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 
 test('opens a workflow, reports a validation error by line and saves a new draft', async ({
@@ -7,10 +8,7 @@ test('opens a workflow, reports a validation error by line and saves a new draft
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Workflows' })
-    .click();
+  await openAdmin(page, 'Workflows');
 
   const rows = page.getByRole('table', { name: 'Workflows' }).locator('tbody tr');
   await expect(rows).toHaveCount(3);

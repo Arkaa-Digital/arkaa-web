@@ -1,14 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 
 test('adds a facility and rejects a duplicate code', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page
-    .getByRole('navigation', { name: 'Main' })
-    .getByRole('link', { name: 'Organisation' })
-    .click();
+  await openAdmin(page, 'Organisation');
   await expect(page.getByRole('heading', { name: 'Organisation', level: 1 })).toBeVisible();
   const facilities = page.getByRole('table', { name: 'Facilities' });
   await expect(facilities.getByRole('row', { name: /City Clinic/ })).toBeVisible();
