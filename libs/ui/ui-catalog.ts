@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Avatar } from './primitives/avatar';
 import { Badge } from './primitives/badge';
 import { Button } from './primitives/button';
+import { ConfirmDialog } from './primitives/confirm-dialog';
 import { KpiCard } from './primitives/kpi-card';
 import { PageHeader } from './primitives/page-header';
 import { StatusChip } from './primitives/status-chip';
@@ -19,6 +20,7 @@ import { TableDemo } from './table/table-demo';
     Avatar,
     Badge,
     Button,
+    ConfirmDialog,
     DrawerFormDemo,
     FieldsDemo,
     FilterChips,
@@ -112,6 +114,20 @@ import { TableDemo } from './table/table-demo';
         </button>
       </div>
       <arkaa-toaster />
+      <h3 class="text-section font-semibold">Confirm dialog</h3>
+      <div>
+        <button arkaaButton variant="danger" type="button" (click)="confirming.set(true)">
+          Deactivate user
+        </button>
+      </div>
+      <arkaa-confirm-dialog
+        title="Deactivate Asha Rao?"
+        message="She will be signed out and cannot sign in until reactivated."
+        confirmLabel="Deactivate"
+        [destructive]="true"
+        [(open)]="confirming"
+        (confirmed)="toasts.show('success', 'User deactivated')"
+      />
       <h3 class="text-section font-semibold">KPI cards</h3>
       <div class="grid gap-3 sm:grid-cols-3">
         <arkaa-kpi-card label="Active users" value="42" [current]="42" [previous]="35" />
@@ -145,6 +161,7 @@ import { TableDemo } from './table/table-demo';
 })
 export class UiCatalog {
   protected readonly toasts = inject(Toasts);
+  protected readonly confirming = signal(false);
   protected readonly tabs = [
     { id: 'users', label: 'Users', count: 240 },
     { id: 'invites', label: 'Invitations', count: 4 },
