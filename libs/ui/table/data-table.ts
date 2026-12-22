@@ -22,7 +22,8 @@ import { Menu, type MenuItem } from '../primitives/menu';
 import { StatusChip } from '../primitives/status-chip';
 import { type Column, download, toCsv, toXlsx } from './export';
 import { columnMenu, toggleColumn, visibleColumns } from './table-columns';
-import { ariaSort, nextSort, sortRows, type TableSort } from './table-sort';
+import { buildQuery, type TableQuery, viewOrder } from './table-query';
+import { ariaSort, nextSort, type TableSort } from './table-sort';
 
 export type TableDensity = 'comfortable' | 'compact';
 
@@ -37,12 +38,7 @@ export interface TableFilter {
   options: Option[];
 }
 
-export interface TableQuery {
-  searchType: string;
-  text: string;
-  filters: Record<string, string>;
-  cursor: string | null;
-}
+export type { TableQuery } from './table-query';
 
 export interface TablePage<T> {
   rows: T[];
@@ -347,6 +343,8 @@ export class DataTable<T extends object> {
   readonly density = input<TableDensity>('comfortable');
   /** Height of the scroll area; the header stays visible while rows scroll. */
   readonly maxHeight = input('70vh');
+  /** The source sorts: a header click asks the server for the first page in the new order. */
+  readonly serverSort = input(false);
   /** Render only the visible rows; use for long lists (thousands of rows). */
   readonly virtual = input(false);
   /** "/" focuses this table's search; set false on all but one table of a page. */
@@ -396,7 +394,7 @@ export class DataTable<T extends object> {
     const label = this.rowLabel();
     const selected = this.selected();
     const columns = this.shown();
-    return sortRows(this.rows(), this.sort()).map((row) => ({
+    return viewOrder(this.rows(), this.sort(), this.serverSort()).map((row) => ({
       row,
       cells: columns.map((column) => ({
         key: column.key,
@@ -424,12 +422,9 @@ export class DataTable<T extends object> {
 
   constructor() {
     effect(() => {
-      const query = {
-        searchType: this.searchType() || (this.searchTypes()[0]?.code ?? ''),
-        text: this.text(),
-        filters: this.filterValues(),
-        cursor: null,
-      };
+      // Sort is read (and so refetches) only when the server sorts.
+      const serverSort = this.serverSort();
+      const query = this.query(null, serverSort ? this.sort() : null);
       untracked(() => void this.fetch(query, true));
     });
   }
@@ -444,15 +439,19 @@ export class DataTable<T extends object> {
   }
 
   protected loadMore() {
-    void this.fetch(
-      {
-        searchType: this.searchType() || (this.searchTypes()[0]?.code ?? ''),
-        text: this.text(),
-        filters: this.filterValues(),
-        cursor: this.nextCursor(),
-      },
-      false,
-    );
+    void this.fetch(this.query(this.nextCursor(), this.sort()), false);
+  }
+
+  private query(cursor: string | null, sort: TableSort | null): TableQuery {
+    return buildQuery({
+      searchType: this.searchType(),
+      searchTypes: this.searchTypes(),
+      text: this.text(),
+      filters: this.filterValues(),
+      cursor,
+      sort,
+      serverSort: this.serverSort(),
+    });
   }
 
   private async fetch(query: TableQuery, reset: boolean) {

@@ -373,3 +373,5 @@ without `arkaaButton` or a PrimeNG import; screens built before the rule are on 
 may only shrink.
 The data table has a "Columns" chooser (`arkaa-menu` checkbox items, `menuitemcheckbox`); hidden
 columns are left out of the view and of CSV/XLSX export, and the last visible column cannot be hidden.
+With `serverSort` the table sends `sort` in `TableQuery` and reloads the first page on a header
+click; without it `sort` is null and loaded rows are sorted in the browser.
