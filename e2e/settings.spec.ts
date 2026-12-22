@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
-import { readyForBaseline, shot } from './visual';
+import { expectAccessible, readyForBaseline, shot } from './visual';
 
 test('overrides a number setting for a facility and rejects an out-of-range value', async ({
   page,
@@ -67,5 +67,6 @@ for (const [width, height] of [
     await expect(page.getByRole('switch', { name: 'Prices include tax' })).toBeVisible();
     await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`settings-${width}.png`, shot(page));
+    await expectAccessible(page);
   });
 }
