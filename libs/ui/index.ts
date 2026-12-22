@@ -25,3 +25,5 @@ export { Badge } from './primitives/badge';
 export { KpiCard } from './primitives/kpi-card';
 export { PageHeader, type Crumb } from './primitives/page-header';
 export type { ButtonSize, ButtonVariant, StatusTone } from './primitives/variants';
+export { Tabs, type TabItem } from './primitives/tabs';
+export { FilterChips, type FilterChip } from './primitives/filter-chips';

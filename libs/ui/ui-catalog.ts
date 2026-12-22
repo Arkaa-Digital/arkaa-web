@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { Badge } from './primitives/badge';
 import { Button } from './primitives/button';
 import { KpiCard } from './primitives/kpi-card';
@@ -6,12 +6,25 @@ import { PageHeader } from './primitives/page-header';
 import { StatusChip } from './primitives/status-chip';
 import { FieldsDemo } from './fields/fields-demo';
 import { DrawerFormDemo } from './form/drawer-form-demo';
+import { FilterChips } from './primitives/filter-chips';
+import { Tabs } from './primitives/tabs';
 import { TableDemo } from './table/table-demo';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-ui-catalog',
-  imports: [Badge, Button, DrawerFormDemo, FieldsDemo, KpiCard, PageHeader, StatusChip, TableDemo],
+  imports: [
+    Badge,
+    Button,
+    DrawerFormDemo,
+    FieldsDemo,
+    FilterChips,
+    KpiCard,
+    PageHeader,
+    StatusChip,
+    Tabs,
+    TableDemo,
+  ],
   template: `
     <section class="grid gap-4 rounded-card border border-border bg-surface p-6">
       <h2 class="text-page font-semibold">Arkaa UI catalog</h2>
@@ -66,6 +79,9 @@ import { TableDemo } from './table/table-demo';
         <span class="text-body">Pending <arkaa-badge [count]="3" label="pending" /></span>
         <span class="text-body">All <arkaa-badge [count]="240" label="users" /></span>
       </div>
+      <h3 class="text-section font-semibold">Tabs and filter chips</h3>
+      <arkaa-tabs label="User views" [tabs]="tabs" [(selected)]="tab" />
+      <arkaa-filter-chips label="Status" [chips]="chips" [(selected)]="chip" />
       <h3 class="text-section font-semibold">KPI cards</h3>
       <div class="grid gap-3 sm:grid-cols-3">
         <arkaa-kpi-card label="Active users" value="42" [current]="42" [previous]="35" />
@@ -98,6 +114,18 @@ import { TableDemo } from './table/table-demo';
   `,
 })
 export class UiCatalog {
+  protected readonly tabs = [
+    { id: 'users', label: 'Users', count: 240 },
+    { id: 'invites', label: 'Invitations', count: 4 },
+    { id: 'audit', label: 'Sign-in history' },
+  ];
+  protected readonly tab = signal('users');
+  protected readonly chips = [
+    { id: 'all', label: 'All', count: 240 },
+    { id: 'active', label: 'Active', count: 228 },
+    { id: 'locked', label: 'Locked', count: 3 },
+  ];
+  protected readonly chip = signal('all');
   protected readonly colors =
     'primary primary-dark secondary background surface border text text-muted success warning error info flag-allergy flag-vip flag-mlc flag-mlc-bg flag-emergency flag-insurance'.split(
       ' ',
