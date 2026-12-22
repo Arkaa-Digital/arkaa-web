@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Avatar } from './primitives/avatar';
 import { Badge } from './primitives/badge';
 import { Button } from './primitives/button';
 import { KpiCard } from './primitives/kpi-card';
@@ -8,12 +9,14 @@ import { FieldsDemo } from './fields/fields-demo';
 import { DrawerFormDemo } from './form/drawer-form-demo';
 import { FilterChips } from './primitives/filter-chips';
 import { Tabs } from './primitives/tabs';
+import { Toaster, Toasts } from './primitives/toaster';
 import { TableDemo } from './table/table-demo';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-ui-catalog',
   imports: [
+    Avatar,
     Badge,
     Button,
     DrawerFormDemo,
@@ -23,6 +26,7 @@ import { TableDemo } from './table/table-demo';
     PageHeader,
     StatusChip,
     Tabs,
+    Toaster,
     TableDemo,
   ],
   template: `
@@ -82,6 +86,32 @@ import { TableDemo } from './table/table-demo';
       <h3 class="text-section font-semibold">Tabs and filter chips</h3>
       <arkaa-tabs label="User views" [tabs]="tabs" [(selected)]="tab" />
       <arkaa-filter-chips label="Status" [chips]="chips" [(selected)]="chip" />
+      <h3 class="text-section font-semibold">Avatar and toasts</h3>
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="inline-flex items-center gap-2 text-body"
+          ><arkaa-avatar name="Asha Rao" /> Asha Rao</span
+        >
+        <span class="inline-flex items-center gap-2 text-dense"
+          ><arkaa-avatar name="Meera Nair" size="compact" /> Meera Nair</span
+        >
+        <button
+          arkaaButton
+          variant="secondary"
+          type="button"
+          (click)="toasts.show('success', 'User saved')"
+        >
+          Show success toast
+        </button>
+        <button
+          arkaaButton
+          variant="secondary"
+          type="button"
+          (click)="toasts.show('error', 'Could not save. Try again.')"
+        >
+          Show error toast
+        </button>
+      </div>
+      <arkaa-toaster />
       <h3 class="text-section font-semibold">KPI cards</h3>
       <div class="grid gap-3 sm:grid-cols-3">
         <arkaa-kpi-card label="Active users" value="42" [current]="42" [previous]="35" />
@@ -114,6 +144,7 @@ import { TableDemo } from './table/table-demo';
   `,
 })
 export class UiCatalog {
+  protected readonly toasts = inject(Toasts);
   protected readonly tabs = [
     { id: 'users', label: 'Users', count: 240 },
     { id: 'invites', label: 'Invitations', count: 4 },

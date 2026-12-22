@@ -23,3 +23,6 @@ export { PageHeader, type Crumb } from './primitives/page-header';
 export type { ButtonSize, ButtonVariant, StatusTone } from './primitives/variants';
 export { Tabs, type TabItem } from './primitives/tabs';
 export { FilterChips, type FilterChip } from './primitives/filter-chips';
+export { Avatar } from './primitives/avatar';
+export { Toaster, Toasts } from './primitives/toaster';
+export type { ToastTone } from './primitives/toast-queue';
