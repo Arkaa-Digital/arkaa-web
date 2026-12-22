@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
-import { readyForBaseline, SHOT } from './visual';
+import { readyForBaseline, shot } from './visual';
 
 test('adds a Global Indicator value and rejects a duplicate code', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
@@ -120,6 +120,6 @@ for (const [width, height] of [
     await page.getByRole('button', { name: 'Main Hospital' }).click();
     await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
     await readyForBaseline(page);
-    await expect(page).toHaveScreenshot(`masters-${width}.png`, SHOT);
+    await expect(page).toHaveScreenshot(`masters-${width}.png`, shot(page));
   });
 }
