@@ -11,7 +11,6 @@ export const RAW_MARKUP_BASELINE = [
   'apps/shell/src/app/core/auth/sign-in.page.ts',
   'apps/shell/src/app/features/admin/feature-number-series/number-series.page.ts',
   'apps/shell/src/app/features/admin/feature-roles/roles.page.ts',
-  'apps/shell/src/app/features/admin/feature-settings/settings.page.ts',
   'apps/shell/src/app/features/masters/feature-global-indicators/global-indicators.page.ts',
   'apps/shell/src/app/features/organisation/feature-departments/departments.page.ts',
   'apps/shell/src/app/features/organisation/feature-wards/ward-setup.page.ts',
