@@ -19,3 +19,9 @@ export {
   type TableSource,
 } from './table/data-table';
 export { type Column, toCsv, toXlsx } from './table/export';
+export { Button } from './primitives/button';
+export { StatusChip } from './primitives/status-chip';
+export { Badge } from './primitives/badge';
+export { KpiCard } from './primitives/kpi-card';
+export { PageHeader, type Crumb } from './primitives/page-header';
+export type { ButtonSize, ButtonVariant, StatusTone } from './primitives/variants';

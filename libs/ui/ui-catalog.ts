@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ButtonModule } from 'primeng/button';
+import { Badge } from './primitives/badge';
+import { Button } from './primitives/button';
+import { KpiCard } from './primitives/kpi-card';
+import { PageHeader } from './primitives/page-header';
+import { StatusChip } from './primitives/status-chip';
 import { FieldsDemo } from './fields/fields-demo';
 import { DrawerFormDemo } from './form/drawer-form-demo';
 import { TableDemo } from './table/table-demo';
@@ -7,7 +11,7 @@ import { TableDemo } from './table/table-demo';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-ui-catalog',
-  imports: [ButtonModule, DrawerFormDemo, FieldsDemo, TableDemo],
+  imports: [Badge, Button, DrawerFormDemo, FieldsDemo, KpiCard, PageHeader, StatusChip, TableDemo],
   template: `
     <section class="grid gap-4 rounded-card border border-border bg-surface p-6">
       <h2 class="text-page font-semibold">Arkaa UI catalog</h2>
@@ -28,8 +32,46 @@ import { TableDemo } from './table/table-demo';
           </li>
         }
       </ul>
-      <h3 class="text-section font-semibold">PrimeNG</h3>
-      <p-button label="Primary button" />
+      <h3 class="text-section font-semibold">Page header</h3>
+      <arkaa-page-header
+        title="Users"
+        description="People who can sign in to this facility."
+        [crumbs]="[{ label: 'Administration', link: '/' }, { label: 'Users' }]"
+      >
+        <ng-container actions>
+          <button arkaaButton variant="secondary" type="button">Export</button>
+          <button arkaaButton type="button">Add user</button>
+        </ng-container>
+      </arkaa-page-header>
+      <h3 class="text-section font-semibold">Buttons</h3>
+      <div class="flex flex-wrap items-center gap-2">
+        <button arkaaButton type="button">Primary</button>
+        <button arkaaButton variant="secondary" type="button">Secondary</button>
+        <button arkaaButton variant="ghost" type="button">Ghost</button>
+        <button arkaaButton variant="danger" type="button">Delete</button>
+        <button arkaaButton type="button" disabled>Disabled</button>
+        <button arkaaButton size="compact" variant="secondary" type="button">Compact</button>
+        <button arkaaButton variant="ghost" type="button" [iconOnly]="true" label="Edit user">
+          <span aria-hidden="true">✎</span>
+        </button>
+      </div>
+      <h3 class="text-section font-semibold">Status chips and badges</h3>
+      <div class="flex flex-wrap items-center gap-2">
+        <arkaa-status-chip tone="done">Active</arkaa-status-chip>
+        <arkaa-status-chip tone="waiting">Pending</arkaa-status-chip>
+        <arkaa-status-chip tone="doctor">With doctor</arkaa-status-chip>
+        <arkaa-status-chip tone="billing">Billing</arkaa-status-chip>
+        <arkaa-status-chip tone="danger">Locked</arkaa-status-chip>
+        <arkaa-status-chip>Inactive</arkaa-status-chip>
+        <span class="text-body">Pending <arkaa-badge [count]="3" label="pending" /></span>
+        <span class="text-body">All <arkaa-badge [count]="240" label="users" /></span>
+      </div>
+      <h3 class="text-section font-semibold">KPI cards</h3>
+      <div class="grid gap-3 sm:grid-cols-3">
+        <arkaa-kpi-card label="Active users" value="42" [current]="42" [previous]="35" />
+        <arkaa-kpi-card label="Locked accounts" value="3" [current]="3" [previous]="4" />
+        <arkaa-kpi-card label="Facilities" value="5" />
+      </div>
       <h3 class="text-section font-semibold">Fields</h3>
       <p class="text-caption text-text-muted">
         Import from <code>@arkaa/ui</code>: <code>arkaa-digits-field</code> (kind mobile, pincode or

@@ -1,0 +1,78 @@
+/** Class recipes for the libs/ui primitives. Colours come from tokens.css only. */
+
+export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+export type ButtonSize = 'default' | 'compact';
+
+const BUTTON_BASE =
+  'inline-flex items-center justify-center gap-2 rounded-md font-medium text-body transition-colors ' +
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ' +
+  'disabled:cursor-not-allowed disabled:opacity-50';
+
+const BUTTON_VARIANT: Record<ButtonVariant, string> = {
+  primary: 'bg-primary text-primary-contrast hover:bg-primary-dark',
+  secondary: 'border border-border-strong bg-surface text-text hover:bg-row-hover',
+  ghost: 'bg-transparent text-primary hover:bg-row-hover',
+  danger: 'bg-error text-primary-contrast hover:opacity-90',
+};
+
+export function buttonClasses(variant: ButtonVariant, size: ButtonSize, iconOnly: boolean): string {
+  const box = iconOnly
+    ? size === 'compact'
+      ? 'size-8'
+      : 'size-10'
+    : size === 'compact'
+      ? 'min-h-8 px-3'
+      : 'min-h-10 px-4';
+  return `${BUTTON_BASE} ${BUTTON_VARIANT[variant]} ${box}`;
+}
+
+/**
+ * An icon-only button has no visible text, so it must carry an accessible name; the same text is
+ * shown as its tooltip. Returns the problem, or null when the button is usable.
+ */
+export function iconOnlyProblem(
+  iconOnly: boolean,
+  label: string | null | undefined,
+): string | null {
+  return iconOnly && !label?.trim()
+    ? 'An icon-only button needs a label (aria-label and tooltip).'
+    : null;
+}
+
+export type StatusTone = 'neutral' | 'waiting' | 'doctor' | 'billing' | 'done' | 'danger';
+
+const STATUS_TONE: Record<StatusTone, string> = {
+  neutral: 'bg-surface-muted text-text-muted',
+  waiting: 'bg-status-waiting text-status-waiting-text',
+  doctor: 'bg-status-doctor text-status-doctor-text',
+  billing: 'bg-status-billing text-status-billing-text',
+  done: 'bg-status-done text-status-done-text',
+  danger: 'bg-flag-clinical text-flag-clinical-text',
+};
+
+export function statusChipClasses(tone: StatusTone): string {
+  return `inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-caption font-medium ${STATUS_TONE[tone]}`;
+}
+
+/** Badge text for a count: hidden at zero, capped so the badge keeps its size. */
+export function badgeText(count: number, max = 99): string | null {
+  if (!Number.isFinite(count) || count <= 0) return null;
+  return count > max ? `${max}+` : String(Math.floor(count));
+}
+
+export type Trend = 'up' | 'down' | 'flat';
+
+/** Direction and readable text of a KPI change, so the trend is never colour alone. */
+export function kpiTrend(current: number, previous: number | null | undefined) {
+  if (previous === null || previous === undefined || previous === 0 || !Number.isFinite(previous)) {
+    return null;
+  }
+  const change = ((current - previous) / Math.abs(previous)) * 100;
+  const rounded = Math.round(change * 10) / 10;
+  const trend: Trend = rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'flat';
+  const text =
+    trend === 'flat'
+      ? 'No change from previous period'
+      : `${trend === 'up' ? 'Up' : 'Down'} ${Math.abs(rounded)}% from previous period`;
+  return { trend, text };
+}
