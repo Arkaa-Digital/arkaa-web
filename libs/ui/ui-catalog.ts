@@ -15,7 +15,7 @@ import { FormLayoutDemo } from './form/form-layout-demo';
 import { FilterChips } from './primitives/filter-chips';
 import { Tabs } from './primitives/tabs';
 import { Toaster, Toasts } from './primitives/toaster';
-import { TableDemo } from './table/table-demo';
+import { TableDemo, VirtualTableDemo } from './table/table-demo';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,6 +37,7 @@ import { TableDemo } from './table/table-demo';
     Tabs,
     Toaster,
     TableDemo,
+    VirtualTableDemo,
   ],
   template: `
     <section class="grid gap-4 rounded-card border border-border bg-surface p-6">
@@ -204,6 +205,11 @@ import { TableDemo } from './table/table-demo';
         arrows move between rows, <kbd>Space</kbd> selects, <kbd>Enter</kbd> opens.
       </p>
       <arkaa-table-demo />
+      <p class="text-caption text-text-muted">
+        Long lists set <code>virtual</code>: only the visible rows are rendered, the header stays in
+        place while scrolling, and the density toggle switches between comfortable and compact rows.
+      </p>
+      <arkaa-virtual-table-demo />
     </section>
   `,
 })

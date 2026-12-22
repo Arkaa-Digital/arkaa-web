@@ -1,4 +1,10 @@
 import {
+  CdkFixedSizeVirtualScroll,
+  CdkVirtualForOf,
+  CdkVirtualScrollViewport,
+} from '@angular/cdk/scrolling';
+import { NgTemplateOutlet } from '@angular/common';
+import {
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -50,7 +56,14 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-data-table',
-  imports: [Button, Icon],
+  imports: [
+    Button,
+    Icon,
+    NgTemplateOutlet,
+    CdkVirtualScrollViewport,
+    CdkFixedSizeVirtualScroll,
+    CdkVirtualForOf,
+  ],
   host: { '(document:keydown)': 'shortcut($event)' },
   template: `
     <div class="grid gap-3">
@@ -112,115 +125,165 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
         </button>
       </div>
       <p class="text-caption text-text-muted" aria-live="polite">{{ summary() }}</p>
-      <div
-        class="overflow-auto rounded-card border border-border bg-surface shadow-sm"
-        [style.max-height]="maxHeight()"
-      >
-        <table
-          class="w-full border-collapse text-dense tabular-nums"
-          [attr.aria-label]="label()"
-          [attr.aria-busy]="loading()"
-        >
-          <thead
-            class="sticky top-0 z-10 bg-surface-muted text-left text-caption text-text-muted shadow-[inset_0_-1px_0_var(--color-border)]"
-          >
-            <tr>
-              <th class="w-10 p-2">
-                <input
-                  type="checkbox"
-                  aria-label="Select all loaded rows"
-                  [checked]="allSelected()"
-                  (change)="selectAll($any($event.target).checked)"
-                />
-              </th>
-              @for (column of headers(); track column.key) {
-                <th
-                  class="font-medium"
-                  [class.p-2]="!compact()"
-                  [class.px-2]="compact()"
-                  [class.py-1]="compact()"
-                  [class.text-right]="column.numeric"
-                  [attr.aria-sort]="column.ariaSort"
-                >
-                  <button
-                    type="button"
-                    class="inline-flex items-center gap-1 rounded font-medium hover:text-text focus-visible:outline-2"
-                    (click)="sortBy(column.key)"
-                  >
-                    {{ column.header }}
-                    @if (column.ariaSort !== 'none') {
-                      <arkaa-icon
-                        name="chevron-down"
-                        [size]="14"
-                        [class.rotate-180]="column.ariaSort === 'ascending'"
-                      />
-                    }
-                  </button>
-                </th>
-              }
-            </tr>
-          </thead>
-          <tbody>
-            @for (view of rowViews(); track view.key; let i = $index) {
-              @let row = view.row;
-              <tr
-                class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
-                [attr.tabindex]="i === active() ? 0 : -1"
-                [attr.aria-selected]="view.selected"
-                (keydown)="onRowKey($event, i, row)"
-                (focus)="active.set(i)"
-                (dblclick)="open.emit(row)"
+      <ng-template #headRow>
+        <tr>
+          <th class="w-10 p-2">
+            <input
+              type="checkbox"
+              aria-label="Select all loaded rows"
+              [checked]="allSelected()"
+              (change)="selectAll($any($event.target).checked)"
+            />
+          </th>
+          @for (column of headers(); track column.key) {
+            <th
+              class="font-medium"
+              [class.p-2]="!compact()"
+              [class.px-2]="compact()"
+              [class.py-1]="compact()"
+              [class.text-right]="column.numeric"
+              [attr.aria-sort]="column.ariaSort"
+            >
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 rounded font-medium hover:text-text focus-visible:outline-2"
+                (click)="sortBy(column.key)"
               >
-                <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
-                  <input
-                    type="checkbox"
-                    tabindex="-1"
-                    [attr.aria-label]="'Select ' + view.label"
-                    [checked]="view.selected"
-                    (change)="toggle(row)"
+                {{ column.header }}
+                @if (column.ariaSort !== 'none') {
+                  <arkaa-icon
+                    name="chevron-down"
+                    [size]="14"
+                    [class.rotate-180]="column.ariaSort === 'ascending'"
                   />
-                </td>
-                @for (column of columns(); track column.key) {
-                  <td
-                    [class.p-2]="!compact()"
-                    [class.px-2]="compact()"
-                    [class.py-1]="compact()"
-                    [class.text-right]="column.numeric"
-                    [class.tabular-nums]="column.numeric"
-                  >
-                    {{ row[column.key] }}
-                  </td>
                 }
-              </tr>
-            } @empty {
-              @if (error()) {
-                <tr>
-                  <td class="p-4 text-center" [attr.colspan]="columns().length + 1" role="alert">
-                    <p class="mb-2 text-error">{{ error() }}</p>
-                    <button arkaaButton variant="secondary" type="button" (click)="retry()">
-                      <arkaa-icon name="refresh" [size]="16" /> Try again
-                    </button>
-                  </td>
-                </tr>
-              } @else if (loading()) {
-                @for (line of skeleton; track line) {
-                  <tr class="border-t border-border" aria-hidden="true">
-                    <td [attr.colspan]="columns().length + 1" class="p-2">
-                      <span class="block h-4 animate-pulse rounded bg-surface-muted"></span>
-                    </td>
-                  </tr>
-                }
-              } @else {
-                <tr>
-                  <td class="p-4 text-center text-text-muted" [attr.colspan]="columns().length + 1">
-                    No matching records
-                  </td>
-                </tr>
+              </button>
+            </th>
+          }
+        </tr>
+      </ng-template>
+      <ng-template #rowTemplate let-view let-i="index">
+        @let row = view.row;
+        <tr
+          class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
+          [attr.tabindex]="i === active() ? 0 : -1"
+          [attr.aria-selected]="view.selected"
+          [attr.data-row]="i"
+          [style.height.px]="virtual() ? rowHeight() : null"
+          (keydown)="onRowKey($event, i, row)"
+          (focus)="active.set(i)"
+          (dblclick)="open.emit(row)"
+        >
+          <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
+            <input
+              type="checkbox"
+              tabindex="-1"
+              [attr.aria-label]="'Select ' + view.label"
+              [checked]="view.selected"
+              (change)="toggle(row)"
+            />
+          </td>
+          @for (column of columns(); track column.key) {
+            <td
+              [class.p-2]="!compact()"
+              [class.px-2]="compact()"
+              [class.py-1]="compact()"
+              [class.text-right]="column.numeric"
+              [class.tabular-nums]="column.numeric"
+            >
+              {{ row[column.key] }}
+            </td>
+          }
+        </tr>
+      </ng-template>
+      <ng-template #emptyRows>
+        @if (error()) {
+          <tr>
+            <td class="p-4 text-center" [attr.colspan]="columns().length + 1" role="alert">
+              <p class="mb-2 text-error">{{ error() }}</p>
+              <button arkaaButton variant="secondary" type="button" (click)="retry()">
+                <arkaa-icon name="refresh" [size]="16" /> Try again
+              </button>
+            </td>
+          </tr>
+        } @else if (loading()) {
+          @for (line of skeleton; track line) {
+            <tr class="border-t border-border" aria-hidden="true">
+              <td [attr.colspan]="columns().length + 1" class="p-2">
+                <span class="block h-4 animate-pulse rounded bg-surface-muted"></span>
+              </td>
+            </tr>
+          }
+        } @else {
+          <tr>
+            <td class="p-4 text-center text-text-muted" [attr.colspan]="columns().length + 1">
+              No matching records
+            </td>
+          </tr>
+        }
+      </ng-template>
+      @if (virtual()) {
+        <cdk-virtual-scroll-viewport
+          class="rounded-card border border-border bg-surface shadow-sm"
+          [itemSize]="rowHeight()"
+          [style.height]="maxHeight()"
+          (scroll)="syncHeader()"
+          (scrolledIndexChange)="syncHeader()"
+        >
+          <table
+            class="w-full border-collapse text-dense tabular-nums"
+            [attr.aria-label]="label()"
+            [attr.aria-busy]="loading()"
+          >
+            <thead
+              class="sticky top-0 z-10 bg-surface-muted text-left text-caption text-text-muted shadow-[inset_0_-1px_0_var(--color-border)]"
+              [style.top.px]="headerOffset()"
+            >
+              <ng-container [ngTemplateOutlet]="headRow" />
+            </thead>
+            <tbody>
+              <ng-container
+                *cdkVirtualFor="let view of rowViews(); let i = index; trackBy: trackView"
+              >
+                <ng-container
+                  [ngTemplateOutlet]="rowTemplate"
+                  [ngTemplateOutletContext]="{ $implicit: view, index: i }"
+                />
+              </ng-container>
+              @if (!rowViews().length) {
+                <ng-container [ngTemplateOutlet]="emptyRows" />
               }
-            }
-          </tbody>
-        </table>
-      </div>
+            </tbody>
+          </table>
+        </cdk-virtual-scroll-viewport>
+      } @else {
+        <div
+          class="overflow-auto rounded-card border border-border bg-surface shadow-sm"
+          [style.max-height]="maxHeight()"
+        >
+          <table
+            class="w-full border-collapse text-dense tabular-nums"
+            [attr.aria-label]="label()"
+            [attr.aria-busy]="loading()"
+          >
+            <thead
+              class="sticky top-0 z-10 bg-surface-muted text-left text-caption text-text-muted shadow-[inset_0_-1px_0_var(--color-border)]"
+            >
+              <ng-container [ngTemplateOutlet]="headRow" />
+            </thead>
+            <tbody>
+              @for (view of rowViews(); track view.key; let i = $index) {
+                <ng-container
+                  [ngTemplateOutlet]="rowTemplate"
+                  [ngTemplateOutletContext]="{ $implicit: view, index: i }"
+                />
+              } @empty {
+                <ng-container [ngTemplateOutlet]="emptyRows" />
+              }
+            </tbody>
+          </table>
+        </div>
+      }
       @if (nextCursor()) {
         <button
           arkaaButton
@@ -250,6 +313,10 @@ export class DataTable<T extends object> {
   readonly density = input<TableDensity>('comfortable');
   /** Height of the scroll area; the header stays visible while rows scroll. */
   readonly maxHeight = input('70vh');
+  /** Render only the visible rows; use for long lists (thousands of rows). */
+  readonly virtual = input(false);
+  /** "/" focuses this table's search; set false on all but one table of a page. */
+  readonly searchShortcut = input(true);
   readonly open = output<T>();
   readonly selectionChange = output<T[]>();
 
@@ -268,6 +335,10 @@ export class DataTable<T extends object> {
     () => (this.densityChoice() ?? this.density()) === 'compact',
   );
   protected readonly skeleton = [1, 2, 3, 4, 5];
+  protected readonly rowHeight = computed(() => (this.compact() ? 32 : 40));
+  protected readonly headerOffset = signal(0);
+  private readonly viewport = viewChild(CdkVirtualScrollViewport);
+  protected readonly trackView = (_: number, view: { key: string }) => view.key;
   protected readonly headers = computed(() =>
     this.columns().map((column) => ({
       ...column,
@@ -358,6 +429,12 @@ export class DataTable<T extends object> {
     }
   }
 
+  /** The virtual viewport moves the table; shift the sticky header back so it stays on top. */
+  protected syncHeader() {
+    const viewport = this.viewport();
+    if (viewport) this.headerOffset.set(-viewport.getOffsetToRenderedContentStart()!);
+  }
+
   protected retry() {
     if (this.lastQuery) void this.fetch(this.lastQuery.query, this.lastQuery.reset);
   }
@@ -392,9 +469,14 @@ export class DataTable<T extends object> {
       event.preventDefault();
       const target = Math.max(0, Math.min(this.rows().length - 1, to));
       this.active.set(target);
-      (
-        (event.currentTarget as HTMLElement).parentElement?.children[target] as HTMLElement
-      )?.focus();
+      const body = (event.currentTarget as HTMLElement).parentElement;
+      const focus = () =>
+        (body?.querySelector(`[data-row="${target}"]`) as HTMLElement | null)?.focus();
+      const viewport = this.viewport();
+      if (viewport) {
+        viewport.scrollToIndex(target);
+        requestAnimationFrame(() => requestAnimationFrame(focus));
+      } else focus();
     };
     if (event.key === 'ArrowDown') move(index + 1);
     else if (event.key === 'ArrowUp') move(index - 1);
@@ -408,7 +490,7 @@ export class DataTable<T extends object> {
     const target = event.target as HTMLElement;
     const typing =
       ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable;
-    if (event.key === '/' && !typing && !event.ctrlKey && !event.metaKey) {
+    if (event.key === '/' && this.searchShortcut() && !typing && !event.ctrlKey && !event.metaKey) {
       event.preventDefault();
       this.searchBox()?.nativeElement.focus();
     }

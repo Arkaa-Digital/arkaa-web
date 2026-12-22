@@ -12,13 +12,13 @@ test('searches, filters and loads more with a cursor', async ({ page }) => {
   await expect(rows).toHaveCount(45);
   await expect(page.getByRole('button', { name: 'Load more' })).toBeHidden();
 
-  await page.getByLabel('Search by').selectOption({ label: 'UHID' });
-  await page.getByLabel('Search', { exact: true }).fill('U-0007');
+  await page.getByTestId('table-demo').getByLabel('Search by').selectOption({ label: 'UHID' });
+  await page.getByTestId('table-demo').getByLabel('Search', { exact: true }).fill('U-0007');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Test Patient 07');
 
-  await page.getByLabel('Search', { exact: true }).fill('');
-  await page.getByLabel('Gender').selectOption({ label: 'Female' });
+  await page.getByTestId('table-demo').getByLabel('Search', { exact: true }).fill('');
+  await page.getByTestId('table-demo').getByLabel('Gender').selectOption({ label: 'Female' });
   await expect(rows).toHaveCount(20);
   await page.getByRole('button', { name: 'Load more' }).click();
   await expect(rows).toHaveCount(22);
@@ -53,7 +53,7 @@ test('selects rows by keyboard and exports them', async ({ page }) => {
   expect((await xlsx).suggestedFilename()).toBe('patients.xlsx');
 
   await page.keyboard.press('/');
-  await expect(page.getByLabel('Search', { exact: true })).toBeFocused();
+  await expect(page.getByTestId('table-demo').getByLabel('Search', { exact: true })).toBeFocused();
 });
 
 test('a new search keeps one row reachable with Tab', async ({ page }) => {
@@ -64,8 +64,8 @@ test('a new search keeps one row reachable with Tab', async ({ page }) => {
   for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowDown');
   await expect(rows.nth(5)).toBeFocused();
 
-  await page.getByLabel('Search by').selectOption({ label: 'UHID' });
-  await page.getByLabel('Search', { exact: true }).fill('U-0007');
+  await page.getByTestId('table-demo').getByLabel('Search by').selectOption({ label: 'UHID' });
+  await page.getByTestId('table-demo').getByLabel('Search', { exact: true }).fill('U-0007');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toHaveAttribute('tabindex', '0');
 });
@@ -89,13 +89,29 @@ test('sorts by a column header, switches density and keeps the header visible', 
   expect(first).toBeGreaterThanOrEqual(second);
 
   const before = (await rows.first().boundingBox())?.height ?? 0;
-  await page.getByRole('button', { name: 'Compact rows' }).click();
-  await expect(page.getByRole('button', { name: 'Comfortable rows' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await page.getByTestId('table-demo').getByRole('button', { name: 'Compact rows' }).click();
+  await expect(
+    page.getByTestId('table-demo').getByRole('button', { name: 'Comfortable rows' }),
+  ).toHaveAttribute('aria-pressed', 'true');
   const after = (await rows.first().boundingBox())?.height ?? 0;
   expect(after).toBeLessThan(before);
 
   await expect(table.locator('thead')).toHaveCSS('position', 'sticky');
+});
+
+test('renders 10,000 rows with virtual scroll and keeps the header in view', async ({ page }) => {
+  await page.goto('/ui');
+  const table = page.getByRole('table', { name: 'Example visits' });
+  const rows = table.locator('tbody tr');
+  await expect(rows.first()).toContainText('V-00001');
+  expect(await rows.count()).toBeLessThan(100);
+
+  const viewport = page.locator('cdk-virtual-scroll-viewport');
+  await viewport.evaluate((el) => (el.scrollTop = 40 * 9000));
+  await expect(table.getByText('V-09001')).toBeVisible();
+  expect(await rows.count()).toBeLessThan(100);
+
+  const head = await table.locator('thead').boundingBox();
+  const box = await viewport.boundingBox();
+  expect(Math.abs((head?.y ?? 0) - (box?.y ?? 0))).toBeLessThan(4);
 });

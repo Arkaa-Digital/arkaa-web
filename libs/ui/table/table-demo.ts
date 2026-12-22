@@ -25,19 +25,21 @@ const PATIENTS: DemoPatient[] = Array.from({ length: 45 }, (_, i) => ({
   selector: 'arkaa-table-demo',
   imports: [DataTable],
   template: `
-    <arkaa-data-table
-      label="Example patients"
-      exportName="patients"
-      [columns]="columns"
-      [source]="source"
-      [rowKey]="key"
-      [rowLabel]="key"
-      [searchTypes]="searchTypes"
-      [filters]="filters"
-      [canExport]="true"
-      (open)="opened.set('Opened ' + $event.uhid)"
-    />
-    <p class="text-caption" data-testid="table-opened">{{ opened() }}</p>
+    <div data-testid="table-demo">
+      <arkaa-data-table
+        label="Example patients"
+        exportName="patients"
+        [columns]="columns"
+        [source]="source"
+        [rowKey]="key"
+        [rowLabel]="key"
+        [searchTypes]="searchTypes"
+        [filters]="filters"
+        [canExport]="true"
+        (open)="opened.set('Opened ' + $event.uhid)"
+      />
+      <p class="text-caption" data-testid="table-opened">{{ opened() }}</p>
+    </div>
   `,
 })
 export class TableDemo {
@@ -79,6 +81,56 @@ export class TableDemo {
     return {
       rows: matches.slice(start, end),
       nextCursor: end < matches.length ? String(end) : null,
+    };
+  };
+}
+
+interface DemoVisit {
+  id: string;
+  name: string;
+  department: string;
+  amount: number;
+}
+
+/** Synthetic records only: 10,000 rows, rendered with virtual scroll. */
+const DEPARTMENTS = ['General medicine', 'Paediatrics', 'Orthopaedics', 'Cardiology'] as const;
+const VISITS: DemoVisit[] = Array.from({ length: 10_000 }, (_, i) => ({
+  id: `V-${String(i + 1).padStart(5, '0')}`,
+  name: `Test Patient ${String(i + 1).padStart(5, '0')}`,
+  department: DEPARTMENTS[i % 4] ?? 'General medicine',
+  amount: (i * 37) % 5000,
+}));
+
+/** Catalog entry: a long list kept smooth by rendering only the visible rows. */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'arkaa-virtual-table-demo',
+  imports: [DataTable],
+  template: `
+    <arkaa-data-table
+      label="Example visits"
+      maxHeight="420px"
+      [virtual]="true"
+      [searchShortcut]="false"
+      [columns]="columns"
+      [source]="source"
+      [rowKey]="key"
+    />
+  `,
+})
+export class VirtualTableDemo {
+  protected readonly key = (row: DemoVisit) => row.id;
+  protected readonly columns: Column<DemoVisit>[] = [
+    { key: 'id', header: 'Visit' },
+    { key: 'name', header: 'Name' },
+    { key: 'department', header: 'Department' },
+    { key: 'amount', header: 'Amount (₹)', numeric: true },
+  ];
+  protected readonly source = async (query: TableQuery) => {
+    const text = query.text.toLowerCase();
+    return {
+      rows: text ? VISITS.filter((v) => v.name.toLowerCase().includes(text)) : VISITS,
+      nextCursor: null,
     };
   };
 }
