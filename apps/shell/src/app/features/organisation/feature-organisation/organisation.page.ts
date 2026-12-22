@@ -1,11 +1,5 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  linkedSignal,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
+import { type FormGroup, FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   facilityToday,
   FACILITY_TYPES,
@@ -13,319 +7,432 @@ import {
   type FieldErrors,
   type NewFacility,
   OrganisationError,
-  type TenantProfile,
+  type ProfileInput,
+  validateFacility,
+  validateProfile,
 } from '@arkaa/core';
-import { Drawer } from '@arkaa/ui';
+import {
+  Button,
+  type Column,
+  ConfirmDialog,
+  DataTable,
+  Drawer,
+  Field,
+  FieldInput,
+  type HasUnsavedChanges,
+  Icon,
+  type MenuItem,
+  PageHeader,
+  SaveBar,
+  type TableQuery,
+  Toasts,
+} from '@arkaa/ui';
 import { FacilitiesStore } from '../data-access';
-
-const field = 'min-h-10 rounded border border-border bg-surface px-2';
-
-const emptyFacility = (): NewFacility => ({
-  code: '',
-  name: '',
-  type: 'HOSPITAL',
-  stateCode: '',
-  timezone: '',
-  hfrId: null,
-  nabhStatus: 'NONE',
-  gstin: null,
-});
+import {
+  FACILITY_TYPE_LABELS,
+  type FacilityRow,
+  facilityRows,
+  facilityTone,
+  NABH_LABELS,
+} from './organisation-view';
 
 const errorText = (e: unknown, fallback: string) =>
   e instanceof OrganisationError && e.code === 'duplicate-code'
-    ? 'This facility code is already used in the tenant'
+    ? 'This facility code is already used in the hospital'
     : e instanceof OrganisationError && e.code === 'invalid'
       ? 'Check the highlighted fields'
       : fallback;
 
-/** TEN-S01 tenant profile and TEN-S02 facility list. */
+/** Shows rule messages (from @arkaa/core validators or the server) under their fields. */
+function showErrors(form: FormGroup, errors: FieldErrors) {
+  for (const [key, message] of Object.entries(errors)) {
+    const control = form.get(key);
+    if (control && message) {
+      control.setErrors({ rule: message });
+      control.markAsTouched();
+    }
+  }
+}
+
+/** TEN-S01 hospital profile and TEN-S02 facilities, laid out per DOC-007 03 and 03b. */
 @Component({
   selector: 'arkaa-organisation',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Drawer],
+  imports: [
+    Button,
+    ConfirmDialog,
+    DataTable,
+    Drawer,
+    Field,
+    FieldInput,
+    Icon,
+    PageHeader,
+    ReactiveFormsModule,
+    SaveBar,
+  ],
   template: `
-    <section class="grid max-w-5xl gap-6 p-6">
-      <h1 class="text-page font-semibold">Organisation</h1>
-      @if (message()) {
-        <p role="status">{{ message() }}</p>
-      }
-      @if (profile(); as p) {
-        <form
-          class="grid max-w-xl gap-3"
-          aria-label="Tenant profile"
-          (submit)="$event.preventDefault(); saveProfile()"
-        >
-          <h2 class="text-section font-semibold">Tenant profile ({{ p.code }})</h2>
-          @for (row of profileRows(); track row.field.key) {
-            <label class="grid gap-1">
-              {{ row.field.label }}
-              <input
-                [class]="field"
-                [value]="row.value"
-                (input)="row.field.set(p, $any($event.target).value)"
-              />
-              @if (profileErrors()[row.field.key]; as err) {
-                <span role="alert">{{ err }}</span>
-              }
-            </label>
-          }
-          <button type="submit" class="min-h-10 justify-self-start px-3">Save profile</button>
-        </form>
-      }
-      <div class="flex items-center gap-4">
-        <h2 class="text-section font-semibold">Facilities</h2>
-        <button type="button" class="ml-auto min-h-10 px-3" (click)="edit(null)">
-          Add facility
+    <arkaa-page-header
+      title="Organisation"
+      description="Your hospital group, its facilities and how it appears on bills and reports."
+    >
+      <button
+        actions
+        arkaaButton
+        type="submit"
+        form="hospital-profile"
+        [disabled]="saving() || !dirty()"
+      >
+        Save
+      </button>
+    </arkaa-page-header>
+
+    <form
+      id="hospital-profile"
+      aria-label="Hospital profile"
+      class="mb-4 rounded-card border border-border bg-surface"
+      [formGroup]="profile"
+      (ngSubmit)="saveProfile()"
+    >
+      <section class="border-b border-border p-4">
+        <h3 class="m-0 mb-3 text-[15px] font-semibold">Hospital profile</h3>
+        <div class="grid grid-cols-2 gap-x-5 gap-y-3.5 max-[640px]:grid-cols-1">
+          <arkaa-field label="Legal name" [required]="true">
+            <input arkaaInput formControlName="legalName" autocomplete="organization" />
+          </arkaa-field>
+          <arkaa-field
+            label="Display name"
+            [required]="true"
+            hint="Shown in the top bar and on printed documents"
+          >
+            <input arkaaInput formControlName="displayName" />
+          </arkaa-field>
+          <arkaa-field label="Time zone" [required]="true" hint="For example Asia/Kolkata">
+            <input arkaaInput formControlName="defaultTimezone" />
+          </arkaa-field>
+        </div>
+      </section>
+      <section class="border-b border-border p-4">
+        <h3 class="m-0 mb-3 text-[15px] font-semibold">Contact</h3>
+        <div class="grid grid-cols-2 gap-x-5 gap-y-3.5 max-[640px]:grid-cols-1">
+          <arkaa-field label="Contact name" [required]="true">
+            <input arkaaInput formControlName="contactName" autocomplete="name" />
+          </arkaa-field>
+          <arkaa-field label="Email" [required]="true">
+            <input arkaaInput type="email" formControlName="email" autocomplete="email" />
+          </arkaa-field>
+          <arkaa-field label="Mobile" [required]="true" hint="10 digits">
+            <input arkaaInput inputmode="numeric" formControlName="mobile" autocomplete="tel" />
+          </arkaa-field>
+        </div>
+      </section>
+      <section class="p-4">
+        <h3 class="m-0 mb-3 text-[15px] font-semibold">Tax and billing</h3>
+        <div class="grid grid-cols-2 gap-x-5 gap-y-3.5 max-[640px]:grid-cols-1">
+          <arkaa-field label="GSTIN" hint="15 characters, from your GST certificate">
+            <input arkaaInput formControlName="billingGstin" />
+          </arkaa-field>
+        </div>
+      </section>
+    </form>
+
+    <section
+      class="rounded-card border border-border bg-surface"
+      aria-labelledby="facilities-title"
+    >
+      <div class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3.5">
+        <h2 id="facilities-title" class="m-0 text-section font-semibold">Facilities</h2>
+        <button arkaaButton variant="secondary" type="button" class="ml-auto" (click)="edit(null)">
+          <arkaa-icon name="add" [size]="18" />Add facility
         </button>
       </div>
-      <table class="text-left" aria-label="Facilities">
-        <thead>
-          <tr>
-            <th class="pr-4">Code</th>
-            <th class="pr-4">Name</th>
-            <th class="pr-4">Type</th>
-            <th class="pr-4">GSTIN</th>
-            <th class="pr-4">Status</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (f of facilities(); track f.id) {
-            <tr>
-              <td>{{ f.code }}</td>
-              <td>{{ f.name }}</td>
-              <td>{{ f.type }}</td>
-              <td>{{ f.gstin ?? '-' }}</td>
-              <td>
-                {{
-                  f.active
-                    ? f.inactiveFrom
-                      ? 'Active until ' + f.inactiveFrom
-                      : 'Active'
-                    : 'Inactive from ' + f.inactiveFrom
-                }}
-              </td>
-              <td class="flex gap-2">
-                <button type="button" (click)="edit(f)">Edit</button>
-                @if (f.active && !f.inactiveFrom) {
-                  <button type="button" (click)="deactivate(f)">Deactivate</button>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      <arkaa-drawer [title]="editingId() ? 'Edit facility' : 'Add facility'" [(open)]="drawerOpen">
-        <form id="facility" class="grid gap-3" (submit)="$event.preventDefault(); saveFacility()">
-          <label class="grid gap-1">
-            Facility code
-            <input
-              [class]="field"
-              [value]="draft.code"
-              [readOnly]="!!editingId()"
-              (input)="draft.code = $any($event.target).value"
-            />
-            @if (facilityErrors()['code']; as err) {
-              <span role="alert">{{ err }}</span>
-            }
-          </label>
-          <label class="grid gap-1">
-            Facility name
-            <input
-              [class]="field"
-              [value]="draft.name"
-              (input)="draft.name = $any($event.target).value"
-            />
-            @if (facilityErrors()['name']; as err) {
-              <span role="alert">{{ err }}</span>
-            }
-          </label>
-          <label class="grid gap-1">
-            Facility type
-            <select [class]="field" (change)="draft.type = $any($event.target).value">
-              @for (t of types; track t) {
-                <option [value]="t" [selected]="t === draft.type">{{ t }}</option>
-              }
-            </select>
-          </label>
-          <label class="grid gap-1">
-            State code
-            <input
-              [class]="field"
-              [value]="draft.stateCode"
-              (input)="draft.stateCode = $any($event.target).value"
-            />
-            @if (facilityErrors()['stateCode']; as err) {
-              <span role="alert">{{ err }}</span>
-            }
-          </label>
-          <label class="grid gap-1">
-            Time zone (empty = tenant default)
-            <input
-              [class]="field"
-              [value]="draft.timezone"
-              (input)="draft.timezone = $any($event.target).value"
-            />
-          </label>
-          <label class="grid gap-1">
-            HFR ID (optional)
-            <input
-              [class]="field"
-              [value]="draft.hfrId ?? ''"
-              (input)="draft.hfrId = $any($event.target).value"
-            />
-          </label>
-          <label class="grid gap-1">
-            NABH status
-            <select [class]="field" (change)="draft.nabhStatus = $any($event.target).value">
-              @for (n of nabh; track n) {
-                <option [value]="n" [selected]="n === draft.nabhStatus">{{ n }}</option>
-              }
-            </select>
-          </label>
-          <label class="grid gap-1">
-            Facility GSTIN (optional)
-            <input
-              [class]="field"
-              [value]="draft.gstin ?? ''"
-              (input)="draft.gstin = $any($event.target).value"
-            />
-            @if (facilityErrors()['gstin']; as err) {
-              <span role="alert">{{ err }}</span>
-            }
-          </label>
-          @if (drawerError()) {
-            <p role="alert">{{ drawerError() }}</p>
-          }
-        </form>
-        <button drawer-actions type="submit" form="facility" class="min-h-10 px-3">
-          Save facility
-        </button>
-      </arkaa-drawer>
+      <arkaa-data-table
+        label="Facilities"
+        [columns]="columns"
+        [source]="source"
+        [rowKey]="rowKey"
+        [rowLabel]="rowName"
+        [searchTypes]="searchTypes"
+        [rowActions]="rowActions"
+        maxHeight="none"
+        (open)="edit($event.record)"
+        (rowAction)="act($event.action, $event.row.record)"
+      />
     </section>
+
+    <arkaa-save-bar
+      class="-mx-6 mt-4 max-[640px]:-mx-4"
+      form="hospital-profile"
+      [dirty]="dirty()"
+      [saving]="saving()"
+      (cancelled)="resetProfile()"
+    />
+
+    <arkaa-drawer [title]="editingId() ? 'Edit facility' : 'Add facility'" [(open)]="drawerOpen">
+      <form id="facility" class="grid gap-3.5" [formGroup]="facility" (ngSubmit)="saveFacility()">
+        <arkaa-field label="Facility name" [required]="true">
+          <input arkaaInput formControlName="name" />
+        </arkaa-field>
+        <arkaa-field
+          label="Facility code"
+          [required]="true"
+          [hint]="
+            editingId()
+              ? 'The code cannot change'
+              : 'Letters, digits and hyphens; it cannot change later'
+          "
+        >
+          <input arkaaInput formControlName="code" [readOnly]="!!editingId()" />
+        </arkaa-field>
+        <arkaa-field label="Facility type">
+          <select arkaaInput formControlName="type">
+            @for (t of types; track t.value) {
+              <option [value]="t.value">{{ t.label }}</option>
+            }
+          </select>
+        </arkaa-field>
+        <arkaa-field label="State code" [required]="true" hint="GST state code, for example 27">
+          <input arkaaInput inputmode="numeric" formControlName="stateCode" />
+        </arkaa-field>
+        <arkaa-field label="Time zone" hint="Leave empty to use the hospital's time zone">
+          <input arkaaInput formControlName="timezone" />
+        </arkaa-field>
+        <arkaa-field label="HFR ID" hint="Health Facility Registry ID, if registered">
+          <input arkaaInput formControlName="hfrId" />
+        </arkaa-field>
+        <arkaa-field label="NABH status">
+          <select arkaaInput formControlName="nabhStatus">
+            @for (n of nabh; track n.value) {
+              <option [value]="n.value">{{ n.label }}</option>
+            }
+          </select>
+        </arkaa-field>
+        <arkaa-field
+          label="Facility GSTIN"
+          hint="Only if the facility has its own GST registration"
+        >
+          <input arkaaInput formControlName="gstin" />
+        </arkaa-field>
+        @if (drawerError()) {
+          <p role="alert" class="m-0 text-caption text-error">{{ drawerError() }}</p>
+        }
+      </form>
+      <button
+        drawer-actions
+        arkaaButton
+        variant="secondary"
+        type="button"
+        (click)="drawerOpen.set(false)"
+      >
+        Cancel
+      </button>
+      <button drawer-actions arkaaButton type="submit" form="facility">
+        {{ editingId() ? 'Save facility' : 'Add facility' }}
+      </button>
+    </arkaa-drawer>
+
+    <arkaa-confirm-dialog
+      [title]="'Deactivate ' + (deactivating()?.name ?? '') + '?'"
+      message="The facility stays active until the end of today in its time zone. Records are kept; nothing is deleted."
+      confirmLabel="Deactivate"
+      [destructive]="true"
+      [(open)]="confirming"
+      (confirmed)="deactivate()"
+    />
   `,
 })
-export class Organisation {
+export class Organisation implements HasUnsavedChanges {
   private readonly store = inject(FacilitiesStore);
-  protected readonly field = field;
-  protected readonly types = FACILITY_TYPES;
-  protected readonly nabh = ['NONE', 'ENTRY_LEVEL', 'ACCREDITED'];
-  /** Editable copy of the stored profile; reset whenever the store's profile changes. */
-  protected readonly profile = linkedSignal<TenantProfile | null>(() => {
-    const p = this.store.profile();
-    return p ? { ...p, contact: { ...p.contact } } : null;
+  private readonly toasts = inject(Toasts);
+  private readonly fb = new FormBuilder().nonNullable;
+  private readonly table = viewChild(DataTable);
+
+  protected readonly types = FACILITY_TYPES.map((value) => ({
+    value,
+    label: FACILITY_TYPE_LABELS[value],
+  }));
+  protected readonly nabh = (Object.keys(NABH_LABELS) as (keyof typeof NABH_LABELS)[]).map(
+    (value) => ({ value, label: NABH_LABELS[value] }),
+  );
+  protected readonly profile = this.fb.group({
+    legalName: ['', Validators.required],
+    displayName: ['', Validators.required],
+    defaultTimezone: ['', Validators.required],
+    contactName: ['', Validators.required],
+    email: ['', Validators.required],
+    mobile: ['', Validators.required],
+    billingGstin: [''],
   });
+  protected readonly facility = this.fb.group({
+    code: ['', Validators.required],
+    name: ['', Validators.required],
+    type: this.fb.control<NewFacility['type']>('HOSPITAL'),
+    stateCode: ['', Validators.required],
+    timezone: [''],
+    hfrId: [''],
+    nabhStatus: this.fb.control<NewFacility['nabhStatus']>('NONE'),
+    gstin: [''],
+  });
+
   /** Clock for the deactivation date; tests set a fixed time. */
   now: () => Date = () => new Date();
   protected readonly facilities = this.store.entities;
-  protected readonly profileErrors = signal<FieldErrors>({});
-  protected readonly facilityErrors = signal<FieldErrors>({});
+  protected readonly dirty = signal(false);
+  protected readonly saving = signal(false);
   protected readonly drawerOpen = signal(false);
   protected readonly drawerError = signal('');
   protected readonly editingId = signal<string | null>(null);
-  protected readonly message = signal('');
-  protected draft = emptyFacility();
+  protected readonly deactivating = signal<FacilityRecord | null>(null);
+  protected readonly confirming = signal(false);
 
-  protected readonly profileFields: {
-    key: string;
-    label: string;
-    get: (p: TenantProfile) => string | null;
-    set: (p: TenantProfile, v: string) => void;
-  }[] = [
-    {
-      key: 'legalName',
-      label: 'Legal name',
-      get: (p) => p.legalName,
-      set: (p, v) => (p.legalName = v),
-    },
-    {
-      key: 'displayName',
-      label: 'Display name',
-      get: (p) => p.displayName,
-      set: (p, v) => (p.displayName = v),
-    },
-    {
-      key: 'defaultTimezone',
-      label: 'Time zone',
-      get: (p) => p.defaultTimezone,
-      set: (p, v) => (p.defaultTimezone = v),
-    },
-    {
-      key: 'contactName',
-      label: 'Contact name',
-      get: (p) => p.contact.name,
-      set: (p, v) => (p.contact.name = v),
-    },
-    {
-      key: 'mobile',
-      label: 'Contact mobile',
-      get: (p) => p.contact.mobile,
-      set: (p, v) => (p.contact.mobile = v),
-    },
-    {
-      key: 'email',
-      label: 'Contact email',
-      get: (p) => p.contact.email,
-      set: (p, v) => (p.contact.email = v),
-    },
-    {
-      key: 'billingGstin',
-      label: 'Billing GSTIN (optional)',
-      get: (p) => p.billingGstin,
-      set: (p, v) => (p.billingGstin = v || null),
-    },
+  protected readonly columns: Column<FacilityRow>[] = [
+    { key: 'name', header: 'Name' },
+    { key: 'code', header: 'Code' },
+    { key: 'type', header: 'Type' },
+    { key: 'status', header: 'Status', tone: (value) => facilityTone(String(value)) },
   ];
-  /** Profile inputs with their current values (no method calls in the template, §3.2). */
-  protected readonly profileRows = computed(() => {
-    const p = this.profile();
-    return p ? this.profileFields.map((field) => ({ field, value: field.get(p) ?? '' })) : [];
+  protected readonly searchTypes = [{ code: 'name', label: 'Name or code' }];
+  protected readonly rowActions: MenuItem[] = [
+    { id: 'edit', label: 'Edit' },
+    { id: 'deactivate', label: 'Deactivate', danger: true },
+  ];
+  protected readonly rowKey = (row: FacilityRow) => row.id;
+  protected readonly rowName = (row: FacilityRow) => row.name;
+  protected readonly source = async ({ text }: TableQuery) => ({
+    rows: facilityRows(this.facilities(), text),
+    nextCursor: null,
   });
 
   constructor() {
-    void this.load();
+    this.profile.valueChanges.subscribe(() => this.dirty.set(this.profile.dirty));
+    void this.store.load().then(() => {
+      this.fillProfile();
+      this.table()?.reload();
+    });
+  }
+
+  hasUnsavedChanges(): boolean {
+    return this.profile.dirty;
+  }
+
+  protected resetProfile() {
+    this.fillProfile();
   }
 
   protected async saveProfile() {
-    const p = this.profile();
-    if (!p) return;
-    this.message.set('');
+    const input = this.profileInput();
+    const errors = validateProfile(input);
+    if (Object.keys(errors).length) {
+      showErrors(this.profile, errors);
+      return;
+    }
+    this.saving.set(true);
     try {
-      await this.store.saveProfile(p);
-      this.profileErrors.set({});
-      this.message.set('Profile saved.');
+      await this.store.saveProfile(input);
+      this.fillProfile();
+      this.toasts.show('success', 'Hospital profile saved');
     } catch (e) {
-      this.profileErrors.set(e instanceof OrganisationError ? e.fields : {});
+      if (e instanceof OrganisationError) showErrors(this.profile, e.fields);
+      this.toasts.show('error', errorText(e, 'Could not save the hospital profile; try again'));
+    } finally {
+      this.saving.set(false);
     }
   }
 
   protected edit(f: FacilityRecord | null) {
-    this.draft = f ? { ...f } : emptyFacility();
+    this.facility.reset({
+      code: f?.code ?? '',
+      name: f?.name ?? '',
+      type: f?.type ?? 'HOSPITAL',
+      stateCode: f?.stateCode ?? '',
+      timezone: f?.timezone ?? '',
+      hfrId: f?.hfrId ?? '',
+      nabhStatus: f?.nabhStatus ?? 'NONE',
+      gstin: f?.gstin ?? '',
+    });
     this.editingId.set(f?.id ?? null);
-    this.facilityErrors.set({});
     this.drawerError.set('');
     this.drawerOpen.set(true);
   }
 
+  protected act(action: string, f: FacilityRecord) {
+    if (action === 'edit') {
+      this.edit(f);
+      return;
+    }
+    if (!f.active || f.inactiveFrom) {
+      this.toasts.show('info', `${f.name} is already deactivated`);
+      return;
+    }
+    this.deactivating.set(f);
+    this.confirming.set(true);
+  }
+
   protected async saveFacility() {
+    const value = this.facility.getRawValue();
+    const input: NewFacility = {
+      ...value,
+      hfrId: value.hfrId.trim() || null,
+      gstin: value.gstin.trim() || null,
+    };
+    const errors = validateFacility(input);
+    if (Object.keys(errors).length) {
+      showErrors(this.facility, errors);
+      this.drawerError.set('Check the highlighted fields');
+      return;
+    }
     const id = this.editingId();
     try {
-      if (id) await this.store.updateFacility(id, this.draft);
-      else await this.store.addFacility(this.draft);
+      if (id) await this.store.updateFacility(id, input);
+      else await this.store.addFacility(input);
       this.drawerOpen.set(false);
-      this.message.set('Facility saved.');
+      this.toasts.show('success', `${input.name} saved`);
+      this.table()?.reload();
     } catch (e) {
-      this.facilityErrors.set(e instanceof OrganisationError ? e.fields : {});
+      if (e instanceof OrganisationError) showErrors(this.facility, e.fields);
       this.drawerError.set(errorText(e, 'Could not save the facility; try again'));
     }
   }
 
-  protected async deactivate(f: FacilityRecord) {
-    const from = facilityToday(f.timezone, this.profile()?.defaultTimezone, this.now());
+  protected async deactivate() {
+    const f = this.deactivating();
+    if (!f) return;
+    this.confirming.set(false);
+    this.deactivating.set(null);
+    const from = facilityToday(f.timezone, this.store.profile()?.defaultTimezone, this.now());
     await this.store.deactivate(f.id, from);
-    this.message.set(`${f.name} deactivated from ${from}.`);
+    this.toasts.show('success', `${f.name} deactivated from ${from}`);
+    this.table()?.reload();
   }
 
-  private async load() {
-    await this.store.load();
+  private fillProfile() {
+    const p = this.store.profile();
+    if (!p) return;
+    this.profile.reset({
+      legalName: p.legalName,
+      displayName: p.displayName,
+      defaultTimezone: p.defaultTimezone,
+      contactName: p.contact.name,
+      email: p.contact.email,
+      mobile: p.contact.mobile,
+      billingGstin: p.billingGstin ?? '',
+    });
+    this.dirty.set(false);
+  }
+
+  private profileInput(): ProfileInput {
+    const v = this.profile.getRawValue();
+    const stored = this.store.profile();
+    return {
+      legalName: v.legalName,
+      displayName: v.displayName,
+      defaultTimezone: v.defaultTimezone,
+      contact: {
+        name: v.contactName,
+        designation: stored?.contact.designation ?? '',
+        mobile: v.mobile,
+        email: v.email,
+      },
+      billingGstin: v.billingGstin.trim() || null,
+    };
   }
 }

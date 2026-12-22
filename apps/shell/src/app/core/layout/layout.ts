@@ -23,7 +23,7 @@ import {
   ShortcutMap,
   buildMenu,
 } from '@arkaa/core';
-import { Button, Icon, Menu, type MenuItem } from '@arkaa/ui';
+import { Button, Icon, Menu, type MenuItem, Toaster } from '@arkaa/ui';
 import { filter, map } from 'rxjs';
 import { AdminHeader } from './admin-header';
 import { mediaQuery, PHONE, TABLET } from './media';
@@ -46,7 +46,17 @@ import { TopBar } from './top-bar';
     '(document:keydown)': 'idle.activity()',
     '(document:scroll)': 'idle.activity()',
   },
-  imports: [AdminHeader, Button, Icon, Menu, NgComponentOutlet, RouterOutlet, SideNav, TopBar],
+  imports: [
+    AdminHeader,
+    Button,
+    Icon,
+    Menu,
+    NgComponentOutlet,
+    RouterOutlet,
+    SideNav,
+    Toaster,
+    TopBar,
+  ],
   template: `
     @if (error()) {
       <p role="alert" class="m-6 text-error">{{ error() }}</p>
@@ -174,6 +184,7 @@ import { TopBar } from './top-bar';
           <arkaa-side-nav class="flex-1" [items]="menu()" (navigated)="navOpen.set(false)" />
         </section>
       }
+      <arkaa-toaster />
       <dialog
         #help
         aria-labelledby="shortcut-help-title"

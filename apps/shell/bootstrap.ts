@@ -9,7 +9,7 @@ import {
   type RemoteModule,
   runtimeConfig,
 } from '@arkaa/core';
-import { ThemeToggle } from '@arkaa/ui';
+import { ThemeToggle, unsavedChangesGuard } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { AdminOverview, Home, Layout, NotReady } from './src/app/core/layout';
 import {
@@ -121,6 +121,7 @@ bootstrapApplication(Shell, {
             canMatch: [canViewRemote],
             data: { permission: 'TEN.ORG.VIEW' },
             providers: ORGANISATION_ROUTE_PROVIDERS,
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: organisationPage,
           },
           {

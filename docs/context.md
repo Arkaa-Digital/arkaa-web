@@ -389,3 +389,10 @@ pages and groups follow BR-SHL-01 (VIEW permission and licence). Admin pages sho
 groups. Alt+n follows the left navigation. `e2e/app-shell.spec.ts` holds the visual baselines at
 1440, 768 and 390 px; `e2e/admin-nav.ts` opens admin pages through the gear in tests.
 Next: WEB-028 rebuilds the admin pages on `arkaa-page-header` and moves the page links into it.
+WEB-028 part 1 rebuilds Organisation (TEN-S01/S02) to DOC-007 03 and 03b on libs/ui: page header
+with Save, the hospital profile as a reactive form in sections (Hospital profile, Contact, Tax and
+billing) with rule messages from `validateProfile`, the facilities table on `arkaa-data-table`
+(type and NABH shown by name, row menu Edit and Deactivate with a confirm dialog), the facility
+drawer with Cancel and Add facility, the sticky save bar, the unsaved-changes guard on the route
+and toasts (`arkaa-toaster` now sits in the shell). `DataTable.reload()` reloads page one after a
+screen saves a row.
