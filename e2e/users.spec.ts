@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
-import { readyForBaseline, shot } from './visual';
+import { expectAccessible, readyForBaseline, shot } from './visual';
 
 test('invites a user, disables them and finds them as disabled', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
@@ -56,8 +56,10 @@ for (const [width, height] of [
     await expect(page.getByRole('table', { name: 'Users' })).toContainText('Nurse One');
     await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`users-${width}.png`, shot(page));
+    await expectAccessible(page);
     await page.getByRole('button', { name: 'Invite user' }).click();
     await expect(page.getByRole('dialog', { name: 'Invite user' })).toBeVisible();
     await expect(page).toHaveScreenshot(`invite-user-${width}.png`, shot(page));
+    await expectAccessible(page);
   });
 }
