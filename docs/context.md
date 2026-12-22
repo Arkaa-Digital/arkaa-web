@@ -405,3 +405,8 @@ readable names on the left, the group's settings on the right (switch for yes/no
 unit, options by name), "Applies to" (whole hospital, a facility, a department) with the source of
 each value, the fixed save bar saving all changed rows (pending approval and conflicts reported per
 row) and the unsaved-changes guard. libs/ui adds `arkaa-switch`.
+WEB-028 part 4 rebuilds Global Indicators (MDM-S01/S02) to DOC-007 06: the lists on the left
+(where each is used, no module codes), the values as an ordered list with drag to reorder
+(`@angular/cdk/drag-drop`) and Move up / Move down in the row menu for keyboard users, inline
+edit with Cancel and Save, Deactivate (not for system values), and the Add value drawer; toasts
+confirm each change. Number series keeps its screen until it has an approved design.

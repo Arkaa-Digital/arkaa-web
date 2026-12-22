@@ -1,16 +1,28 @@
+import { CdkDrag, type CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
-import { IdleSession, indicatorErrorText, moveCode } from '@arkaa/core';
-import { Drawer } from '@arkaa/ui';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { IdleSession, type IndicatorValue, indicatorErrorText, moveCode } from '@arkaa/core';
+import {
+  Button,
+  Drawer,
+  Field,
+  FieldInput,
+  Icon,
+  Menu,
+  PageHeader,
+  StatusChip,
+  Toasts,
+} from '@arkaa/ui';
 import { GlobalIndicatorsStore } from '../data-access';
-
-const field = 'min-h-10 rounded border border-border bg-surface px-2';
+import { dropOrder, indicatorItems, ordinal, valueActions } from './global-indicators-view';
 
 /** Draft key of the "Add value" form for the idle sign-out (BR-SHL-02). */
 export const ADD_VALUE_DRAFT = 'global-indicator-value';
@@ -29,171 +41,223 @@ const emptyDraft = (): ValueDraft => ({
   sortOrder: '',
 });
 
-/** MDM-S01 Global Indicator list and MDM-S02 detail (BR-MDM-01). */
+/** MDM-S01/S02 Global Indicators per DOC-007 06 (BR-MDM-01): drag to reorder, inline edit. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-global-indicators',
-  imports: [Drawer],
+  imports: [
+    Button,
+    CdkDrag,
+    CdkDragHandle,
+    CdkDropList,
+    Drawer,
+    Field,
+    FieldInput,
+    Icon,
+    Menu,
+    PageHeader,
+    ReactiveFormsModule,
+    StatusChip,
+  ],
   template: `
-    <section class="grid gap-6 p-6 lg:grid-cols-[18rem_1fr]">
-      <h1 class="text-page font-semibold lg:col-span-2">Global Indicators</h1>
-      <div>
-        <label class="grid gap-1">
-          Search indicators
-          <input type="search" [class]="field" (input)="search($any($event.target).value)" />
-        </label>
-        @for (group of groups(); track group.module) {
-          <h2 class="mt-4 font-semibold">{{ group.module }}</h2>
-          <ul class="grid gap-1">
-            @for (item of group.indicators; track item.code) {
-              <li>
-                <button
-                  type="button"
-                  class="min-h-10 w-full rounded px-2 text-left"
-                  [attr.aria-current]="selected()?.code === item.code || null"
-                  (click)="open(item.code)"
-                >
-                  {{ item.name }}
-                  @if (item.locked) {
-                    <span class="text-sm">(system)</span>
-                  }
-                  <span class="block text-sm opacity-70">{{ item.code }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        } @empty {
-          <p class="mt-4">No indicators match.</p>
-        }
-      </div>
+    <arkaa-page-header
+      title="Masters"
+      description="Global Indicators: the choice lists used on every form."
+    />
+    <div
+      class="grid grid-cols-[260px_1fr] items-start gap-4 max-[1100px]:grid-cols-[200px_1fr] max-[640px]:grid-cols-1"
+    >
+      <nav
+        aria-label="Global Indicators"
+        class="overflow-hidden rounded-card border border-border bg-surface"
+      >
+        <ul class="m-0 list-none p-0">
+          @for (item of items(); track item.code) {
+            <li class="border-b border-border last:border-b-0">
+              <button
+                arkaaButton
+                variant="quiet"
+                type="button"
+                class="h-auto! w-full flex-col! items-start! gap-0! rounded-none! px-3.5! py-2.5! text-left font-normal! aria-pressed:shadow-[inset_3px_0_0_var(--color-primary)]"
+                [attr.aria-pressed]="item.code === selected()?.code"
+                (click)="open(item.code)"
+              >
+                <span class="text-text">{{ item.name }}</span>
+                <span class="text-caption text-text-muted">{{ item.detail }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </nav>
+
       @if (selected(); as indicator) {
-        <div class="grid content-start gap-4">
-          <div class="flex items-center gap-4">
-            <h2 class="text-section font-semibold">{{ indicator.name }}</h2>
-            <button type="button" class="ml-auto min-h-10 px-3" (click)="startAdding()">
-              Add value
+        <section
+          class="rounded-card border border-border bg-surface"
+          aria-labelledby="indicator-title"
+        >
+          <div class="flex items-center gap-3 border-b border-border px-4 py-3">
+            <h2 id="indicator-title" class="m-0 mr-auto text-section font-semibold">
+              {{ indicator.name }}
+            </h2>
+            <button arkaaButton type="button" (click)="startAdding()">
+              <arkaa-icon name="add" [size]="18" />Add value
             </button>
           </div>
-          @if (message()) {
-            <p role="status">{{ message() }}</p>
-          }
-          @if (error()) {
-            <p role="alert">{{ error() }}</p>
-          }
-          <table class="text-left" aria-label="Values">
-            <thead>
-              <tr>
-                <th class="pr-4">Order</th>
-                <th class="pr-4">Code</th>
-                <th class="pr-4">Display text</th>
-                <th class="pr-4">Status</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (v of indicator.values; track v.code; let i = $index; let last = $last) {
-                <tr>
-                  <td>{{ v.sortOrder }}</td>
-                  <td>{{ v.code }}</td>
-                  <td>
-                    <input
-                      [class]="field"
-                      [attr.aria-label]="'Display text for ' + v.code"
-                      [value]="v.display"
-                      (change)="relabel(v.code, $any($event.target).value)"
-                    />
-                  </td>
-                  <td>{{ v.active ? 'Active' : 'Inactive' }}{{ v.locked ? ' (system)' : '' }}</td>
-                  <td class="flex gap-2">
-                    <button type="button" [disabled]="i === 0" (click)="move(v.code, -1)">
-                      Up
+          <div
+            aria-hidden="true"
+            class="grid grid-cols-[40px_1fr_180px_180px] gap-3 border-b border-border bg-beige px-4 py-2.5 text-dense font-semibold text-text-muted max-[640px]:grid-cols-[32px_1fr_auto]"
+          >
+            <span></span><span>Value</span><span>Status</span>
+            <span class="max-[640px]:hidden"></span>
+          </div>
+          <ol
+            cdkDropList
+            class="m-0 list-none p-0"
+            [attr.aria-label]="indicator.name + ' values'"
+            (cdkDropListDropped)="drop($event)"
+          >
+            @for (row of rows(); track row.value.code) {
+              <li
+                cdkDrag
+                [cdkDragDisabled]="editing() !== null"
+                class="grid min-h-[55px] grid-cols-[40px_1fr_180px_180px] items-center gap-3 border-b border-border bg-surface px-4 py-2 hover:bg-row-hover max-[640px]:grid-cols-[32px_1fr_auto]"
+              >
+                <span
+                  cdkDragHandle
+                  aria-hidden="true"
+                  class="cursor-grab text-text-muted"
+                  [title]="'Drag to move ' + row.value.display"
+                >
+                  <arkaa-icon name="grip" [size]="18" />
+                </span>
+                @if (editing() === row.value.code) {
+                  <input
+                    arkaaInput
+                    class="max-w-60"
+                    [attr.aria-label]="'Display text for ' + row.value.display"
+                    [value]="editText()"
+                    (input)="editText.set($any($event.target).value)"
+                    (keydown.enter)="saveEdit(row.value)"
+                  />
+                } @else {
+                  <span class="min-w-0">{{ row.value.display }}</span>
+                }
+                <span class="max-[640px]:col-start-2 max-[640px]:row-start-2">
+                  <arkaa-status-chip [tone]="row.value.active ? 'done' : 'neutral'">{{
+                    row.status
+                  }}</arkaa-status-chip>
+                </span>
+                <span class="flex justify-end gap-2">
+                  @if (editing() === row.value.code) {
+                    <button
+                      arkaaButton
+                      variant="secondary"
+                      size="compact"
+                      type="button"
+                      (click)="editing.set(null)"
+                    >
+                      Cancel
                     </button>
-                    <button type="button" [disabled]="last" (click)="move(v.code, 1)">Down</button>
-                    @if (!v.locked && v.active) {
-                      <button type="button" (click)="deactivate(v.code)">Deactivate</button>
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          <arkaa-drawer title="Add value" [(open)]="adding">
-            <form id="add-value" class="grid gap-3" (submit)="$event.preventDefault(); add()">
-              <label class="grid gap-1">
-                Code
-                <input
-                  [class]="field"
-                  required
-                  #code
-                  [value]="draft.code"
-                  (input)="draft.code = code.value"
-                />
-              </label>
-              <label class="grid gap-1">
-                Display text
-                <input
-                  [class]="field"
-                  required
-                  #display
-                  [value]="draft.display"
-                  (input)="draft.display = display.value"
-                />
-              </label>
-              <label class="grid gap-1">
-                Active from
-                <input
-                  type="date"
-                  [class]="field"
-                  #from
-                  [value]="draft.activeFrom"
-                  (input)="draft.activeFrom = from.value"
-                />
-              </label>
-              <label class="grid gap-1">
-                Sort order (optional, 1 = first)
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  [class]="field"
-                  #order
-                  [value]="draft.sortOrder"
-                  (input)="draft.sortOrder = order.value"
-                />
-              </label>
-              <label class="grid gap-1">
-                Standard code (optional)
-                <input
-                  [class]="field"
-                  #map
-                  [value]="draft.mapping"
-                  (input)="draft.mapping = map.value"
-                />
-              </label>
-              @if (drawerError()) {
-                <p role="alert">{{ drawerError() }}</p>
-              }
-            </form>
-            <button drawer-actions type="submit" form="add-value" class="min-h-10 px-3">
-              Save value
-            </button>
-          </arkaa-drawer>
-        </div>
+                    <button arkaaButton size="compact" type="button" (click)="saveEdit(row.value)">
+                      Save
+                    </button>
+                  } @else {
+                    <arkaa-menu
+                      variant="quiet"
+                      size="compact"
+                      align="end"
+                      [iconOnly]="true"
+                      [label]="'Actions for ' + row.value.display"
+                      [items]="row.actions"
+                      (selected)="act($event, row.value, row.index)"
+                    >
+                      <arkaa-icon arkaaMenuTrigger name="more" [size]="18" />
+                    </arkaa-menu>
+                  }
+                </span>
+              </li>
+            }
+          </ol>
+          <p class="m-0 px-4 py-3 text-dense text-text-muted">
+            Drag a row to change the order shown on forms, or use Move up and Move down in its menu.
+          </p>
+        </section>
+      } @else {
+        <p
+          class="m-0 rounded-card border border-border bg-surface p-10 text-center text-text-muted"
+        >
+          Choose a list to see its values.
+        </p>
       }
-    </section>
+    </div>
+
+    <arkaa-drawer title="Add value" [(open)]="adding">
+      <form id="add-value" class="grid gap-3.5" [formGroup]="draft" (ngSubmit)="add()">
+        <arkaa-field label="Display text" [required]="true">
+          <input arkaaInput formControlName="display" />
+        </arkaa-field>
+        <arkaa-field
+          label="Code"
+          [required]="true"
+          hint="Stored in records; it cannot change later"
+        >
+          <input arkaaInput formControlName="code" />
+        </arkaa-field>
+        <arkaa-field label="Active from" hint="Leave empty to start today">
+          <input arkaaInput type="date" formControlName="activeFrom" />
+        </arkaa-field>
+        <arkaa-field label="Position" hint="Optional; 1 puts it first">
+          <input arkaaInput type="number" min="1" step="1" formControlName="sortOrder" />
+        </arkaa-field>
+        <arkaa-field label="Standard code" hint="Optional, for example a national code">
+          <input arkaaInput formControlName="mapping" />
+        </arkaa-field>
+        @if (drawerError()) {
+          <p role="alert" class="m-0 text-caption text-error">{{ drawerError() }}</p>
+        }
+      </form>
+      <button
+        drawer-actions
+        arkaaButton
+        variant="secondary"
+        type="button"
+        (click)="adding.set(false)"
+      >
+        Cancel
+      </button>
+      <button drawer-actions arkaaButton type="submit" form="add-value">Add value</button>
+    </arkaa-drawer>
   `,
 })
 export class GlobalIndicators {
   private readonly store = inject(GlobalIndicatorsStore);
-  protected readonly field = field;
-  protected readonly groups = this.store.groups;
-  protected readonly selected = this.store.selected;
-  protected readonly adding = signal(false);
-  protected readonly message = signal('');
-  protected readonly error = signal('');
-  protected readonly drawerError = signal('');
-  protected draft = emptyDraft();
+  private readonly toasts = inject(Toasts);
   private readonly idle = inject(IdleSession);
+  private readonly fb = new FormBuilder().nonNullable;
+  protected readonly selected = this.store.selected;
+  protected readonly items = computed(() => indicatorItems(this.store.groups()));
+  protected readonly adding = signal(false);
+  protected readonly drawerError = signal('');
+  /** Code of the value being edited inline, or null. */
+  protected readonly editing = signal<string | null>(null);
+  protected readonly editText = signal('');
+  protected readonly draft = this.fb.group({
+    code: ['', Validators.required],
+    display: ['', Validators.required],
+    activeFrom: [''],
+    mapping: [''],
+    sortOrder: [''],
+  });
+  /** Values with their status text and row menu (no template method calls, §3.2). */
+  protected readonly rows = computed(() => {
+    const values = this.selected()?.values ?? [];
+    return values.map((value, index) => ({
+      value,
+      index,
+      status: `${value.active ? 'Active' : 'Inactive'}${value.locked ? ' · system' : ''}`,
+      actions: valueActions(value, index, values.length),
+    }));
+  });
 
   constructor() {
     void this.restore();
@@ -201,90 +265,118 @@ export class GlobalIndicators {
     effect((onCleanup) => {
       if (!this.adding()) return;
       const indicator = untracked(this.selected)?.code;
-      onCleanup(this.idle.register(ADD_VALUE_DRAFT, () => ({ indicator, ...this.draft })));
+      onCleanup(
+        this.idle.register(ADD_VALUE_DRAFT, () => ({ indicator, ...this.draft.getRawValue() })),
+      );
     });
   }
 
   protected startAdding() {
-    this.draft = emptyDraft();
+    this.draft.reset(emptyDraft());
     this.drawerError.set('');
     this.adding.set(true);
   }
 
   /** Reopens the "Add value" form with the values kept at the last idle sign-out. */
   private async restore() {
-    await this.search('');
+    await this.store.search('');
     const kept = this.idle.claim(ADD_VALUE_DRAFT) as
-      ({ indicator?: string } & ValueDraft) | undefined;
-    if (!kept?.indicator) return;
+      ({ indicator?: string } & Partial<ValueDraft>) | undefined;
+    if (!kept?.indicator) {
+      const first = this.items()[0];
+      if (first && !this.selected()) await this.open(first.code);
+      return;
+    }
     await this.open(kept.indicator);
     const { code, display, activeFrom, mapping, sortOrder } = { ...emptyDraft(), ...kept };
-    this.draft = { code, display, activeFrom, mapping, sortOrder };
+    this.draft.reset({ code, display, activeFrom, mapping, sortOrder });
     this.adding.set(true);
   }
 
-  protected async search(term: string) {
-    await this.store.search(term);
-  }
-
   protected async open(code: string) {
-    this.message.set('');
-    this.error.set('');
+    this.editing.set(null);
     await this.store.open(code);
   }
 
   protected async add() {
-    const indicator = this.selected();
-    if (!indicator) return;
-    const { code, display, activeFrom, mapping, sortOrder } = this.draft;
-    if (!code.trim() || !display.trim()) {
-      this.drawerError.set('Enter a code and a display text');
+    if (!this.selected()) return;
+    if (this.draft.invalid) {
+      this.draft.markAllAsTouched();
       return;
     }
+    const { code, display, activeFrom, mapping, sortOrder } = this.draft.getRawValue();
     try {
       await this.store.addValue({
         code,
         display: display.trim(),
         activeFrom: activeFrom || new Date().toISOString().slice(0, 10),
         mapping: mapping.trim() || null,
-        ...(sortOrder.trim() ? { sortOrder: Number(sortOrder) } : {}),
+        ...(String(sortOrder).trim() ? { sortOrder: Number(sortOrder) } : {}),
       });
       this.drawerError.set('');
       this.adding.set(false);
-      this.message.set('Value added.');
+      this.toasts.show('success', `"${display.trim()}" added`);
     } catch (e) {
       this.drawerError.set(indicatorErrorText(e));
     }
   }
 
-  protected relabel(code: string, display: string) {
-    return this.run(() => this.store.relabel(code, display.trim()), 'Saved.');
+  protected act(action: string, value: IndicatorValue, index: number) {
+    switch (action) {
+      case 'edit':
+        this.editText.set(value.display);
+        this.editing.set(value.code);
+        return;
+      case 'up':
+      case 'down':
+        return this.reorder(
+          moveCode(this.codes(), value.code, action === 'up' ? -1 : 1),
+          value.display,
+          index + (action === 'up' ? 0 : 2),
+        );
+      default:
+        return this.run(() => this.store.deactivate(value.code), `"${value.display}" deactivated`);
+    }
   }
 
-  protected move(code: string, step: -1 | 1) {
-    const indicator = this.selected();
-    if (!indicator) return;
-    const order = moveCode(
-      indicator.values.map((v) => v.code),
-      code,
-      step,
+  protected async saveEdit(value: IndicatorValue) {
+    const text = this.editText().trim();
+    await this.run(() => this.store.relabel(value.code, text), 'Value saved');
+    if (this.selected()?.values.some((v) => v.code === value.code && v.display === text)) {
+      this.editing.set(null);
+    }
+  }
+
+  protected drop(event: CdkDragDrop<unknown>) {
+    const values = this.selected()?.values ?? [];
+    if (event.previousIndex === event.currentIndex) return;
+    const moved = values[event.previousIndex];
+    if (!moved) return;
+    return this.reorder(
+      dropOrder(values, event.previousIndex, event.currentIndex),
+      moved.display,
+      event.currentIndex + 1,
     );
-    return this.run(() => this.store.reorder(order), 'Order saved.');
   }
 
-  protected deactivate(code: string) {
-    return this.run(() => this.store.deactivate(code), 'Value deactivated.');
+  private reorder(codes: string[], display: string, position: number) {
+    return this.run(
+      () => this.store.reorder(codes),
+      `Value saved: "${display}" is now ${ordinal(position)} in the list`,
+    );
+  }
+
+  private codes() {
+    return (this.selected()?.values ?? []).map((v) => v.code);
   }
 
   private async run(action: () => Promise<void>, done: string) {
     if (!this.selected()) return;
-    this.message.set('');
-    this.error.set('');
     try {
       await action();
-      this.message.set(done);
+      this.toasts.show('success', done);
     } catch (e) {
-      this.error.set(indicatorErrorText(e));
+      this.toasts.show('error', indicatorErrorText(e));
     }
   }
 }
