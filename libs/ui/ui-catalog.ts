@@ -58,7 +58,7 @@ import { TableDemo } from './table/table-demo';
       </arkaa-page-header>
       <h3 class="text-section font-semibold">Buttons</h3>
       <div class="flex flex-wrap items-center gap-2">
-        <button arkaaButton type="button">Primary</button>
+        <button arkaaButton type="button">Primary button</button>
         <button arkaaButton variant="secondary" type="button">Secondary</button>
         <button arkaaButton variant="ghost" type="button">Ghost</button>
         <button arkaaButton variant="danger" type="button">Delete</button>

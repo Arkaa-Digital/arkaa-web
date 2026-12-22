@@ -4,6 +4,6 @@ const { withNativeFederation } = require('@angular-architects/native-federation/
 module.exports = withNativeFederation({
   name: 'shell',
   shared: require('../federation-shared'),
-  // One session for shell and remotes. @arkaa/ui stays per bundle until PrimeNG is shared.
+  // One session for shell and remotes. @arkaa/ui stays per bundle.
   sharedMappings: ['@arkaa/core'],
 });

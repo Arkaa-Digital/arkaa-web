@@ -9,7 +9,7 @@ import {
   type RemoteModule,
   runtimeConfig,
 } from '@arkaa/core';
-import { provideArkaaUi, ThemeToggle } from '@arkaa/ui';
+import { ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { Home, Layout, NotReady } from './src/app/core/layout';
 import {
@@ -83,7 +83,6 @@ bootstrapApplication(Shell, {
       templateBaseUrl: `${window.location.protocol}//${window.location.hostname}:4201/`,
       load: loadRemote,
     }),
-    provideArkaaUi(),
     provideRouter([
       {
         // Canvas sign-in artboard (WEB-024); WEB-023 makes it the entry point of the local stack.

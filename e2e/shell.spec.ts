@@ -1,8 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test('opens the UI catalog and switches both Arkaa and PrimeNG themes by keyboard', async ({
-  page,
-}) => {
+test('opens the UI catalog and switches the Arkaa themes by keyboard', async ({ page }) => {
   await page.goto('/ui');
   await expect(page.getByRole('heading', { name: 'Arkaa', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Arkaa UI catalog' })).toBeVisible();
