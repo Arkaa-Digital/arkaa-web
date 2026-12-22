@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
-import { readyForBaseline, SHOT } from './visual';
+import { readyForBaseline, shot } from './visual';
 
 test('adds a facility and rejects a duplicate code', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
@@ -88,9 +88,9 @@ for (const [width, height] of [
     await page.getByRole('button', { name: 'Main Hospital' }).click();
     await expect(page.getByRole('table', { name: 'Facilities' })).toContainText('City Clinic');
     await readyForBaseline(page);
-    await expect(page).toHaveScreenshot(`organisation-${width}.png`, SHOT);
+    await expect(page).toHaveScreenshot(`organisation-${width}.png`, shot(page));
     await page.getByRole('button', { name: 'Add facility' }).click();
     await expect(page.getByRole('dialog', { name: 'Add facility' })).toBeVisible();
-    await expect(page).toHaveScreenshot(`organisation-add-facility-${width}.png`, SHOT);
+    await expect(page).toHaveScreenshot(`organisation-add-facility-${width}.png`, shot(page));
   });
 }
