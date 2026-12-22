@@ -73,7 +73,6 @@ export function changeText(change: IdentityChange | undefined): string {
     <arkaa-page-header
       title="Security and sign-in"
       description="How staff sign in and how strong passwords must be."
-      [crumbs]="[{ label: 'Administration' }, { label: 'Security and sign-in' }]"
     >
       @if (canManage()) {
         <button

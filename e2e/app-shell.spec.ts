@@ -58,6 +58,7 @@ test('the gear opens the Administration panel; each group opens its page with a 
     /^Settings/,
     /^Masters/,
     /^Workflows/,
+    /^Security and sign-in/,
   ]);
   await expect(panel.getByRole('link', { name: /^Organisation/ })).toBeFocused();
   await page.keyboard.press('ArrowDown');
