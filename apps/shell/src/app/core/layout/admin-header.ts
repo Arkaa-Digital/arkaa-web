@@ -25,7 +25,7 @@ import type { VisibleAdminGroup } from './navigation';
     @if (group().pages.length > 1) {
       <nav
         [attr.aria-label]="group().label + ' pages'"
-        class="mb-4 flex gap-1 overflow-x-auto border-b border-border"
+        class="mb-4 flex gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]"
       >
         @for (link of group().pages; track link.route) {
           <a
