@@ -39,10 +39,11 @@ test('keeps an open form on the device at idle sign-out and reopens it after the
   const logout = page.waitForRequest((request) => request.url().includes('/logout'));
   await page.goto('/admin/masters');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page.getByRole('button', { name: /Title/ }).click();
+  await page.getByRole('button', { name: /^Title/ }).click();
   await page.getByRole('button', { name: 'Add value' }).click();
-  await page.getByLabel('Code', { exact: true }).fill('PROF');
-  await page.getByLabel('Display text', { exact: true }).fill('Prof');
+  const form = page.getByRole('dialog', { name: 'Add value' });
+  await form.getByRole('textbox', { name: 'Code', exact: true }).fill('PROF');
+  await form.getByRole('textbox', { name: 'Display text', exact: true }).fill('Prof');
   await page.clock.fastForward('15:01');
   await logout;
   let kept: [string, string][] = [];
@@ -65,8 +66,10 @@ test('keeps an open form on the device at idle sign-out and reopens it after the
   await mockKeycloak(again, 'tenant-admin');
   await again.goto('/admin/masters');
   await again.getByRole('button', { name: 'Main Hospital' }).click();
-  const drawer = again.getByRole('dialog');
-  await expect(drawer.getByLabel('Code', { exact: true })).toHaveValue('PROF');
-  await expect(drawer.getByLabel('Display text', { exact: true })).toHaveValue('Prof');
+  const drawer = again.getByRole('dialog', { name: 'Add value' });
+  await expect(drawer.getByRole('textbox', { name: 'Code', exact: true })).toHaveValue('PROF');
+  await expect(drawer.getByRole('textbox', { name: 'Display text', exact: true })).toHaveValue(
+    'Prof',
+  );
   await next.close();
 });
