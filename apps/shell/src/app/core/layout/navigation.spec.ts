@@ -48,6 +48,14 @@ describe('adminPanel', () => {
     ]);
   });
 
+  it('keeps every page the user may view reachable from its destination', () => {
+    const [organisation] = adminPanel(['TEN.ORG.VIEW', 'TEN.S04.VIEW'], ALL_LICENCES);
+    expect(organisation?.pages).toEqual([
+      { label: 'Organisation', route: '/admin/organisation' },
+      { label: 'Wards and beds', route: '/admin/wards' },
+    ]);
+  });
+
   it('hides a destination whose module is not licensed', () => {
     expect(adminPanel(['IAM.USER.VIEW'], ['TEN'])).toEqual([]);
   });

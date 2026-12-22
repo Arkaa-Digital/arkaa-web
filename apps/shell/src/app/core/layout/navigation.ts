@@ -10,12 +10,18 @@ const HOSPITAL_WORK: MenuItem[] = [
   { label: 'Patients', route: '/patients', permission: 'PAT.REG.VIEW', module: 'PAT' },
 ];
 
+interface AdminPage {
+  label: string;
+  route: string;
+  permission: string;
+}
+
 interface AdminDestination {
   label: string;
   description: string;
   module: string;
   /** Pages of the destination in order; the first one the user may view opens. */
-  pages: { route: string; permission: string }[];
+  pages: AdminPage[];
 }
 
 const ADMINISTRATION: AdminDestination[] = [
@@ -24,9 +30,9 @@ const ADMINISTRATION: AdminDestination[] = [
     description: 'Hospital profile, facilities, departments, wards and beds',
     module: 'TEN',
     pages: [
-      { route: '/admin/organisation', permission: 'TEN.ORG.VIEW' },
-      { route: '/admin/departments', permission: 'TEN.S03.VIEW' },
-      { route: '/admin/wards', permission: 'TEN.S04.VIEW' },
+      { label: 'Organisation', route: '/admin/organisation', permission: 'TEN.ORG.VIEW' },
+      { label: 'Departments', route: '/admin/departments', permission: 'TEN.S03.VIEW' },
+      { label: 'Wards and beds', route: '/admin/wards', permission: 'TEN.S04.VIEW' },
     ],
   },
   {
@@ -34,23 +40,23 @@ const ADMINISTRATION: AdminDestination[] = [
     description: 'Invite staff, assign roles, reset passwords',
     module: 'IAM',
     pages: [
-      { route: '/admin/users', permission: 'IAM.USER.VIEW' },
-      { route: '/admin/roles', permission: 'IAM.ROLE.VIEW' },
+      { label: 'Users', route: '/admin/users', permission: 'IAM.USER.VIEW' },
+      { label: 'Roles and permissions', route: '/admin/roles', permission: 'IAM.ROLE.VIEW' },
     ],
   },
   {
     label: 'Settings',
     description: 'Configuration Centre for billing, numbering, patients and sessions',
     module: 'CFG',
-    pages: [{ route: '/admin/settings', permission: 'CFG.SETTINGS.VIEW' }],
+    pages: [{ label: 'Settings', route: '/admin/settings', permission: 'CFG.SETTINGS.VIEW' }],
   },
   {
     label: 'Masters',
     description: 'Global Indicators and number series',
     module: 'MDM',
     pages: [
-      { route: '/admin/masters', permission: 'MDM.MASTER.VIEW' },
-      { route: '/admin/number-series', permission: 'CFG.NUM.VIEW' },
+      { label: 'Global Indicators', route: '/admin/masters', permission: 'MDM.MASTER.VIEW' },
+      { label: 'Number series', route: '/admin/number-series', permission: 'CFG.NUM.VIEW' },
     ],
   },
   {
@@ -58,8 +64,8 @@ const ADMINISTRATION: AdminDestination[] = [
     description: 'Approval and care pathways, runs and history',
     module: 'HUB',
     pages: [
-      { route: '/admin/workflows', permission: 'HUB.WORKFLOW.VIEW' },
-      { route: '/admin/workflow-runs', permission: 'HUB.S03.VIEW' },
+      { label: 'Workflows', route: '/admin/workflows', permission: 'HUB.WORKFLOW.VIEW' },
+      { label: 'Run monitor', route: '/admin/workflow-runs', permission: 'HUB.S03.VIEW' },
     ],
   },
 ];
@@ -68,6 +74,8 @@ export interface AdminPanelItem {
   label: string;
   description: string;
   route: string;
+  /** Every page of the destination the user may view, so each stays reachable. */
+  pages: { label: string; route: string }[];
 }
 
 export function hospitalNav(permissions: readonly string[], licences: readonly string[]) {
@@ -81,7 +89,10 @@ export function adminPanel(
   const granted = new Set(permissions);
   const licensed = new Set(licences);
   return ADMINISTRATION.flatMap(({ label, description, module, pages }) => {
-    const page = licensed.has(module) && pages.find((p) => granted.has(p.permission));
-    return page ? [{ label, description, route: page.route }] : [];
+    const visible = licensed.has(module) ? pages.filter((p) => granted.has(p.permission)) : [];
+    const first = visible[0];
+    if (!first) return [];
+    const links = visible.map((p) => ({ label: p.label, route: p.route }));
+    return [{ label, description, route: first.route, pages: links }];
   });
 }
