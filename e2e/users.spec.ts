@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
+import { readyForBaseline, SHOT } from './visual';
 
 test('invites a user, disables them and finds them as disabled', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
@@ -42,9 +43,6 @@ test('the user list is not reachable without the user permission', async ({ page
   await expect(page.getByRole('heading', { name: 'Not available yet' })).toBeVisible();
 });
 
-/** Same tolerance as the catalog baselines: font anti-aliasing differs slightly between hosts. */
-const SHOT = { animations: 'disabled', maxDiffPixelRatio: 0.02 } as const;
-
 for (const [width, height] of [
   [1440, 900],
   [768, 900],
@@ -56,7 +54,7 @@ for (const [width, height] of [
     await page.goto('/admin/users');
     await page.getByRole('button', { name: 'Main Hospital' }).click();
     await expect(page.getByRole('table', { name: 'Users' })).toContainText('Nurse One');
-    await page.evaluate(() => document.fonts.ready);
+    await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`users-${width}.png`, SHOT);
     await page.getByRole('button', { name: 'Invite user' }).click();
     await expect(page.getByRole('dialog', { name: 'Invite user' })).toBeVisible();
