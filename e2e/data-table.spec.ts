@@ -125,3 +125,27 @@ test('shows status as a chip and runs a row action from the row menu', async ({ 
   await page.getByRole('menuitem', { name: 'Print slip' }).click();
   await expect(demo.getByTestId('table-opened')).toHaveText('Printed U-0001');
 });
+
+test('hides and shows columns from the column chooser', async ({ page }) => {
+  await page.goto('/ui');
+  const demo = page.getByTestId('table-demo');
+  const table = page.getByRole('table', { name: 'Example patients' });
+  await expect(table.locator('tbody tr')).toHaveCount(20);
+  const headers = table.locator('thead th');
+  const before = await headers.count();
+
+  await demo.getByRole('button', { name: 'Columns' }).click();
+  const item = page.getByRole('menuitemcheckbox', { name: 'UHID' });
+  await expect(item).toHaveAttribute('aria-checked', 'true');
+  await item.click();
+  await expect(headers).toHaveCount(before - 1);
+  await expect(table.getByRole('columnheader', { name: 'UHID' })).toHaveCount(0);
+
+  await demo.getByRole('button', { name: 'Columns' }).click();
+  await expect(page.getByRole('menuitemcheckbox', { name: 'UHID' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
+  await page.getByRole('menuitemcheckbox', { name: 'UHID' }).click();
+  await expect(headers).toHaveCount(before);
+});

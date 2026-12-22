@@ -371,3 +371,5 @@ danger; compact; icon-only needs `label`), `arkaa-page-header`, `arkaa-status-ch
 `tools/ui-kit-only.spec.ts` fails the tests when a screen uses a raw `<table>`, a `<button>`
 without `arkaaButton` or a PrimeNG import; screens built before the rule are on a baseline that
 may only shrink.
+The data table has a "Columns" chooser (`arkaa-menu` checkbox items, `menuitemcheckbox`); hidden
+columns are left out of the view and of CSV/XLSX export, and the last visible column cannot be hidden.

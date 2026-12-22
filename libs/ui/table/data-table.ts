@@ -21,6 +21,7 @@ import { Icon } from '../primitives/icon';
 import { Menu, type MenuItem } from '../primitives/menu';
 import { StatusChip } from '../primitives/status-chip';
 import { type Column, download, toCsv, toXlsx } from './export';
+import { columnMenu, toggleColumn, visibleColumns } from './table-columns';
 import { ariaSort, nextSort, sortRows, type TableSort } from './table-sort';
 
 export type TableDensity = 'comfortable' | 'compact';
@@ -117,11 +118,18 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
             </button>
           </div>
         }
+        <arkaa-menu
+          label="Columns"
+          variant="ghost"
+          align="end"
+          [class.ml-auto]="!canExport()"
+          [items]="columnItems()"
+          (selected)="toggleColumn($event)"
+        />
         <button
           arkaaButton
           variant="ghost"
           type="button"
-          [class.ml-auto]="!canExport()"
           [attr.aria-pressed]="compact()"
           (click)="toggleDensity()"
         >
@@ -365,14 +373,18 @@ export class DataTable<T extends object> {
   );
   protected readonly skeleton = [1, 2, 3, 4, 5];
   protected readonly span = computed(
-    () => this.columns().length + 1 + (this.rowActions().length ? 1 : 0),
+    () => this.shown().length + 1 + (this.rowActions().length ? 1 : 0),
   );
   protected readonly rowHeight = computed(() => (this.compact() ? 32 : 40));
   protected readonly headerOffset = signal(0);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
   protected readonly trackView = (_: number, view: { key: string }) => view.key;
+  /** Keys of columns the user hid with the column chooser. */
+  protected readonly hidden = signal<ReadonlySet<string>>(new Set());
+  protected readonly shown = computed(() => visibleColumns(this.columns(), this.hidden()));
+  protected readonly columnItems = computed(() => columnMenu(this.columns(), this.hidden()));
   protected readonly headers = computed(() =>
-    this.columns().map((column) => ({
+    this.shown().map((column) => ({
       ...column,
       key: String(column.key),
       ariaSort: ariaSort(this.sort(), String(column.key)),
@@ -383,7 +395,7 @@ export class DataTable<T extends object> {
     const key = this.rowKey();
     const label = this.rowLabel();
     const selected = this.selected();
-    const columns = this.columns();
+    const columns = this.shown();
     return sortRows(this.rows(), this.sort()).map((row) => ({
       row,
       cells: columns.map((column) => ({
@@ -483,6 +495,10 @@ export class DataTable<T extends object> {
     this.active.set(0);
   }
 
+  protected toggleColumn(key: string) {
+    this.hidden.update((hidden) => toggleColumn(hidden, key, this.columns()));
+  }
+
   protected toggleDensity() {
     this.densityChoice.set(this.compact() ? 'comfortable' : 'compact');
   }
@@ -541,13 +557,13 @@ export class DataTable<T extends object> {
     if (format === 'csv') {
       download(
         `${this.exportName()}.csv`,
-        '\uFEFF' + toCsv(this.columns(), rows),
+        '\uFEFF' + toCsv(this.shown(), rows),
         'text/csv;charset=utf-8',
       );
     } else {
       download(
         `${this.exportName()}.xlsx`,
-        toXlsx(this.columns(), rows),
+        toXlsx(this.shown(), rows),
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       );
     }

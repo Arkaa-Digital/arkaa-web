@@ -9,12 +9,15 @@ import {
   viewChildren,
 } from '@angular/core';
 import { Button } from './button';
+import { Icon } from './icon';
 import { type MenuKeyItem, menuIndex, typeahead } from './menu-keys';
 import type { ButtonVariant } from './variants';
 
 export interface MenuItem extends MenuKeyItem {
   id: string;
   danger?: boolean;
+  /** Set (true or false) to make the item a checkbox (menuitemcheckbox), e.g. a column chooser. */
+  checked?: boolean;
 }
 
 let nextId = 0;
@@ -26,7 +29,7 @@ let nextId = 0;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-menu',
-  imports: [Button],
+  imports: [Button, Icon],
   host: {
     class: 'relative inline-block',
     '(document:click)': 'outside($event)',
@@ -66,7 +69,8 @@ let nextId = 0;
             <button
               #menuItem
               type="button"
-              role="menuitem"
+              [attr.role]="item.checked === undefined ? 'menuitem' : 'menuitemcheckbox'"
+              [attr.aria-checked]="item.checked ?? null"
               tabindex="-1"
               [disabled]="item.disabled"
               [attr.aria-disabled]="item.disabled || null"
@@ -76,6 +80,13 @@ let nextId = 0;
               (click)="choose(item)"
               (keydown)="itemKey($event, i)"
             >
+              @if (item.checked !== undefined) {
+                <span class="mr-2 inline-flex w-4" aria-hidden="true">
+                  @if (item.checked) {
+                    <arkaa-icon name="check" [size]="16" />
+                  }
+                </span>
+              }
               {{ item.label }}
             </button>
           </li>
