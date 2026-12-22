@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, type Page } from '@playwright/test';
 
 /**
  * Screenshot options of the screen baselines. Font anti-aliasing differs slightly between hosts;
@@ -18,4 +19,13 @@ export async function readyForBaseline(page: Page) {
     content: 'html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }',
   });
   await page.evaluate(() => document.fonts.ready);
+}
+
+/** Frontend standard: zero serious or critical accessibility violations on the screen as shown. */
+export async function expectAccessible(page: Page) {
+  const result = await new AxeBuilder({ page }).analyze();
+  const blocking = result.violations
+    .filter((v) => v.impact === 'serious' || v.impact === 'critical')
+    .map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+  expect(blocking).toEqual([]);
 }
