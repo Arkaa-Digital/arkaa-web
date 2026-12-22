@@ -123,7 +123,7 @@ import { TopBar } from './top-bar';
       @if (loading.busy()) {
         <div role="progressbar" aria-label="Loading" class="h-1 animate-pulse bg-primary"></div>
       }
-      <div class="flex min-h-[calc(100vh-56px)]">
+      <div class="flex min-h-[calc(100vh-56px)]" [style.--arkaa-nav-width]="navWidth()">
         @if (!phone()) {
           <aside
             class="shrink-0 border-r border-border bg-surface"
@@ -225,6 +225,10 @@ export class Layout {
   protected readonly collapsed = signal(false);
   protected readonly compactNav = computed(() => this.tablet() || this.collapsed());
   protected readonly navOpen = signal(false);
+  /** Width of the left navigation, for bars fixed to the bottom of the content (save bars). */
+  protected readonly navWidth = computed(() =>
+    this.phone() ? '0px' : this.compactNav() ? '64px' : '232px',
+  );
 
   /** BR-SHL-01: hospital work the user may view and the tenant has licensed. */
   protected readonly menu = computed<NavItem[]>(() => {

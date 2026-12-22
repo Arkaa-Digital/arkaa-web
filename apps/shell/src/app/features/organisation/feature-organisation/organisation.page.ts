@@ -160,7 +160,7 @@ function showErrors(form: FormGroup, errors: FieldErrors) {
     </section>
 
     <arkaa-save-bar
-      class="-mx-6 mt-4 max-[640px]:-mx-4"
+      class="fixed! right-0 bottom-0 left-(--arkaa-nav-width) z-20 px-6! shadow-[0_-4px_12px_rgb(42_35_32/0.06)]"
       form="hospital-profile"
       [dirty]="dirty()"
       [saving]="saving()"
