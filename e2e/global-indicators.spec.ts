@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
+import { readyForBaseline, SHOT } from './visual';
 
 test('adds a Global Indicator value and rejects a duplicate code', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
@@ -107,9 +108,6 @@ test('Global Indicators are not reachable without the masters permission', async
   await expect(page.getByRole('heading', { name: 'Not available yet' })).toBeVisible();
 });
 
-/** Same tolerance as the catalog baselines: font anti-aliasing differs slightly between hosts. */
-const SHOT = { animations: 'disabled', maxDiffPixelRatio: 0.02 } as const;
-
 for (const [width, height] of [
   [1440, 900],
   [768, 900],
@@ -121,7 +119,7 @@ for (const [width, height] of [
     await page.goto('/admin/masters');
     await page.getByRole('button', { name: 'Main Hospital' }).click();
     await expect(page.getByRole('heading', { level: 2 })).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
+    await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`masters-${width}.png`, SHOT);
   });
 }
