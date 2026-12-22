@@ -503,6 +503,11 @@ export class DataTable<T extends object> {
     if (viewport) this.headerOffset.set(-viewport.getOffsetToRenderedContentStart()!);
   }
 
+  /** Loads the first page again with the current search, e.g. after the screen saved a row. */
+  reload() {
+    void this.fetch(this.query(null, this.sort()), true);
+  }
+
   protected retry() {
     if (this.lastQuery) void this.fetch(this.lastQuery.query, this.lastQuery.reset);
   }

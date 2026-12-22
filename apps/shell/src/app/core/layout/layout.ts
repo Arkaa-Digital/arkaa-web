@@ -23,7 +23,7 @@ import {
   ShortcutMap,
   buildMenu,
 } from '@arkaa/core';
-import { Button, Icon, Menu, type MenuItem } from '@arkaa/ui';
+import { Button, Icon, Menu, type MenuItem, Toaster } from '@arkaa/ui';
 import { filter, map } from 'rxjs';
 import { AdminHeader } from './admin-header';
 import { mediaQuery, PHONE, TABLET } from './media';
@@ -46,7 +46,17 @@ import { TopBar } from './top-bar';
     '(document:keydown)': 'idle.activity()',
     '(document:scroll)': 'idle.activity()',
   },
-  imports: [AdminHeader, Button, Icon, Menu, NgComponentOutlet, RouterOutlet, SideNav, TopBar],
+  imports: [
+    AdminHeader,
+    Button,
+    Icon,
+    Menu,
+    NgComponentOutlet,
+    RouterOutlet,
+    SideNav,
+    Toaster,
+    TopBar,
+  ],
   template: `
     @if (error()) {
       <p role="alert" class="m-6 text-error">{{ error() }}</p>
@@ -113,7 +123,7 @@ import { TopBar } from './top-bar';
       @if (loading.busy()) {
         <div role="progressbar" aria-label="Loading" class="h-1 animate-pulse bg-primary"></div>
       }
-      <div class="flex min-h-[calc(100vh-56px)]">
+      <div class="flex min-h-[calc(100vh-56px)]" [style.--arkaa-nav-width]="navWidth()">
         @if (!phone()) {
           <aside
             class="shrink-0 border-r border-border bg-surface"
@@ -174,6 +184,7 @@ import { TopBar } from './top-bar';
           <arkaa-side-nav class="flex-1" [items]="menu()" (navigated)="navOpen.set(false)" />
         </section>
       }
+      <arkaa-toaster />
       <dialog
         #help
         aria-labelledby="shortcut-help-title"
@@ -214,6 +225,10 @@ export class Layout {
   protected readonly collapsed = signal(false);
   protected readonly compactNav = computed(() => this.tablet() || this.collapsed());
   protected readonly navOpen = signal(false);
+  /** Width of the left navigation, for bars fixed to the bottom of the content (save bars). */
+  protected readonly navWidth = computed(() =>
+    this.phone() ? '0px' : this.compactNav() ? '64px' : '232px',
+  );
 
   /** BR-SHL-01: hospital work the user may view and the tenant has licensed. */
   protected readonly menu = computed<NavItem[]>(() => {
