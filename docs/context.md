@@ -400,3 +400,8 @@ WEB-028 part 2 rebuilds Users (IAM-S01) to DOC-007 04 and 04b: page header "User
 with Invite user, status chips with counts (All, Active, Invited, Disabled), the users table on
 `arkaa-data-table` (roles and facilities by name, "No active role" when BR-IAM-08 stops sign-in,
 row menu Enable and Disable) and the Invite user drawer with the server's reason under its field.
+WEB-028 part 3 rebuilds the Configuration Centre (CFG-S01) to DOC-007 05: groups by module with
+readable names on the left, the group's settings on the right (switch for yes/no keys, number with
+unit, options by name), "Applies to" (whole hospital, a facility, a department) with the source of
+each value, the fixed save bar saving all changed rows (pending approval and conflicts reported per
+row) and the unsaved-changes guard. libs/ui adds `arkaa-switch`.

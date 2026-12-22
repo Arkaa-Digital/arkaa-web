@@ -198,6 +198,7 @@ bootstrapApplication(Shell, {
             canMatch: [canViewRemote],
             data: { permission: 'CFG.SETTINGS.VIEW' },
             providers: SETTINGS_ROUTE_PROVIDERS,
+            canDeactivate: [unsavedChangesGuard],
             loadComponent: settingsPage,
           },
           { path: '**', component: NotReady },

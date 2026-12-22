@@ -1,209 +1,183 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
-  editText,
-  formatSetting,
   type OverrideLevel,
-  resolveEffective,
   saveErrorText,
   SettingsApi,
   type SettingDetail,
-  type SettingKey,
   type SettingScope,
-  type SettingValue,
-  validateSetting,
   ShellSession,
+  validateSetting,
 } from '@arkaa/core';
+import {
+  Button,
+  Field,
+  FieldInput,
+  type HasUnsavedChanges,
+  PageHeader,
+  SaveBar,
+  Switch,
+  Toasts,
+} from '@arkaa/ui';
+import { type SettingsGroup, settingRow, settingsGroups } from './settings-view';
 
-const field = 'min-h-10 rounded border border-border bg-surface px-2';
-
-/** The allowed range of a numeric or duration key, or empty. */
-function rangeText({ type, min, max }: SettingKey): string {
-  if (min === undefined) return '';
-  return `Allowed: ${min} to ${max}${type === 'duration' ? ' minutes' : ''}.`;
+/** A copy of the record without one key. */
+function without(record: Record<string, string>, key: string): Record<string, string> {
+  const copy = { ...record };
+  delete copy[key];
+  return copy;
 }
 
-/** CFG-S01 Configuration Centre: browse settings, see where a value comes from, override it. */
+/** CFG-S01 Configuration Centre per DOC-007 05: groups on the left, the group's settings on the right. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-configuration-centre',
+  imports: [Button, Field, FieldInput, PageHeader, SaveBar, Switch],
   template: `
-    <section class="grid gap-6 p-6 lg:grid-cols-[18rem_1fr]">
-      <h1 class="text-page font-semibold lg:col-span-2">Configuration Centre</h1>
-      <div>
-        <label class="grid gap-1">
-          Search settings
-          <input type="search" [class]="field" (input)="search($any($event.target).value)" />
-        </label>
-        @for (group of groups(); track group.module) {
-          <h2 class="mt-4 font-semibold">{{ group.module }}</h2>
-          <ul class="grid gap-1">
-            @for (key of group.keys; track key.key) {
-              <li>
-                <button
-                  type="button"
-                  class="min-h-10 w-full rounded px-2 text-left"
-                  [attr.aria-current]="selected()?.key?.key === key.key || null"
-                  (click)="open(key.key)"
-                >
-                  {{ key.name }}
-                  <span class="block text-sm opacity-70">{{ key.key }}</span>
-                </button>
-              </li>
-            }
-          </ul>
-        } @empty {
-          <p class="mt-4">No settings match.</p>
-        }
-      </div>
-      @if (selected(); as setting) {
-        <div class="grid content-start gap-4">
-          <h2 class="text-section font-semibold">{{ setting.key.name }}</h2>
-          <p>{{ setting.key.description }} {{ text().range }}</p>
-          @if (setting.key.requiresApproval) {
-            <p class="font-semibold">Needs a second approver</p>
-          }
-          <table class="text-left" aria-label="Values by level">
-            <thead>
-              <tr>
-                <th class="pr-6">Level</th>
-                <th class="pr-6">Applies to</th>
-                <th>Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>Default</td>
-                <td>Platform</td>
-                <td>{{ text().defaultValue }}</td>
-              </tr>
-              @for (row of text().overrides; track row.level + row.scopeId) {
-                <tr>
-                  <td class="capitalize">{{ row.level }}</td>
-                  <td>{{ row.scopeName }}</td>
-                  <td>
-                    {{ row.value }}
-                    @if (row.pending !== null) {
-                      (pending approval: {{ row.pending }})
-                    }
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-          <fieldset class="grid max-w-md gap-3 rounded-card border border-border p-4">
-            <legend class="px-1 font-semibold">Change the value</legend>
-            <label class="grid gap-1">
-              Level
-              <select
-                aria-label="Level"
-                [class]="field"
-                (change)="setLevel($any($event.target).value)"
+    <arkaa-page-header
+      title="Settings"
+      description="Configuration Centre: how the hospital system behaves. Changes apply where you choose under Applies to."
+    />
+    <div
+      class="grid grid-cols-[260px_1fr] items-start gap-4 max-[1100px]:grid-cols-[200px_1fr] max-[640px]:grid-cols-1"
+    >
+      <nav
+        aria-label="Settings groups"
+        class="overflow-hidden rounded-card border border-border bg-surface"
+      >
+        <ul class="m-0 list-none p-0">
+          @for (group of groups(); track group.module) {
+            <li class="border-b border-border last:border-b-0">
+              <button
+                arkaaButton
+                variant="quiet"
+                type="button"
+                class="h-auto! w-full flex-col! items-start! gap-0! rounded-none! px-3.5! py-2.5! text-left font-normal! aria-pressed:shadow-[inset_3px_0_0_var(--color-primary)]"
+                [attr.aria-pressed]="group.module === selectedModule()"
+                (click)="open(group)"
               >
-                <option value="tenant">Tenant</option>
-                <option value="facility">Facility</option>
-                <option value="department">Department</option>
+                <span class="text-text">{{ group.label }}</span>
+                <span class="text-caption text-text-muted">{{ group.description }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      </nav>
+
+      <section
+        class="rounded-card border border-border bg-surface"
+        aria-labelledby="settings-group-title"
+      >
+        <div class="flex flex-wrap items-end gap-3 border-b border-border px-4 py-3.5">
+          <h2 id="settings-group-title" class="m-0 mr-auto text-section font-semibold">
+            {{ groupLabel() }}
+          </h2>
+          <arkaa-field label="Applies to" class="w-48">
+            <select arkaaInput (change)="setPlace($any($event.target).value)">
+              <option value="" [selected]="level() === 'tenant'">Whole hospital</option>
+              @for (f of session.facilities.available(); track f.id) {
+                <option [value]="f.id" [selected]="level() !== 'tenant' && f.id === facilityId()">
+                  {{ f.name }}
+                </option>
+              }
+            </select>
+          </arkaa-field>
+          @if (level() !== 'tenant') {
+            <arkaa-field label="Department" class="w-48">
+              <select arkaaInput (change)="setDepartment($any($event.target).value)">
+                <option value="" [selected]="level() === 'facility'">All departments</option>
+                @for (d of departments(); track d.id) {
+                  <option [value]="d.id" [selected]="d.id === departmentId()">{{ d.name }}</option>
+                }
               </select>
-            </label>
-            @if (level() !== 'tenant') {
-              <label class="grid gap-1">
-                Facility
-                <select
-                  aria-label="Facility"
-                  [class]="field"
-                  (change)="setFacility($any($event.target).value)"
-                >
-                  @for (f of session.facilities.available(); track f.id) {
-                    <option [value]="f.id" [selected]="f.id === facilityId()">{{ f.name }}</option>
-                  }
-                </select>
-              </label>
-            }
-            @if (level() === 'department') {
-              <label class="grid gap-1">
-                Department
-                <select
-                  aria-label="Department"
-                  [class]="field"
-                  (change)="departmentId.set($any($event.target).value); reset()"
-                >
-                  @for (d of departments(); track d.id) {
-                    <option [value]="d.id" [selected]="d.id === departmentId()">
-                      {{ d.name }}
-                    </option>
-                  }
-                </select>
-              </label>
-            }
-            <p>Effective here: {{ text().effective }} (from {{ source() }})</p>
-            <div class="grid gap-1">
-              <span aria-hidden="true">{{ valueLabel() }}</span>
-              @switch (setting.key.type) {
+            </arkaa-field>
+          }
+        </div>
+        @for (row of rows(); track row.key.key) {
+          <div
+            class="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 border-b border-border px-4 py-3.5 last:border-b-0"
+          >
+            <div class="min-w-0">
+              <p class="m-0 font-semibold" [id]="'setting-' + $index">{{ row.name }}</p>
+              <p class="m-0 text-dense text-text-muted">{{ row.description }}</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              @switch (row.key.type) {
                 @case ('boolean') {
-                  <select
-                    [attr.aria-label]="valueLabel()"
-                    [class]="field"
-                    (change)="draft.set($any($event.target).value)"
-                  >
-                    <option value="true" [selected]="draft() === 'true'">Yes</option>
-                    <option value="false" [selected]="draft() === 'false'">No</option>
-                  </select>
+                  <arkaa-switch
+                    [label]="row.name"
+                    [checked]="row.value === 'true'"
+                    (checkedChange)="setDraft(row.key.key, $event ? 'true' : 'false')"
+                  />
                 }
                 @case ('enum') {
                   <select
-                    [attr.aria-label]="valueLabel()"
-                    [class]="field"
-                    (change)="draft.set($any($event.target).value)"
+                    arkaaInput
+                    class="w-44"
+                    [attr.aria-labelledby]="'setting-' + $index"
+                    (change)="setDraft(row.key.key, $any($event.target).value)"
                   >
-                    @for (o of setting.key.options; track o) {
-                      <option [value]="o" [selected]="draft() === o">{{ o }}</option>
+                    @for (o of row.options; track o.value) {
+                      <option [value]="o.value" [selected]="o.value === row.value">
+                        {{ o.label }}
+                      </option>
                     }
                   </select>
                 }
                 @default {
                   <input
-                    [attr.aria-label]="valueLabel()"
+                    arkaaInput
                     type="number"
-                    [class]="field"
-                    [attr.min]="setting.key.min"
-                    [attr.max]="setting.key.max"
-                    [value]="draft()"
-                    (input)="draft.set($any($event.target).value)"
+                    class="w-[90px]"
+                    [attr.aria-labelledby]="'setting-' + $index"
+                    [attr.min]="row.key.min"
+                    [attr.max]="row.key.max"
+                    [value]="row.value"
+                    (input)="setDraft(row.key.key, $any($event.target).value)"
                   />
+                  @if (row.unit) {
+                    <span class="text-text-muted">{{ row.unit }}</span>
+                  }
                 }
               }
             </div>
-            <button type="button" class="min-h-10 rounded border border-border" (click)="save()">
-              Save
-            </button>
-            @if (error()) {
-              <p role="alert" class="text-error">{{ error() }}</p>
+            <p class="col-span-2 m-0 text-caption text-text-muted">{{ row.meta }}</p>
+            @if (row.error) {
+              <p role="alert" class="col-span-2 m-0 text-caption text-error">{{ row.error }}</p>
             }
-            @if (message()) {
-              <p role="status">{{ message() }}</p>
-            }
-          </fieldset>
-        </div>
-      }
-    </section>
+          </div>
+        } @empty {
+          <p class="m-0 p-10 text-center text-text-muted">Choose a group to see its settings.</p>
+        }
+      </section>
+    </div>
+    <arkaa-save-bar
+      class="fixed! right-0 bottom-0 left-(--arkaa-nav-width) z-20 px-6! shadow-[0_-4px_12px_rgb(42_35_32/0.06)]"
+      [dirty]="dirtyKeys().length > 0"
+      [saving]="saving()"
+      (save)="save()"
+      (cancelled)="cancel()"
+    />
   `,
 })
-export class ConfigurationCentre {
+export class ConfigurationCentre implements HasUnsavedChanges {
   protected readonly session = inject(ShellSession);
   private readonly api = inject(SettingsApi);
-  protected readonly field = field;
-  protected readonly groups = signal<{ module: string; keys: SettingKey[] }[]>([]);
-  protected readonly selected = signal<SettingDetail | null>(null);
+  private readonly toasts = inject(Toasts);
+  protected readonly groups = signal<SettingsGroup[]>([]);
+  protected readonly selectedModule = signal('');
+  protected readonly details = signal<SettingDetail[]>([]);
   protected readonly level = signal<OverrideLevel>('tenant');
   protected readonly facilityId = signal('');
   protected readonly departmentId = signal('');
   protected readonly departments = signal<{ id: string; name: string }[]>([]);
-  protected readonly draft = signal('');
-  protected readonly error = signal('');
-  protected readonly message = signal('');
-  protected readonly valueLabel = computed(() =>
-    this.selected()?.key.type === 'duration' ? 'New value (minutes)' : 'New value',
-  );
+  /** Editor text per setting key, only for settings the user changed. */
+  protected readonly drafts = signal<Record<string, string>>({});
+  protected readonly errors = signal<Record<string, string>>({});
+  protected readonly saving = signal(false);
 
+  protected readonly groupLabel = computed(
+    () => this.groups().find((g) => g.module === this.selectedModule())?.label ?? 'Settings',
+  );
   private readonly scope = computed<SettingScope>(() =>
     this.level() === 'tenant'
       ? {}
@@ -212,94 +186,127 @@ export class ConfigurationCentre {
         : { facilityId: this.facilityId(), departmentId: this.departmentId() },
   );
   private readonly scopeId = computed(() =>
-    this.level() === 'tenant' ? null : (this.scope().departmentId ?? this.facilityId()),
+    this.level() === 'tenant'
+      ? null
+      : this.level() === 'facility'
+        ? this.facilityId()
+        : this.departmentId(),
   );
-  protected readonly effective = computed(() => resolveEffective(this.selected()!, this.scope()));
-  protected readonly source = computed(() => {
-    const { level, scopeName } = this.effective();
-    if (level === 'default' || level === 'tenant')
-      return level === 'default' ? 'platform default' : 'tenant';
-    return `${level} ${scopeName}`;
-  });
+  /** Rows of the open group at the chosen place, with the user's edits and errors. */
+  protected readonly rows = computed(() =>
+    this.details().map((detail) => {
+      const row = settingRow(detail, this.scope(), this.scopeId(), this.level());
+      return {
+        ...row,
+        value: this.drafts()[row.key.key] ?? row.stored,
+        error: this.errors()[row.key.key] ?? '',
+      };
+    }),
+  );
+  protected readonly dirtyKeys = computed(() =>
+    this.rows()
+      .filter((row) => row.value !== row.stored)
+      .map((row) => row.key.key),
+  );
 
   constructor() {
-    void this.search('');
+    void this.load();
   }
 
-  protected async search(text: string): Promise<void> {
-    this.groups.set(await this.api.listKeys(text));
+  hasUnsavedChanges(): boolean {
+    return this.dirtyKeys().length > 0;
   }
 
-  protected async open(key: string): Promise<void> {
-    this.selected.set(await this.api.get(key));
-    this.reset();
+  protected async open(group: SettingsGroup) {
+    this.selectedModule.set(group.module);
+    this.details.set(await Promise.all(group.keys.map((k) => this.api.get(k.key))));
+    this.cancel();
   }
 
-  protected setLevel(level: OverrideLevel): void {
-    this.level.set(level);
-    if (level !== 'tenant' && !this.facilityId()) {
-      void this.setFacility(this.session.facilities.current()?.id ?? '');
+  /** Empty id: the whole hospital (tenant level); otherwise a facility. */
+  protected async setPlace(facilityId: string) {
+    if (!facilityId) {
+      this.level.set('tenant');
+      this.cancel();
+      return;
     }
-    this.reset();
+    this.level.set('facility');
+    this.facilityId.set(facilityId);
+    this.departmentId.set('');
+    this.departments.set(await this.api.departments(facilityId));
+    this.cancel();
   }
 
-  protected async setFacility(id: string): Promise<void> {
-    this.facilityId.set(id);
-    this.departments.set(await this.api.departments(id));
-    this.departmentId.set(this.departments()[0]?.id ?? '');
-    this.reset();
+  protected setDepartment(departmentId: string) {
+    this.departmentId.set(departmentId);
+    this.level.set(departmentId ? 'department' : 'facility');
+    this.cancel();
   }
 
-  /** Puts the effective value for the chosen level into the editor and clears messages. */
-  protected reset(): void {
-    const setting = this.selected();
-    if (setting) this.draft.set(editText(setting.key, this.effective().value));
-    this.error.set('');
-    this.message.set('');
+  protected setDraft(key: string, value: string) {
+    this.drafts.update((drafts) => ({ ...drafts, [key]: value }));
+    this.errors.update((errors) => without(errors, key));
   }
 
-  /** Display texts of the selected setting, derived once (no template method calls, §3.2). */
-  protected readonly text = computed(() => {
-    const setting = this.selected();
-    if (!setting) return { range: '', defaultValue: '', effective: '', overrides: [] };
-    const show = (value: SettingValue) => formatSetting(setting.key, value);
-    return {
-      range: rangeText(setting.key),
-      defaultValue: show(setting.key.defaultValue),
-      effective: show(this.effective().value),
-      overrides: setting.overrides.map((row) => ({
-        level: row.level,
-        scopeId: row.scopeId,
-        scopeName: row.scopeName,
-        value: row.value === null ? 'Not set' : show(row.value),
-        pending: row.pendingValue === null ? null : show(row.pendingValue),
-      })),
-    };
-  });
+  protected cancel() {
+    this.drafts.set({});
+    this.errors.set({});
+  }
 
-  protected async save(): Promise<void> {
-    const setting = this.selected()!;
-    const checked = validateSetting(setting.key, this.draft());
-    this.message.set('');
-    if ('error' in checked) return this.error.set(checked.error);
-    const current = setting.overrides.find(
-      (o) => o.level === this.level() && o.scopeId === this.scopeId(),
-    );
-    try {
-      const { status, detail } = await this.api.setOverride(setting.key.key, {
-        level: this.level(),
-        scopeId: this.scopeId(),
-        value: checked.value,
-        expectedVersion: current?.version ?? 0,
-      });
-      this.selected.set(detail);
-      this.error.set('');
-      this.message.set(
-        status === 'pending' ? 'Saved as pending: needs a second approver.' : 'Saved.',
+  protected async save() {
+    const changed = this.rows().filter((row) => row.value !== row.stored);
+    const errors: Record<string, string> = {};
+    let pending = 0;
+    let saved = 0;
+    this.saving.set(true);
+    for (const row of changed) {
+      const checked = validateSetting(row.key, row.value);
+      if ('error' in checked) {
+        errors[row.key.key] = checked.error;
+        continue;
+      }
+      const detail = this.details().find((d) => d.key.key === row.key.key);
+      const current = detail?.overrides.find(
+        (o) => o.level === this.level() && o.scopeId === this.scopeId(),
       );
-    } catch (error) {
-      this.error.set(saveErrorText(setting.key, error));
-      this.selected.set(await this.api.get(setting.key.key));
+      try {
+        const result = await this.api.setOverride(row.key.key, {
+          level: this.level(),
+          scopeId: this.scopeId(),
+          value: checked.value,
+          expectedVersion: current?.version ?? 0,
+        });
+        this.replace(result.detail);
+        this.drafts.update((drafts) => without(drafts, row.key.key));
+        if (result.status === 'pending') pending++;
+        else saved++;
+      } catch (error) {
+        errors[row.key.key] = saveErrorText(row.key, error);
+        this.replace(await this.api.get(row.key.key));
+      }
     }
+    this.errors.set(errors);
+    this.saving.set(false);
+    if (saved)
+      this.toasts.show('success', saved === 1 ? 'Setting saved' : `${saved} settings saved`);
+    if (pending) {
+      this.toasts.show(
+        'info',
+        pending === 1
+          ? 'Saved as pending: needs a second approver'
+          : `${pending} changes saved as pending: they need a second approver`,
+      );
+    }
+  }
+
+  private replace(detail: SettingDetail) {
+    this.details.update((all) => all.map((d) => (d.key.key === detail.key.key ? detail : d)));
+  }
+
+  private async load() {
+    const groups = settingsGroups(await this.api.listKeys(''));
+    this.groups.set(groups);
+    const first = groups[0];
+    if (first) await this.open(first);
   }
 }

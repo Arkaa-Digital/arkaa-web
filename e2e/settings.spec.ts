@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
+import { expectAccessible, readyForBaseline, shot } from './visual';
 
 test('overrides a number setting for a facility and rejects an out-of-range value', async ({
   page,
@@ -9,32 +10,39 @@ test('overrides a number setting for a facility and rejects an out-of-range valu
   await page.goto('/');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
   await openAdmin(page, 'Settings');
-  await expect(page.getByRole('heading', { name: 'Configuration Centre' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Billing', level: 2 })).toBeVisible();
 
-  await page.getByLabel('Search settings').fill('discount');
-  await page.getByRole('button', { name: /Discount without approval/ }).click();
-  const values = page.getByRole('table', { name: 'Values by level' });
-  await expect(values.getByRole('row', { name: /City Clinic/ })).toContainText('5');
+  const discount = page.getByRole('spinbutton', { name: 'Discount without approval (%)' });
+  await expect(discount).toHaveValue('8');
+  await expect(page.getByText('Set for the whole hospital').first()).toBeVisible();
+  await page.getByLabel('Applies to').selectOption({ label: 'City Clinic' });
+  await expect(discount).toHaveValue('5');
+  await page.getByLabel('Applies to').selectOption({ label: 'Main Hospital' });
+  await discount.fill('6');
+  const save = page.getByRole('button', { name: 'Save', exact: true });
+  await save.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Setting saved' })).toBeVisible();
+  await expect(page.getByText('Set for Main Hospital')).toBeVisible();
 
-  await page.getByLabel('Level', { exact: true }).selectOption('facility');
-  await expect(page.getByText('Effective here: 8 (from tenant)')).toBeVisible();
-  await page.getByLabel('New value').fill('6');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Saved.' })).toBeVisible();
-  await expect(page.getByText('Effective here: 6 (from facility Main Hospital)')).toBeVisible();
+  await discount.fill('150');
+  await save.click();
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Enter a number from 0 to 100' }),
+  ).toBeVisible();
 
-  await page.getByLabel('New value').fill('150');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByRole('alert')).toHaveText('Enter a number from 0 to 100');
-  await expect(values.getByRole('row', { name: /Main Hospital/ })).toContainText('6');
-
-  await page.getByLabel('Search settings').fill('tax');
-  await page.getByRole('button', { name: /Prices include tax/ }).click();
-  await expect(page.getByText('Needs a second approver')).toBeVisible();
-  await page.getByLabel('New value').selectOption('true');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Saved as pending: needs a second approver.')).toBeVisible();
-  await expect(page.getByText('Effective here: No (from platform default)')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByLabel('Applies to').selectOption({ label: 'Whole hospital' });
+  await page.getByRole('switch', { name: 'Prices include tax' }).click();
+  await save.click();
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Saved as pending: needs a second approver' }),
+  ).toBeVisible();
+  await expect(page.getByText(/waiting for approval: Yes/)).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Prices include tax' })).toHaveAttribute(
+    'aria-checked',
+    'false',
+  );
 });
 
 test('the Configuration Centre is not reachable without the settings permission', async ({
@@ -45,3 +53,20 @@ test('the Configuration Centre is not reachable without the settings permission'
   await page.getByRole('button', { name: 'Main Hospital' }).click();
   await expect(page.getByRole('heading', { name: 'Not available yet' })).toBeVisible();
 });
+
+for (const [width, height] of [
+  [1440, 900],
+  [768, 900],
+  [390, 844],
+] as const) {
+  test(`settings visual baseline at ${width} px (DOC-007 05)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockKeycloak(page, 'tenant-admin');
+    await page.goto('/admin/settings');
+    await page.getByRole('button', { name: 'Main Hospital' }).click();
+    await expect(page.getByRole('switch', { name: 'Prices include tax' })).toBeVisible();
+    await readyForBaseline(page);
+    await expect(page).toHaveScreenshot(`settings-${width}.png`, shot(page));
+    await expectAccessible(page);
+  });
+}
