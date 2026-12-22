@@ -9,6 +9,7 @@ import { PageHeader } from './primitives/page-header';
 import { StatusChip } from './primitives/status-chip';
 import { FieldsDemo } from './fields/fields-demo';
 import { DrawerFormDemo } from './form/drawer-form-demo';
+import { FormLayoutDemo } from './form/form-layout-demo';
 import { FilterChips } from './primitives/filter-chips';
 import { Tabs } from './primitives/tabs';
 import { Toaster, Toasts } from './primitives/toaster';
@@ -25,6 +26,7 @@ import { TableDemo } from './table/table-demo';
     DrawerFormDemo,
     FieldsDemo,
     FilterChips,
+    FormLayoutDemo,
     KpiCard,
     Menu,
     PageHeader,
@@ -160,6 +162,14 @@ import { TableDemo } from './table/table-demo';
         own validators.
       </p>
       <arkaa-fields-demo />
+      <h3 class="text-section font-semibold">Form layout</h3>
+      <p class="text-caption text-text-muted">
+        <code>arkaa-field</code> with an <code>arkaaInput</code> control (label, hint, one error
+        line once touched), a two-column grid that becomes one column on phones, and
+        <code>arkaa-save-bar</code> (sticky; Save is off until something changes). Routes add
+        <code>canDeactivate: [unsavedChangesGuard]</code> to ask before discarding changes.
+      </p>
+      <arkaa-form-layout-demo />
       <h3 class="text-section font-semibold">Drawer form</h3>
       <p class="text-caption text-text-muted">
         <code>arkaa-drawer</code> (native modal dialog: Esc closes, focus stays inside) and

@@ -28,3 +28,7 @@ export { Toaster, Toasts } from './primitives/toaster';
 export type { ToastTone } from './primitives/toast-queue';
 export { ConfirmDialog } from './primitives/confirm-dialog';
 export { Menu, type MenuItem } from './primitives/menu';
+export { Field, FieldInput } from './form/field';
+export { SaveBar } from './form/save-bar';
+export { unsavedChangesGuard } from './form/unsaved-changes.guard';
+export { type HasUnsavedChanges, fieldError } from './form/form-rules';
