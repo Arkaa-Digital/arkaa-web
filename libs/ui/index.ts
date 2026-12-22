@@ -32,3 +32,5 @@ export { Field, FieldInput } from './form/field';
 export { SaveBar } from './form/save-bar';
 export { unsavedChangesGuard } from './form/unsaved-changes.guard';
 export { type HasUnsavedChanges, fieldError } from './form/form-rules';
+export { Icon } from './primitives/icon';
+export { ICON_NAMES, type IconName } from './primitives/icons';

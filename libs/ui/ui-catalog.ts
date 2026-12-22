@@ -3,6 +3,8 @@ import { Avatar } from './primitives/avatar';
 import { Badge } from './primitives/badge';
 import { Button } from './primitives/button';
 import { ConfirmDialog } from './primitives/confirm-dialog';
+import { Icon } from './primitives/icon';
+import { ICON_NAMES } from './primitives/icons';
 import { KpiCard } from './primitives/kpi-card';
 import { Menu } from './primitives/menu';
 import { PageHeader } from './primitives/page-header';
@@ -27,6 +29,7 @@ import { TableDemo } from './table/table-demo';
     FieldsDemo,
     FilterChips,
     FormLayoutDemo,
+    Icon,
     KpiCard,
     Menu,
     PageHeader,
@@ -132,6 +135,21 @@ import { TableDemo } from './table/table-demo';
         [(open)]="confirming"
         (confirmed)="toasts.show('success', 'User deactivated')"
       />
+      <h3 class="text-section font-semibold">Icons</h3>
+      <ul class="m-0 grid list-none grid-cols-3 gap-3 p-0 sm:grid-cols-6 lg:grid-cols-10">
+        @for (name of icons; track name) {
+          <li class="grid justify-items-center gap-1 text-caption text-text-muted">
+            <arkaa-icon [name]="name" class="text-text" />
+            {{ name }}
+          </li>
+        }
+      </ul>
+      <div class="flex gap-2">
+        <button arkaaButton type="button"><arkaa-icon name="add" />Add user</button>
+        <button arkaaButton variant="ghost" [iconOnly]="true" label="Settings" type="button">
+          <arkaa-icon name="settings" />
+        </button>
+      </div>
       <h3 class="text-section font-semibold">Menu</h3>
       <div class="flex flex-wrap items-center gap-3">
         <arkaa-menu
@@ -143,10 +161,11 @@ import { TableDemo } from './table/table-demo';
           label="More actions for Asha Rao"
           [iconOnly]="true"
           variant="ghost"
+          align="end"
           [items]="menuItems"
           (selected)="toasts.show('info', 'Chosen: ' + menuLabel($event))"
         >
-          <span arkaaMenuTrigger aria-hidden="true">⋮</span>
+          <arkaa-icon arkaaMenuTrigger name="more" />
         </arkaa-menu>
       </div>
       <h3 class="text-section font-semibold">KPI cards</h3>
@@ -191,6 +210,7 @@ import { TableDemo } from './table/table-demo';
 export class UiCatalog {
   protected readonly toasts = inject(Toasts);
   protected readonly confirming = signal(false);
+  protected readonly icons = ICON_NAMES;
   protected readonly menuItems = [
     { id: 'edit', label: 'Edit details' },
     { id: 'reset', label: 'Reset password' },

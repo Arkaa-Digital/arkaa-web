@@ -91,7 +91,7 @@ export class Menu {
   readonly variant = input<ButtonVariant>('secondary');
   readonly size = input<'default' | 'compact'>('default');
   readonly iconOnly = input(false);
-  readonly align = input<'start' | 'end'>('end');
+  readonly align = input<'start' | 'end'>('start');
   readonly selected = output<string>();
 
   protected readonly id = `arkaa-menu-${nextId++}`;
