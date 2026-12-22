@@ -13,6 +13,8 @@ import {
   InMemoryUserApi,
   NumberSeriesApi,
   InMemorySettingsApi,
+  IdentitySettingsApi,
+  InMemoryIdentitySettingsApi,
   RoleApi,
   SettingsApi,
   UserApi,
@@ -57,3 +59,10 @@ export function settingsApi(): SettingsApi {
 export const SETTINGS_ROUTE_PROVIDERS = [{ provide: SettingsApi, useFactory: settingsApi }];
 
 export const settingsPage = () => import('./feature-settings').then((m) => m.ConfigurationCentre);
+
+/** SEC-S01 (WEB-025): in-memory adapter until the identity settings API (CORE-035) merges. */
+export const SECURITY_ROUTE_PROVIDERS = [
+  { provide: IdentitySettingsApi, useClass: InMemoryIdentitySettingsApi },
+];
+
+export const securityPage = () => import('./feature-security').then((m) => m.SecuritySettings);
