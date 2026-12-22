@@ -11,6 +11,28 @@ interface DemoPatient {
   status: string;
 }
 
+/**
+ * Test hook for the catalog's synthetic sources (no effect unless a test sets it): `fail` makes
+ * that many next requests fail, `paged` pages the long list by 20, `cursors` records each request.
+ */
+interface DemoHook {
+  fail: number;
+  paged: boolean;
+  cursors: { table: string; cursor: string | null }[];
+}
+
+async function demoRequest(table: string, cursor: string | null) {
+  const hook = (globalThis as { arkaaTableDemo?: DemoHook }).arkaaTableDemo;
+  if (!hook) return false;
+  hook.cursors.push({ table, cursor });
+  if (hook.fail > 0) {
+    hook.fail--;
+    await new Promise((done) => setTimeout(done, 50));
+    throw new Error('Simulated failure');
+  }
+  return hook.paged;
+}
+
 /** Synthetic records only. */
 const PATIENTS: DemoPatient[] = Array.from({ length: 45 }, (_, i) => ({
   uhid: `U-${String(i + 1).padStart(4, '0')}`,
@@ -77,6 +99,7 @@ export class TableDemo {
     },
   ];
   protected readonly source = async (query: TableQuery) => {
+    await demoRequest('patients', query.cursor);
     await new Promise((done) => setTimeout(done, 50));
     const field = query.searchType as 'name' | 'uhid' | 'mobile';
     const text = query.text.toLowerCase();
@@ -136,10 +159,14 @@ export class VirtualTableDemo {
     { key: 'amount', header: 'Amount (₹)', numeric: true },
   ];
   protected readonly source = async (query: TableQuery) => {
+    const paged = await demoRequest('visits', query.cursor);
     const text = query.text.toLowerCase();
+    const rows = text ? VISITS.filter((v) => v.name.toLowerCase().includes(text)) : VISITS;
+    if (!paged) return { rows, nextCursor: null };
+    const start = Number(query.cursor ?? 0);
     return {
-      rows: text ? VISITS.filter((v) => v.name.toLowerCase().includes(text)) : VISITS,
-      nextCursor: null,
+      rows: rows.slice(start, start + 20),
+      nextCursor: start + 20 < rows.length ? String(start + 20) : null,
     };
   };
 }

@@ -314,7 +314,18 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           </table>
         </div>
       }
-      @if (nextCursor()) {
+      @if (error() && rowViews().length) {
+        <div
+          class="flex flex-wrap items-center justify-center gap-2 text-error"
+          role="alert"
+          data-testid="table-load-error"
+        >
+          <span>{{ error() }}</span>
+          <button arkaaButton variant="secondary" type="button" (click)="retry()">
+            <arkaa-icon name="refresh" [size]="16" /> Try again
+          </button>
+        </div>
+      } @else if (nextCursor()) {
         <button
           arkaaButton
           variant="secondary"
@@ -471,8 +482,15 @@ export class DataTable<T extends object> {
       }
     } catch {
       if (request === this.request) {
-        if (reset) this.rows.set([]);
-        this.error.set('The list could not be loaded.');
+        if (reset) {
+          // The old rows, cursor and selection belong to the previous query: drop them all so
+          // "Load more" cannot mix that cursor with the new query and retry asks for page one.
+          this.rows.set([]);
+          this.nextCursor.set(null);
+          this.active.set(0);
+          this.setSelection(new Set());
+        }
+        this.error.set(reset ? 'The list could not be loaded.' : 'More rows could not be loaded.');
       }
     } finally {
       if (request === this.request) this.loading.set(false);

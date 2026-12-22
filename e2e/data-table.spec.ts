@@ -149,3 +149,91 @@ test('hides and shows columns from the column chooser', async ({ page }) => {
   await page.getByRole('menuitemcheckbox', { name: 'UHID' }).click();
   await expect(headers).toHaveCount(before);
 });
+
+interface DemoHook {
+  fail: number;
+  paged: boolean;
+  cursors: { table: string; cursor: string | null }[];
+}
+declare global {
+  var arkaaTableDemo: DemoHook | undefined;
+}
+
+const installHook = (page: import('@playwright/test').Page, paged = false) =>
+  page.addInitScript((paged) => {
+    globalThis.arkaaTableDemo = { fail: 0, paged, cursors: [] };
+  }, paged);
+const failNext = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => {
+    globalThis.arkaaTableDemo!.fail = 1;
+    globalThis.arkaaTableDemo!.cursors = [];
+  });
+const cursors = (page: import('@playwright/test').Page, table: string) =>
+  page.evaluate(
+    (table) =>
+      globalThis.arkaaTableDemo!.cursors.filter((c) => c.table === table).map((c) => c.cursor),
+    table,
+  );
+
+test('a failed new search drops the old cursor and selection and retries page one', async ({
+  page,
+}) => {
+  await installHook(page);
+  await page.goto('/ui');
+  const demo = page.getByTestId('table-demo');
+  const rows = demo.getByRole('table', { name: 'Example patients' }).locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+  await demo.getByRole('button', { name: 'Load more' }).click();
+  await expect(rows).toHaveCount(40);
+  await rows.first().focus();
+  await page.keyboard.press('Space');
+  await expect(demo.getByText('40 loaded, more available · 1 selected')).toBeVisible();
+
+  await failNext(page);
+  await demo.getByLabel('Search', { exact: true }).fill('Patient 0');
+  await expect(demo.getByRole('alert')).toContainText('The list could not be loaded.');
+  await expect(demo.getByText('0 loaded', { exact: true })).toBeVisible();
+  await expect(demo.getByRole('button', { name: 'Load more' })).toBeHidden();
+
+  await demo.getByRole('button', { name: 'Try again' }).click();
+  await expect(rows).toHaveCount(9);
+  expect(await cursors(page, 'patients')).toEqual([null, null]);
+  await expect(demo.getByText('9 loaded', { exact: true })).toBeVisible();
+});
+
+test('a failed load more keeps the rows and retries the same cursor', async ({ page }) => {
+  await installHook(page);
+  await page.goto('/ui');
+  const demo = page.getByTestId('table-demo');
+  const rows = demo.getByRole('table', { name: 'Example patients' }).locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+
+  await failNext(page);
+  await demo.getByRole('button', { name: 'Load more' }).click();
+  await expect(demo.getByTestId('table-load-error')).toContainText(
+    'More rows could not be loaded.',
+  );
+  await expect(rows).toHaveCount(20);
+  await demo.getByTestId('table-load-error').getByRole('button', { name: 'Try again' }).click();
+  await expect(rows).toHaveCount(40);
+  await expect(demo.getByTestId('table-load-error')).toBeHidden();
+  expect(await cursors(page, 'patients')).toEqual(['20', '20']);
+});
+
+test('a failed load more in a virtual list shows retry and keeps the rows', async ({ page }) => {
+  await installHook(page, true);
+  await page.goto('/ui');
+  const table = page.getByRole('table', { name: 'Example visits' });
+  const section = page.locator('arkaa-virtual-table-demo');
+  await expect(table.getByText('V-00001')).toBeVisible();
+
+  await failNext(page);
+  await section.getByRole('button', { name: 'Load more' }).click();
+  await expect(section.getByTestId('table-load-error')).toContainText(
+    'More rows could not be loaded.',
+  );
+  await expect(table.getByText('V-00001')).toBeVisible();
+  await section.getByTestId('table-load-error').getByRole('button', { name: 'Try again' }).click();
+  await expect(section.getByText('40 loaded, more available')).toBeVisible();
+  expect(await cursors(page, 'visits')).toEqual(['20', '20']);
+});
