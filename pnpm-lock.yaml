@@ -65,6 +65,9 @@ importers:
       '@angular/compiler-cli':
         specifier: ~21.2.0
         version: 21.2.27(@angular/compiler@21.2.27)(supports-color@8.1.1)(typescript@5.9.3)
+      '@axe-core/playwright':
+        specifier: 4.11.1
+        version: 4.11.1(playwright-core@1.65.2)
       '@playwright/test':
         specifier: ^1.58.0
         version: 1.65.2
@@ -415,6 +418,11 @@ packages:
       '@angular/core': 21.2.27
       '@angular/platform-browser': 21.2.27
       rxjs: ^6.5.3 || ^7.4.0
+
+  '@axe-core/playwright@4.11.1':
+    resolution: {integrity: sha512-mKEfoUIB1MkVTht0BGZFXtSAEKXMJoDkyV5YZ9jbBmZCcWDz71tegNsdTkIN8zc/yMi5Gm2kx7Z5YQ9PfWNAWw==}
+    peerDependencies:
+      playwright-core: '>= 1.0.0'
 
   '@babel/code-frame@7.29.17':
     resolution: {integrity: sha512-IdlVpcDeoDATtN2cfmnVk0A4XJKhu7SlpGuSaiOFdko09YC1MD07WokWUSEdw5R2o4o8VObX2LzViQW6VXnzkA==}
@@ -3030,6 +3038,10 @@ packages:
     hasBin: true
     peerDependencies:
       postcss: ^8.1.0
+
+  axe-core@4.11.4:
+    resolution: {integrity: sha512-KunSNx+TVpkAw/6ULfhnx+HWRecjqZGTOyquAoWHYLRSdK1tB5Ihce1ZW+UY3fj33bYAFWPu7W/GRSmmrCGuxA==}
+    engines: {node: '>=4'}
 
   axobject-query@4.1.0:
     resolution: {integrity: sha512-qIj0G9wZbMGNLjLmg1PT6v2mE9AH2zlnADJD/2tC6E00hgmhUOfEB6greHPAfLRSufHqROIUTkw6E+M3lH0PTQ==}
@@ -6334,6 +6346,11 @@ snapshots:
       rxjs: 7.8.2
       tslib: 2.9.1
 
+  '@axe-core/playwright@4.11.1(playwright-core@1.65.2)':
+    dependencies:
+      axe-core: 4.11.4
+      playwright-core: 1.65.2
+
   '@babel/code-frame@7.29.17':
     dependencies:
       '@babel/helper-validator-identifier': 7.29.17
@@ -8843,6 +8860,8 @@ snapshots:
       picocolors: 1.1.1
       postcss: 8.5.23
       postcss-value-parser: 4.2.0
+
+  axe-core@4.11.4: {}
 
   axobject-query@4.1.0: {}
 
