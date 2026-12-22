@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
+import { readyForBaseline, SHOT } from './visual';
 
 test('adds a facility and rejects a duplicate code', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
@@ -75,9 +76,6 @@ test('Organisation is not reachable without the organisation permission', async 
   await expect(page.getByRole('heading', { name: 'Not available yet' })).toBeVisible();
 });
 
-/** Same tolerance as the catalog baselines: font anti-aliasing differs slightly between hosts. */
-const SHOT = { animations: 'disabled', maxDiffPixelRatio: 0.02 } as const;
-
 for (const [width, height] of [
   [1440, 900],
   [768, 900],
@@ -89,7 +87,7 @@ for (const [width, height] of [
     await page.goto('/admin/organisation');
     await page.getByRole('button', { name: 'Main Hospital' }).click();
     await expect(page.getByRole('table', { name: 'Facilities' })).toContainText('City Clinic');
-    await page.evaluate(() => document.fonts.ready);
+    await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`organisation-${width}.png`, SHOT);
     await page.getByRole('button', { name: 'Add facility' }).click();
     await expect(page.getByRole('dialog', { name: 'Add facility' })).toBeVisible();
