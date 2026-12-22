@@ -375,3 +375,17 @@ The data table has a "Columns" chooser (`arkaa-menu` checkbox items, `menuitemch
 columns are left out of the view and of CSV/XLSX export, and the last visible column cannot be hidden.
 With `serverSort` the table sends `sort` in `TableQuery` and reloads the first page on a header
 click; without it `sort` is null and loaded rows are sorted in the browser.
+
+WEB-027 rebuilds the shell frame to the approved DOC-007 designs (`apps/shell/src/app/core/layout`):
+one-row top bar (`top-bar.ts`: logo, facility switcher on `arkaa-menu`, search with Ctrl K,
+online status, bell, help, gear, avatar), the avatar menu (`account-menu.ts`: name, theme Light /
+Dark / High contrast, keyboard shortcuts, language, sign out), the Administration panel under the
+gear (`admin-panel.ts`) and the left navigation for hospital work only (`side-nav.ts`, Collapse
+on desktop, icon rail below 1100 px, menu button and drawer below 640 px). `navigation.ts` holds
+`HOSPITAL_MENU` and `ADMIN_GROUPS` (Organisation, Users and roles, Settings, Masters, Workflows;
+Security and sign-in, Licences and Audit log have no screen yet and appear when a page is listed);
+pages and groups follow BR-SHL-01 (VIEW permission and licence). Admin pages show the breadcrumb
+"Administration / <group>" and links to the group's pages (`admin-header.ts`); `/admin` lists the
+groups. Alt+n follows the left navigation. `e2e/app-shell.spec.ts` holds the visual baselines at
+1440, 768 and 390 px; `e2e/admin-nav.ts` opens admin pages through the gear in tests.
+Next: WEB-028 rebuilds the admin pages on `arkaa-page-header` and moves the page links into it.

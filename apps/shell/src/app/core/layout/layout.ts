@@ -4,16 +4,15 @@ import {
   Component,
   computed,
   effect,
-  type ElementRef,
+  ElementRef,
   HostListener,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import {
-  buildMenu,
-  ConnectionStatus,
   IdleSession,
   LoadingIndicator,
   PatientBannerSlot,
@@ -22,9 +21,22 @@ import {
   ShellSession,
   ShellShortcuts,
   ShortcutMap,
+  buildMenu,
 } from '@arkaa/core';
-import { ThemeToggle } from '@arkaa/ui';
-import { SHELL_MENU } from './menu';
+import { Button, Icon, Menu, type MenuItem } from '@arkaa/ui';
+import { filter, map } from 'rxjs';
+import { AdminHeader } from './admin-header';
+import { mediaQuery, PHONE, TABLET } from './media';
+import {
+  ADMIN_GROUPS,
+  adminLocation,
+  HOSPITAL_MENU,
+  type NavItem,
+  visibleAdminGroups,
+  withNavIcon,
+} from './navigation';
+import { SideNav } from './side-nav';
+import { TopBar } from './top-bar';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,7 +46,7 @@ import { SHELL_MENU } from './menu';
     '(document:keydown)': 'idle.activity()',
     '(document:scroll)': 'idle.activity()',
   },
-  imports: [NgComponentOutlet, RouterLink, RouterLinkActive, RouterOutlet, ThemeToggle],
+  imports: [AdminHeader, Button, Icon, Menu, NgComponentOutlet, RouterOutlet, SideNav, TopBar],
   template: `
     @if (error()) {
       <p role="alert" class="m-6 text-error">{{ error() }}</p>
@@ -45,83 +57,39 @@ import { SHELL_MENU } from './menu';
         <h1 class="text-page font-semibold">Choose a facility</h1>
         @for (option of session.facilities.available(); track option.id) {
           <button
+            arkaaButton
+            variant="secondary"
             type="button"
-            class="min-h-10 rounded border border-border px-3 text-left"
+            class="justify-start!"
             (click)="choose(option.id)"
           >
-            {{ option.name }}
+            <arkaa-icon name="building" [size]="18" />{{ option.name }}
           </button>
         }
       </main>
     } @else {
-      <header
-        class="flex min-h-[60px] flex-wrap items-center gap-4 border-b border-border bg-surface px-5 py-2"
-      >
-        <img src="brand/arkaa-logo.webp" alt="Arkaa Digital" class="h-10 w-auto" />
-        <label class="flex items-center gap-2 text-dense text-text-muted">
-          Facility
-          <select
-            class="h-9 rounded-lg border border-border-strong bg-surface px-3 text-dense text-text"
-            (change)="choose($any($event.target).value)"
-          >
-            @for (option of session.facilities.available(); track option.id) {
-              <option [value]="option.id" [selected]="option.id === facility()?.id">
-                {{ option.name }}
-              </option>
-            }
-          </select>
-        </label>
-        <div
-          class="flex h-[38px] max-w-[560px] flex-[1_1_320px] items-center gap-2 rounded-lg border border-border-strong bg-surface-muted px-3"
-        >
-          <input
-            #search
-            type="search"
-            aria-label="Search"
-            placeholder="Search patient by name, UHID or mobile"
-            class="min-w-0 flex-1 bg-transparent text-dense outline-none"
-          />
-          <kbd class="rounded border border-border-strong px-1.5 text-caption text-text-subtle"
-            >Ctrl K</kbd
-          >
-        </div>
-        <span
-          aria-live="polite"
-          class="ml-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 text-caption"
-          [class]="
-            connection.online()
-              ? 'bg-status-done text-status-done-text'
-              : 'bg-status-waiting text-status-waiting-text'
-          "
-        >
-          <span aria-hidden="true" class="size-2 rounded-full bg-current"></span>
-          {{ connection.label() }}
-        </span>
-        <span>{{ session.displayName() }}</span>
-        @if (session.tenantName(); as tenant) {
-          <span class="text-text-muted">{{ tenant }}</span>
-        }
-        <button type="button" class="min-h-10 px-3" (click)="help.showModal()">Shortcuts</button>
-        <arkaa-theme-toggle />
-        <button type="button" class="min-h-10 px-3" (click)="session.signOut()">Sign out</button>
-        <span
-          role="img"
-          [attr.aria-label]="'Account: ' + (session.user()?.username ?? '')"
-          class="flex size-9 items-center justify-center rounded-full bg-brand text-dense font-semibold text-primary-contrast"
-          >{{ initials() }}</span
-        >
-      </header>
+      <arkaa-top-bar
+        #topBar
+        [adminGroups]="adminGroups()"
+        [tablet]="tablet()"
+        [phone]="phone()"
+        (openNav)="openNav()"
+        (help)="help.showModal()"
+        (facility)="choose($event)"
+      />
       @if (idle.warning()) {
         <div
           role="alertdialog"
           aria-live="assertive"
           aria-label="Signing out soon"
-          class="flex items-center gap-4 border-b-2 border-warning bg-surface px-4 py-2"
+          class="flex flex-wrap items-center gap-4 border-b-2 border-warning bg-surface px-4 py-2"
         >
           <span>You will be signed out in one minute. Open forms are kept on this device.</span>
           <button
+            arkaaButton
+            variant="secondary"
+            size="compact"
             type="button"
-            class="min-h-10 rounded border border-border px-3"
             (click)="idle.activity()"
           >
             Stay signed in
@@ -129,11 +97,13 @@ import { SHELL_MENU } from './menu';
         </div>
       }
       @if (idle.restored()) {
-        <div role="status" class="flex items-center gap-4 bg-surface px-4 py-2">
+        <div role="status" class="flex flex-wrap items-center gap-4 bg-surface px-4 py-2">
           <span>Unsaved work from your last session is restored when you reopen the form.</span>
           <button
+            arkaaButton
+            variant="secondary"
+            size="compact"
             type="button"
-            class="min-h-10 rounded border border-border px-3"
             (click)="idle.discard()"
           >
             Discard
@@ -143,47 +113,87 @@ import { SHELL_MENU } from './menu';
       @if (loading.busy()) {
         <div role="progressbar" aria-label="Loading" class="h-1 animate-pulse bg-primary"></div>
       }
-      <div class="flex min-h-[calc(100vh-60px)]">
-        <nav
-          aria-label="Main"
-          class="w-[220px] shrink-0 border-r border-border bg-surface px-3 py-4"
-        >
-          <ul class="grid gap-0.5">
-            @for (item of menu(); track item.route) {
-              <li>
-                <a
-                  class="flex h-[38px] items-center rounded-lg px-3 hover:bg-row-hover"
-                  [routerLink]="item.route"
-                  routerLinkActive="bg-accent-soft font-semibold text-accent-text"
-                  [routerLinkActiveOptions]="{ exact: true }"
-                  >{{ item.label }}</a
-                >
-              </li>
-            }
-          </ul>
-        </nav>
-        <main class="min-w-0 flex-1">
-          <div data-slot="patient-banner" class="sticky top-0">
+      <div class="flex min-h-[calc(100vh-56px)]">
+        @if (!phone()) {
+          <aside
+            class="shrink-0 border-r border-border bg-surface"
+            [class.w-[232px]]="!compactNav()"
+            [class.w-16]="compactNav()"
+          >
+            <arkaa-side-nav
+              class="sticky top-14 h-[calc(100vh-56px)]"
+              [items]="menu()"
+              [compact]="compactNav()"
+              [collapsible]="!tablet()"
+              (toggleCollapse)="collapsed.set(!collapsed())"
+            />
+          </aside>
+        }
+        <main class="min-w-0 flex-1 bg-surface-muted">
+          <div data-slot="patient-banner" class="sticky top-14 z-10">
             <ng-container *ngComponentOutlet="banner.component(); inputs: banner.inputs()" />
           </div>
-          <div class="p-6"><router-outlet /></div>
+          <div class="px-6 pt-5 pb-24 max-[640px]:px-4 max-[640px]:pt-4">
+            @if (adminPage(); as location) {
+              <arkaa-admin-header [group]="location.group" />
+            }
+            <router-outlet />
+          </div>
         </main>
       </div>
+      @if (phone() && navOpen()) {
+        <div aria-hidden="true" class="fixed inset-0 top-14 z-30 bg-text/30"></div>
+        <section
+          aria-label="Navigation"
+          class="fixed top-0 bottom-0 left-0 z-40 flex w-[280px] max-w-[85vw] flex-col border-r border-border bg-surface shadow-[12px_0_32px_rgb(42_35_32/0.16)]"
+        >
+          <div class="flex items-center gap-2 border-b border-border p-2">
+            <arkaa-menu
+              class="min-w-0 flex-1"
+              variant="secondary"
+              size="compact"
+              [chevron]="true"
+              [items]="facilityItems()"
+              [label]="facility()?.name ?? ''"
+              (selected)="choose($event)"
+            >
+              <arkaa-icon arkaaMenuTrigger name="building" [size]="18" />
+            </arkaa-menu>
+            <button
+              #closeNav
+              arkaaButton
+              variant="quiet"
+              type="button"
+              [iconOnly]="true"
+              label="Close navigation"
+              (click)="navOpen.set(false)"
+            >
+              <arkaa-icon name="close" />
+            </button>
+          </div>
+          <arkaa-side-nav class="flex-1" [items]="menu()" (navigated)="navOpen.set(false)" />
+        </section>
+      }
       <dialog
         #help
         aria-labelledby="shortcut-help-title"
-        class="rounded border border-border bg-surface p-6"
+        class="m-auto w-[min(440px,calc(100vw-32px))] rounded-card border border-border bg-surface p-6 text-text"
       >
-        <h2 id="shortcut-help-title" class="text-section font-semibold">Keyboard shortcuts</h2>
+        <h2 id="shortcut-help-title" class="m-0 text-section font-semibold">Keyboard shortcuts</h2>
         <dl class="my-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2">
           @for (shortcut of shortcutHelp; track shortcut.keys) {
             <dt>
-              <kbd>{{ shortcut.keys }}</kbd>
+              <kbd
+                class="rounded border border-border-strong bg-surface-muted px-1.5 font-sans text-caption"
+                >{{ shortcut.keys }}</kbd
+              >
             </dt>
-            <dd>{{ shortcut.action }}</dd>
+            <dd class="m-0">{{ shortcut.action }}</dd>
           }
         </dl>
-        <form method="dialog"><button type="submit" class="min-h-10 px-3">Close</button></form>
+        <form method="dialog" class="flex justify-end">
+          <button arkaaButton variant="secondary" type="submit">Close</button>
+        </form>
       </dialog>
     }
   `,
@@ -193,38 +203,62 @@ export class Layout {
   protected readonly banner = inject(PatientBannerSlot);
   protected readonly loading = inject(LoadingIndicator);
   protected readonly idle = inject(IdleSession);
-  protected readonly connection = inject(ConnectionStatus);
-  /** Avatar initials from the signed-in username (for example tenant-admin -> TA). */
-  protected readonly initials = computed(() =>
-    (this.session.user()?.username ?? '')
-      .split(/[^A-Za-z0-9]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part.charAt(0).toUpperCase())
-      .join(''),
-  );
   private readonly router = inject(Router);
   protected readonly error = signal('');
   protected readonly facility = this.session.facilities.current;
   private readonly remotes = inject(RemoteRegistry);
-  protected readonly menu = computed(() =>
-    buildMenu(
-      [...SHELL_MENU, ...remoteMenu(this.remotes.remotes())],
-      this.session.permissions(),
-      this.session.licences(),
-    ),
+
+  protected readonly tablet = mediaQuery(TABLET);
+  protected readonly phone = mediaQuery(PHONE);
+  /** Desktop Collapse button; tablet width always shows the icon rail. */
+  protected readonly collapsed = signal(false);
+  protected readonly compactNav = computed(() => this.tablet() || this.collapsed());
+  protected readonly navOpen = signal(false);
+
+  /** BR-SHL-01: hospital work the user may view and the tenant has licensed. */
+  protected readonly menu = computed<NavItem[]>(() => {
+    const items: NavItem[] = [
+      ...HOSPITAL_MENU,
+      ...remoteMenu(this.remotes.remotes()).map(withNavIcon),
+    ];
+    const visible = new Set(
+      buildMenu(items, this.session.permissions(), this.session.licences()).map((i) => i.route),
+    );
+    return items.filter((item) => visible.has(item.route));
+  });
+  protected readonly adminGroups = computed(() =>
+    visibleAdminGroups(ADMIN_GROUPS, this.session.permissions(), this.session.licences()),
   );
+  private readonly url = toSignal(
+    this.router.events.pipe(
+      filter((event) => event instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+  protected readonly adminPage = computed(() => adminLocation(this.adminGroups(), this.url()));
+  protected readonly facilityItems = computed<MenuItem[]>(() => {
+    const current = this.facility()?.id;
+    return this.session.facilities
+      .available()
+      .map((option) => ({ id: option.id, label: option.name, checked: option.id === current }));
+  });
 
   protected readonly shortcutHelp = ShortcutMap.help;
-  private readonly search = viewChild<ElementRef<HTMLInputElement>>('search');
+  private readonly topBar = viewChild(TopBar);
+  private readonly closeNav = viewChild('closeNav', { read: ElementRef });
   /** BR-SHL-06: Alt+n follows the visible menu, so hidden sections are skipped. */
   private readonly shortcuts = inject(ShellShortcuts).attach({
-    focusSearch: () => this.search()?.nativeElement.focus(),
+    focusSearch: () => this.topBar()?.focusSearch(),
     openSection: (index) => {
       const item = this.menu()[index];
       if (item) void this.router.navigateByUrl(item.route);
     },
     closeDrawer: () => {
+      if (this.navOpen()) {
+        this.navOpen.set(false);
+        return;
+      }
       const open = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
       open.item(open.length - 1)?.close();
     },
@@ -237,6 +271,12 @@ export class Layout {
       if (this.facility()) this.idle.start();
       else this.idle.stop();
     });
+  }
+
+  /** The phone navigation opens with focus on its close button. */
+  protected openNav() {
+    this.navOpen.set(true);
+    setTimeout(() => (this.closeNav()?.nativeElement as HTMLElement | undefined)?.focus());
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -266,6 +306,7 @@ export class Layout {
   /** BR-SHL-03: switching facility closes patient context and returns home. */
   protected choose(facilityId: string) {
     const switching = this.facility() !== null;
+    this.navOpen.set(false);
     // A refused selection leaves no permissions (fail closed); the menu shows Home only.
     this.session.selectFacility(facilityId).catch(() => undefined);
     if (switching) {

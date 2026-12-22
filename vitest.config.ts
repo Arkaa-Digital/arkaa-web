@@ -13,7 +13,6 @@ export const ENTRY_POINTS = ['apps/**/main.ts', 'apps/**/bootstrap.ts'];
  */
 export const COVERAGE_BASELINE = [
   'apps/shell/src/app/core/layout/layout.ts',
-  'apps/shell/src/app/core/layout/menu.ts',
   'libs/ui/fields/fields-demo.ts',
   'libs/ui/fields/file-repeater.ts',
   'libs/ui/fields/photo-capture.ts',

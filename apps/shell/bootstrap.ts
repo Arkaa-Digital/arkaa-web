@@ -11,7 +11,7 @@ import {
 } from '@arkaa/core';
 import { ThemeToggle } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
-import { Home, Layout, NotReady } from './src/app/core/layout';
+import { AdminOverview, Home, Layout, NotReady } from './src/app/core/layout';
 import {
   NUMBER_SERIES_ROUTE_PROVIDERS,
   numberSeriesPage,
@@ -105,6 +105,8 @@ bootstrapApplication(Shell, {
         canActivate: [autoLoginPartialRoutesGuard],
         children: [
           { path: '', pathMatch: 'full', component: Home },
+          // DOC-007: the Administration groups as a page (breadcrumb target, phones).
+          { path: 'admin', pathMatch: 'full', component: AdminOverview },
           {
             // MDM-S01/S02; WEB-006 swaps in the HTTP adapter from CORE-032.
             path: 'admin/masters',

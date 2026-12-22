@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest';
  */
 export const RAW_MARKUP_BASELINE = [
   'apps/shell/src/app/core/auth/sign-in.page.ts',
-  'apps/shell/src/app/core/layout/layout.ts',
   'apps/shell/src/app/features/admin/feature-number-series/number-series.page.ts',
   'apps/shell/src/app/features/admin/feature-roles/roles.page.ts',
   'apps/shell/src/app/features/admin/feature-settings/settings.page.ts',

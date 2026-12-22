@@ -44,7 +44,7 @@ describe('frontend standard §2.1: dependency rules fail the lint', () => {
     expect(
       await errors(
         'libs/core/x.ts',
-        "export * from '../../apps/shell/src/app/core/layout/menu';\n",
+        "export * from '../../apps/shell/src/app/core/layout/navigation';\n",
       ),
     ).toContain(RESTRICTED);
   });
