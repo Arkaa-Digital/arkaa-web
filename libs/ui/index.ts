@@ -27,3 +27,4 @@ export { Avatar } from './primitives/avatar';
 export { Toaster, Toasts } from './primitives/toaster';
 export type { ToastTone } from './primitives/toast-queue';
 export { ConfirmDialog } from './primitives/confirm-dialog';
+export { Menu, type MenuItem } from './primitives/menu';

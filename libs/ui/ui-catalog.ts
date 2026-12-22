@@ -4,6 +4,7 @@ import { Badge } from './primitives/badge';
 import { Button } from './primitives/button';
 import { ConfirmDialog } from './primitives/confirm-dialog';
 import { KpiCard } from './primitives/kpi-card';
+import { Menu } from './primitives/menu';
 import { PageHeader } from './primitives/page-header';
 import { StatusChip } from './primitives/status-chip';
 import { FieldsDemo } from './fields/fields-demo';
@@ -25,6 +26,7 @@ import { TableDemo } from './table/table-demo';
     FieldsDemo,
     FilterChips,
     KpiCard,
+    Menu,
     PageHeader,
     StatusChip,
     Tabs,
@@ -128,6 +130,23 @@ import { TableDemo } from './table/table-demo';
         [(open)]="confirming"
         (confirmed)="toasts.show('success', 'User deactivated')"
       />
+      <h3 class="text-section font-semibold">Menu</h3>
+      <div class="flex flex-wrap items-center gap-3">
+        <arkaa-menu
+          label="Actions"
+          [items]="menuItems"
+          (selected)="toasts.show('info', 'Chosen: ' + menuLabel($event))"
+        />
+        <arkaa-menu
+          label="More actions for Asha Rao"
+          [iconOnly]="true"
+          variant="ghost"
+          [items]="menuItems"
+          (selected)="toasts.show('info', 'Chosen: ' + menuLabel($event))"
+        >
+          <span arkaaMenuTrigger aria-hidden="true">⋮</span>
+        </arkaa-menu>
+      </div>
       <h3 class="text-section font-semibold">KPI cards</h3>
       <div class="grid gap-3 sm:grid-cols-3">
         <arkaa-kpi-card label="Active users" value="42" [current]="42" [previous]="35" />
@@ -162,6 +181,15 @@ import { TableDemo } from './table/table-demo';
 export class UiCatalog {
   protected readonly toasts = inject(Toasts);
   protected readonly confirming = signal(false);
+  protected readonly menuItems = [
+    { id: 'edit', label: 'Edit details' },
+    { id: 'reset', label: 'Reset password' },
+    { id: 'unlock', label: 'Unlock account', disabled: true },
+    { id: 'deactivate', label: 'Deactivate', danger: true },
+  ];
+  protected menuLabel(id: string): string {
+    return this.menuItems.find((item) => item.id === id)?.label ?? '';
+  }
   protected readonly tabs = [
     { id: 'users', label: 'Users', count: 240 },
     { id: 'invites', label: 'Invitations', count: 4 },
