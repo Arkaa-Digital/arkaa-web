@@ -68,81 +68,85 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
   host: { '(document:keydown)': 'shortcut($event)' },
   template: `
     <div class="grid gap-3">
-      <div class="flex flex-wrap items-end gap-2" role="search">
-        <label class="grid gap-1 text-caption font-medium">
-          Search by
-          <select
-            class="min-h-10 rounded border border-border bg-surface px-2"
-            (change)="searchType.set($any($event.target).value)"
-          >
-            @for (type of searchTypes(); track type.code) {
-              <option [value]="type.code">{{ type.label }}</option>
-            }
-          </select>
-        </label>
-        <label class="grid gap-1 text-caption font-medium">
-          Search
-          <input
-            #search
-            type="search"
-            class="min-h-10 rounded border border-border bg-surface px-2"
-            placeholder="Press / to search"
-            (input)="typed($any($event.target).value)"
-          />
-        </label>
-        @for (filter of filters(); track filter.key) {
+      @if (!plain()) {
+        <div class="flex flex-wrap items-end gap-2" role="search">
           <label class="grid gap-1 text-caption font-medium">
-            {{ filter.label }}
+            Search by
             <select
               class="min-h-10 rounded border border-border bg-surface px-2"
-              (change)="setFilter(filter.key, $any($event.target).value)"
+              (change)="searchType.set($any($event.target).value)"
             >
-              <option value="">All</option>
-              @for (option of filter.options; track option.code) {
-                <option [value]="option.code">{{ option.label }}</option>
+              @for (type of searchTypes(); track type.code) {
+                <option [value]="type.code">{{ type.label }}</option>
               }
             </select>
           </label>
-        }
-        @if (canExport()) {
-          <div class="ml-auto flex gap-2">
-            <button arkaaButton variant="secondary" type="button" (click)="export('csv')">
-              <arkaa-icon name="download" [size]="16" /> Export CSV
-            </button>
-            <button arkaaButton variant="secondary" type="button" (click)="export('xlsx')">
-              <arkaa-icon name="download" [size]="16" /> Export XLSX
-            </button>
-          </div>
-        }
-        <arkaa-menu
-          label="Columns"
-          variant="ghost"
-          align="end"
-          [class.ml-auto]="!canExport()"
-          [items]="columnItems()"
-          (selected)="toggleColumn($event)"
-        />
-        <button
-          arkaaButton
-          variant="ghost"
-          type="button"
-          [attr.aria-pressed]="compact()"
-          (click)="toggleDensity()"
-        >
-          {{ compact() ? 'Comfortable rows' : 'Compact rows' }}
-        </button>
-      </div>
-      <p class="text-caption text-text-muted" aria-live="polite">{{ summary() }}</p>
+          <label class="grid gap-1 text-caption font-medium">
+            Search
+            <input
+              #search
+              type="search"
+              class="min-h-10 rounded border border-border bg-surface px-2"
+              placeholder="Press / to search"
+              (input)="typed($any($event.target).value)"
+            />
+          </label>
+          @for (filter of filters(); track filter.key) {
+            <label class="grid gap-1 text-caption font-medium">
+              {{ filter.label }}
+              <select
+                class="min-h-10 rounded border border-border bg-surface px-2"
+                (change)="setFilter(filter.key, $any($event.target).value)"
+              >
+                <option value="">All</option>
+                @for (option of filter.options; track option.code) {
+                  <option [value]="option.code">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+          }
+          @if (canExport()) {
+            <div class="ml-auto flex gap-2">
+              <button arkaaButton variant="secondary" type="button" (click)="export('csv')">
+                <arkaa-icon name="download" [size]="16" /> Export CSV
+              </button>
+              <button arkaaButton variant="secondary" type="button" (click)="export('xlsx')">
+                <arkaa-icon name="download" [size]="16" /> Export XLSX
+              </button>
+            </div>
+          }
+          <arkaa-menu
+            label="Columns"
+            variant="ghost"
+            align="end"
+            [class.ml-auto]="!canExport()"
+            [items]="columnItems()"
+            (selected)="toggleColumn($event)"
+          />
+          <button
+            arkaaButton
+            variant="ghost"
+            type="button"
+            [attr.aria-pressed]="compact()"
+            (click)="toggleDensity()"
+          >
+            {{ compact() ? 'Comfortable rows' : 'Compact rows' }}
+          </button>
+        </div>
+        <p class="text-caption text-text-muted" aria-live="polite">{{ summary() }}</p>
+      }
       <ng-template #headRow>
         <tr>
-          <th class="w-10 p-2">
-            <input
-              type="checkbox"
-              aria-label="Select all loaded rows"
-              [checked]="allSelected()"
-              (change)="selectAll($any($event.target).checked)"
-            />
-          </th>
+          @if (!plain()) {
+            <th class="w-10 p-2">
+              <input
+                type="checkbox"
+                aria-label="Select all loaded rows"
+                [checked]="allSelected()"
+                (change)="selectAll($any($event.target).checked)"
+              />
+            </th>
+          }
           @for (column of headers(); track column.key) {
             <th
               class="font-medium"
@@ -185,15 +189,17 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           (focus)="active.set(i)"
           (dblclick)="open.emit(row)"
         >
-          <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
-            <input
-              type="checkbox"
-              tabindex="-1"
-              [attr.aria-label]="'Select ' + view.label"
-              [checked]="view.selected"
-              (change)="toggle(row)"
-            />
-          </td>
+          @if (!plain()) {
+            <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
+              <input
+                type="checkbox"
+                tabindex="-1"
+                [attr.aria-label]="'Select ' + view.label"
+                [checked]="view.selected"
+                (change)="toggle(row)"
+              />
+            </td>
+          }
           @for (cell of view.cells; track cell.key) {
             <td
               [class.p-2]="!compact()"
@@ -360,6 +366,8 @@ export class DataTable<T extends object> {
   readonly virtual = input(false);
   /** "/" focuses this table's search; set false on all but one table of a page. */
   readonly searchShortcut = input(true);
+  /** A short read-only list (DOC-007 08e step history): no search bar, count or row selection. */
+  readonly plain = input(false);
   /** Actions offered per row in a menu at the end of the row. */
   readonly rowActions = input<MenuItem[]>([]);
   readonly rowAction = output<{ action: string; row: T }>();
