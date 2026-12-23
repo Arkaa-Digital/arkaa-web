@@ -35,7 +35,10 @@ test('opens a workflow, checks the text by line, tests it as a draft and publish
   await expect(page.getByText('No problems found')).toBeVisible();
 
   await page.getByRole('button', { name: 'Test with sample data' }).click();
-  await expect(page.getByRole('status')).toHaveText('Draft of version 3 saved and tested.');
+  await expect(page.getByRole('status')).toHaveText('Test passed. Nothing was saved.');
+  await page.getByRole('tab', { name: 'Versions' }).click();
+  await expect(page.getByRole('listitem').filter({ hasText: 'Version 3' })).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Text' }).click();
   await expect(page.getByText('no one was notified')).toBeVisible();
   await page.getByRole('button', { name: 'Publish version 3' }).first().click();
   const dialog = page.getByRole('dialog');

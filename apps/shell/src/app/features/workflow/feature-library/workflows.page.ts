@@ -299,9 +299,13 @@ export class WorkflowEditor {
     const v = this.current();
     return v ? editorIntro(v, this.liveVersion()) : '';
   });
-  /** Publish acts on the stored version, so it needs a TESTED version with no unsaved edits. */
+  /** Text whose preview test passed; it is stored only when it is published. */
+  protected readonly previewed = signal<string | null>(null);
+  /** A stored TESTED version without edits, or text whose preview test passed (BR-HUB-02). */
   protected readonly canPublish = computed(
-    () => this.current()?.status === 'TESTED' && !this.dirty(),
+    () =>
+      (this.current()?.status === 'TESTED' && !this.dirty()) ||
+      (!this.retired() && this.previewed() === this.text()),
   );
   protected readonly publishLabel = computed(() => {
     const v = this.current();
@@ -354,7 +358,10 @@ export class WorkflowEditor {
     });
   }
 
-  /** Saves edits (or a copy of the live text) as a new draft, then tests that draft. */
+  /**
+   * Test with sample data (DOC-007 08b): side-effect free. Unsaved or live text is checked as a
+   * preview and nothing is stored; a saved draft without edits is tested in place.
+   */
   protected async test(): Promise<void> {
     await this.run(async () => {
       const v = this.current()!;
@@ -363,22 +370,44 @@ export class WorkflowEditor {
         this.message.set(`Version ${v.version} is tested and ready to publish.`);
         return;
       }
-      if (this.dirty() || v.status !== 'DRAFT') await this.saveDraft();
-      const { version, issues } = await this.api.test(this.id(), this.current()!.version);
-      this.show(version);
-      await this.loadVersions(version.version);
+      if (v.status === 'DRAFT' && !this.dirty()) {
+        const { version, issues } = await this.api.test(this.id(), v.version);
+        this.show(version);
+        await this.loadVersions(version.version);
+        this.result.set({ passed: !issues.length, issues });
+        this.message.set(issues.length ? 'The test found problems.' : 'Test passed.');
+        return;
+      }
+      const text = this.text();
+      const issues = await this.api.validate(text);
       this.result.set({ passed: !issues.length, issues });
+      this.previewed.set(issues.length ? null : text);
       this.message.set(
         issues.length
-          ? `Draft of version ${version.version} saved; the test found problems.`
-          : `Draft of version ${version.version} saved and tested.`,
+          ? 'The test found problems. Nothing was saved.'
+          : 'Test passed. Nothing was saved.',
       );
     });
   }
 
+  /** Publishing stores tested text: a previewed edit becomes a draft, is tested, then published. */
   protected async publish(): Promise<void> {
+    if (!this.canPublish()) {
+      this.message.set('Test with sample data before you publish.');
+      return;
+    }
     await this.run(async () => {
       try {
+        if (this.current()!.status !== 'TESTED' || this.dirty()) {
+          await this.saveDraft();
+          const { version, issues } = await this.api.test(this.id(), this.current()!.version);
+          this.show(version);
+          if (issues.length) {
+            this.result.set({ passed: false, issues });
+            this.message.set('The test found problems; nothing was published.');
+            return;
+          }
+        }
         const version = await this.api.publish(this.id(), this.current()!.version);
         this.show(version);
         await this.loadVersions(version.version);
