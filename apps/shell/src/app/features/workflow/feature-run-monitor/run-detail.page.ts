@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { type RunDetail, RunMonitorError } from '@arkaa/core';
-import { Button, type Column, type Crumb, DataTable, Icon, PageHeader } from '@arkaa/ui';
+import { Button, type Column, DataTable, Icon, PageHeader } from '@arkaa/ui';
 import { RunMonitorStore } from '../data-access';
 import { runTone } from './runs-view';
 import { dataFacts, failureNotice, runSubtitle, type StepRow, stepRows } from './run-detail-view';
@@ -23,11 +23,7 @@ import { dataFacts, failureNotice, runSubtitle, type StepRow, stepRows } from '.
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Button, DataTable, Icon, PageHeader],
   template: `
-    <arkaa-page-header
-      [title]="run()?.workflow ?? 'Run'"
-      [description]="subtitle()"
-      [crumbs]="crumbs()"
-    >
+    <arkaa-page-header [title]="run()?.workflow ?? 'Run'" [description]="subtitle()">
       @if (run()?.status === 'RUNNING') {
         <button actions arkaaButton variant="secondary" type="button" (click)="cancel()">
           Cancel run
@@ -60,6 +56,7 @@ import { dataFacts, failureNotice, runSubtitle, type StepRow, stepRows } from '.
         [rowKey]="key"
         [rowLabel]="stepName"
         [searchShortcut]="false"
+        [plain]="true"
         maxHeight="none"
       />
     </section>
@@ -92,12 +89,6 @@ export class RunDetailPage {
     const run = this.run();
     return run ? runSubtitle(run) : '';
   });
-  protected readonly crumbs = computed<Crumb[]>(() => [
-    { label: 'Administration', link: '/admin' },
-    { label: 'Workflows', link: '/admin/workflows' },
-    { label: 'Runs', link: '/admin/workflow-runs' },
-    { label: this.run()?.subject ?? this.run()?.workflow ?? 'Run' },
-  ]);
   protected readonly notice = computed(() => {
     const run = this.run();
     return run ? failureNotice(run) : null;

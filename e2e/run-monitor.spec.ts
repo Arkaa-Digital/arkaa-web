@@ -39,11 +39,6 @@ test('filters runs, opens a failed run with masked patient data and starts it ag
   await expect(page.getByRole('status').filter({ hasText: 'started again' })).toHaveText(
     'Discharge summary export started again (attempt 2).',
   );
-  await page
-    .getByRole('navigation', { name: 'Breadcrumb' })
-    .getByRole('link', { name: 'Runs' })
-    .click();
-  await expect(page.getByRole('table', { name: 'Workflow runs' })).toBeVisible();
 });
 
 for (const [width, height] of [

@@ -11,7 +11,6 @@ class Screen extends RunDetailPage {
     run: this.run,
     notice: this.notice,
     facts: this.facts,
-    crumbs: this.crumbs,
     message: this.message,
     rows: () => this.source(),
     runs: this.store.entities,
@@ -41,12 +40,6 @@ describe('Run detail (HUB-S03, DOC-007 08e)', () => {
       'Check duplicates',
       'Failed',
       'System',
-    ]);
-    expect(screen.state.crumbs().map((c) => c.label)).toEqual([
-      'Administration',
-      'Workflows',
-      'Runs',
-      'Synthetic Patient B',
     ]);
   });
 
