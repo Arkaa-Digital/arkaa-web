@@ -426,3 +426,12 @@ live text is checked as a preview, a saved draft without edits is tested in plac
 TESTED version or text whose preview passed, and a confirmation; only then is the text stored as a
 draft, tested and published. Live wiring of the test to the CORE-016 dry run and runs to CORE-028 follows those stories.
 The libs/ui Tabs selected label uses primary-dark for 4.5:1 contrast on the page background.
+
+WEB-007 patients (DOC-007 12, 12b, 12c): `features/patients` holds the Patients list (PAT-S05), the
+Register patient drawer (PAT-S01) and Patient details (PAT-S06) on the in-memory patient directory
+(`libs/core/patient-directory.ts`, synthetic records only). Viewing needs `PAT.REG.VIEW`, registering
+`PAT.REG.CREATE`. Identity documents (Aadhaar, passport, PAN, ABHA) are not captured in the browser
+until the patient service stores them encrypted and masked; the registration fee is read-only and no
+payment is recorded from the drawer; a medico-legal case needs the photo and the medico-legal
+document. Import (PAT-S07) and the patient selector (PAT-S09) are not shown until their designs are
+approved. The HTTP adapter for CORE-019 replaces the in-memory directory when that story merges.
