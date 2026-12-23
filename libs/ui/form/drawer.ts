@@ -10,18 +10,19 @@ import {
 } from '@angular/core';
 
 import { Button } from '../primitives/button';
+import { Icon } from '../primitives/icon';
 
 let nextId = 0;
 
-/** Side drawer on the native modal dialog: focus stays inside, Esc closes, focus returns to the opener. */
+/** Side drawer (DOC-007 12b, 04c) below the top bar, 720 px wide, on the native modal dialog: focus stays inside, Esc closes, focus returns to the opener. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-drawer',
-  imports: [Button],
+  imports: [Button, Icon],
   template: `
     <dialog
       #dialog
-      class="ml-auto h-dvh max-h-none w-full max-w-2xl bg-surface p-0 text-text backdrop:bg-black/40"
+      class="mt-14 mr-0 mb-0 ml-auto h-[calc(100dvh-3.5rem)] max-h-none w-full max-w-[720px] border-l border-border bg-surface p-0 text-text backdrop:top-14 backdrop:bg-black/40"
       [attr.aria-labelledby]="id"
       (close)="open.set(false); closed.emit()"
     >
@@ -33,9 +34,11 @@ let nextId = 0;
             variant="ghost"
             type="button"
             class="ml-auto"
+            [iconOnly]="true"
+            label="Close"
             (click)="open.set(false)"
           >
-            Close
+            <arkaa-icon name="close" />
           </button>
         </header>
         <div class="flex-1 overflow-y-auto p-4"><ng-content /></div>
