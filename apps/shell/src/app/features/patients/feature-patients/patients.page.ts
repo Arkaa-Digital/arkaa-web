@@ -38,6 +38,7 @@ import {
   BLOOD_GROUP_OPTIONS,
   MARITAL_STATUS_OPTIONS,
   RELATION_OPTIONS,
+  STATE_OPTIONS,
   TITLE_OPTIONS,
   duplicateKey,
   duplicateNotice,
@@ -196,6 +197,35 @@ import {
           <arkaa-field label="Email">
             <input arkaaInput type="email" formControlName="email" autocomplete="off" />
           </arkaa-field>
+          <arkaa-field label="Guardian name">
+            <input arkaaInput formControlName="guardianName" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="House no. and street">
+            <input arkaaInput formControlName="addressLine" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="Area">
+            <input arkaaInput formControlName="area" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="Village or town">
+            <input arkaaInput formControlName="villageTown" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="District">
+            <input arkaaInput formControlName="district" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="State">
+            <select arkaaInput formControlName="state">
+              @for (st of states; track st.value) {
+                <option [value]="st.value">{{ st.label }}</option>
+              }
+            </select>
+          </arkaa-field>
+          <arkaa-field
+            label="Pincode"
+            hint="6 digits"
+            [messages]="{ pattern: 'Enter a 6 digit pincode' }"
+          >
+            <input arkaaInput inputmode="numeric" formControlName="pincode" autocomplete="off" />
+          </arkaa-field>
         </fieldset>
         <fieldset class="m-0 grid gap-4 border-0 border-t border-border p-0 pt-4 sm:grid-cols-2">
           <legend class="mb-3 text-section font-semibold">Demographics</legend>
@@ -242,6 +272,7 @@ export class PatientsPage {
   protected readonly titles = TITLE_OPTIONS;
   protected readonly maritalStatuses = MARITAL_STATUS_OPTIONS;
   protected readonly relations = RELATION_OPTIONS;
+  protected readonly states = STATE_OPTIONS;
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly registering = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -266,6 +297,13 @@ export class PatientsPage {
     maritalStatus: [''],
     relationType: [''],
     relationName: [''],
+    guardianName: [''],
+    addressLine: [''],
+    area: [''],
+    villageTown: [''],
+    district: [''],
+    state: [''],
+    pincode: ['', Validators.pattern(/^\s*\d{6}\s*$/)],
     secondaryMobile: ['', Validators.pattern(/^\s*\d{5}\s?\d{5}\s*$/)],
   });
 

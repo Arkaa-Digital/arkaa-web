@@ -9,6 +9,7 @@ import {
   TITLE_OPTIONS,
   MARITAL_STATUS_OPTIONS,
   RELATION_OPTIONS,
+  STATE_OPTIONS,
 } from './register-patient';
 
 const form = {
@@ -26,6 +27,13 @@ const form = {
   relationType: '',
   relationName: '',
   secondaryMobile: '',
+  guardianName: '',
+  addressLine: '',
+  area: '',
+  villageTown: '',
+  district: '',
+  state: '',
+  pincode: '',
 };
 
 describe('Register patient drawer (DOC-007 12b)', () => {
@@ -45,6 +53,8 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       relationType: null,
       relationName: null,
       secondaryMobile: null,
+      guardianName: null,
+      address: null,
       allowDuplicate: false,
     });
   });
@@ -70,6 +80,32 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       relationName: 'Suresh Rao',
       secondaryMobile: '9123456780',
     });
+  });
+
+  it('keeps the address together and leaves it out when nothing was entered', () => {
+    const r = toRegistration(
+      {
+        ...form,
+        guardianName: ' Anil Rao ',
+        addressLine: '12, Lane 4',
+        area: 'Kothrud',
+        villageTown: 'Pune',
+        district: 'Pune',
+        state: 'Maharashtra',
+        pincode: ' 411038 ',
+      },
+      false,
+    );
+    expect(r.guardianName).toBe('Anil Rao');
+    expect(r.address).toEqual({
+      line: '12, Lane 4',
+      area: 'Kothrud',
+      villageTown: 'Pune',
+      district: 'Pune',
+      state: 'Maharashtra',
+      pincode: '411038',
+    });
+    expect(STATE_OPTIONS[0]).toEqual({ value: '', label: 'Select' });
   });
 
   it('offers titles, marital status and relation in words, never as codes', () => {

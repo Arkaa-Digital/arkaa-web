@@ -1,6 +1,7 @@
 import type {
   BloodGroup,
   MaritalStatus,
+  PatientAddress,
   PatientDirectoryErrorCode,
   PatientGender,
   PatientRegistration,
@@ -26,6 +27,13 @@ export interface RegisterPatientForm {
   relationType: string;
   relationName: string;
   secondaryMobile: string;
+  guardianName: string;
+  addressLine: string;
+  area: string;
+  villageTown: string;
+  district: string;
+  state: string;
+  pincode: string;
 }
 
 const GROUPS: BloodGroup[] = [
@@ -73,6 +81,51 @@ export const MARITAL_STATUS_OPTIONS: { value: MaritalStatus | ''; label: string 
   { value: 'SEPARATED', label: 'Separated' },
 ];
 
+/** States and union territories of India; no default, the user chooses one. */
+const STATES = [
+  'Andaman and Nicobar Islands',
+  'Andhra Pradesh',
+  'Arunachal Pradesh',
+  'Assam',
+  'Bihar',
+  'Chandigarh',
+  'Chhattisgarh',
+  'Dadra and Nagar Haveli and Daman and Diu',
+  'Delhi',
+  'Goa',
+  'Gujarat',
+  'Haryana',
+  'Himachal Pradesh',
+  'Jammu and Kashmir',
+  'Jharkhand',
+  'Karnataka',
+  'Kerala',
+  'Ladakh',
+  'Lakshadweep',
+  'Madhya Pradesh',
+  'Maharashtra',
+  'Manipur',
+  'Meghalaya',
+  'Mizoram',
+  'Nagaland',
+  'Odisha',
+  'Puducherry',
+  'Punjab',
+  'Rajasthan',
+  'Sikkim',
+  'Tamil Nadu',
+  'Telangana',
+  'Tripura',
+  'Uttar Pradesh',
+  'Uttarakhand',
+  'West Bengal',
+];
+
+export const STATE_OPTIONS: { value: string; label: string }[] = [
+  { value: '', label: 'Select' },
+  ...STATES.map((name) => ({ value: name, label: name })),
+];
+
 export const RELATION_OPTIONS: { value: RelationType | ''; label: string }[] = [
   { value: '', label: 'Select' },
   { value: 'S_O', label: 'S/O' },
@@ -80,6 +133,18 @@ export const RELATION_OPTIONS: { value: RelationType | ''; label: string }[] = [
   { value: 'W_O', label: 'W/O' },
   { value: 'C_O', label: 'C/O' },
 ];
+
+function toAddress(f: RegisterPatientForm): PatientAddress | null {
+  const address = {
+    line: text(f.addressLine),
+    area: text(f.area),
+    villageTown: text(f.villageTown),
+    district: text(f.district),
+    state: text(f.state),
+    pincode: text(f.pincode),
+  };
+  return Object.values(address).some((v) => v !== null) ? address : null;
+}
 
 /** The registration sent to the patient master; the date of birth wins over the age. */
 export function toRegistration(
@@ -103,6 +168,8 @@ export function toRegistration(
     relationType: (text(f.relationType) as RelationType | null) ?? null,
     relationName: text(f.relationName),
     secondaryMobile: text(f.secondaryMobile.replace(/\D/g, '')),
+    guardianName: text(f.guardianName),
+    address: toAddress(f),
     allowDuplicate,
   };
 }

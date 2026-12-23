@@ -16,7 +16,7 @@ test('front office registers a patient and is warned about a possible existing p
   const drawer = page.getByRole('dialog', { name: 'Register patient' });
   await drawer.getByLabel('First name').fill('Imran');
   await drawer.getByLabel('Last name').fill('Shaikh');
-  await drawer.getByLabel('Age').fill('58');
+  await drawer.getByLabel('Age', { exact: true }).fill('58');
   await drawer.getByLabel('Gender').selectOption({ label: 'Male' });
   await drawer.getByLabel('Primary mobile').fill('9900000043');
   await drawer.getByRole('button', { name: 'Register patient' }).click();

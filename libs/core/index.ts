@@ -303,6 +303,7 @@ export {
   type PatientDirectoryErrorCode,
   type PatientGender,
   type PatientTitle,
+  type PatientAddress,
   type MaritalStatus,
   type RelationType,
   type PatientRegistration,
