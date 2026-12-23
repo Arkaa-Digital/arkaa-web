@@ -6,13 +6,21 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { PatientDirectoryError, type PatientSummary } from '@arkaa/core';
 import {
+  Button,
   type Column,
   DataTable,
+  Drawer,
+  Field,
+  FieldInput,
   FilterChips,
+  Icon,
   type MenuItem,
   PageHeader,
   type TableQuery,
+  Toasts,
 } from '@arkaa/ui';
 import { PatientDirectoryStore } from '../data-access';
 import {
@@ -24,6 +32,14 @@ import {
   patientRow,
   patientTone,
 } from './patients-view';
+import {
+  BLOOD_GROUP_OPTIONS,
+  duplicateKey,
+  duplicateNotice,
+  GENDER_OPTIONS,
+  registrationMessage,
+  toRegistration,
+} from './register-patient';
 
 /**
  * PAT-S01 Patients per DOC-007 12: find patients by name, UHID or mobile; mobile numbers masked;
@@ -32,13 +48,27 @@ import {
 @Component({
   selector: 'arkaa-patients',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DataTable, FilterChips, PageHeader],
+  imports: [
+    Button,
+    DataTable,
+    Drawer,
+    Field,
+    FieldInput,
+    FilterChips,
+    Icon,
+    PageHeader,
+    ReactiveFormsModule,
+  ],
   template: `
     <arkaa-page-header
       title="Patients"
       description="Find, register and update patients of this facility."
       [crumbs]="crumbs"
-    />
+    >
+      <button actions arkaaButton type="button" (click)="startRegister()">
+        <arkaa-icon name="add" [size]="18" />Register patient
+      </button>
+    </arkaa-page-header>
     <section class="rounded-card border border-border bg-surface">
       <div class="border-b border-border px-4 py-3">
         <arkaa-filter-chips
@@ -63,11 +93,119 @@ import {
         by UHID by staff with the restricted-records permission.
       </p>
     </section>
+
+    <arkaa-drawer title="Register patient" [(open)]="registering">
+      <form id="register-patient" class="grid gap-6" [formGroup]="form" (ngSubmit)="register()">
+        @if (duplicate()) {
+          <div
+            role="alert"
+            class="rounded-card border-l-4 border-warning bg-surface-muted px-4 py-3 text-body"
+          >
+            <p class="m-0 font-semibold">Possible existing patient</p>
+            <p class="m-0 text-caption">
+              {{ duplicateText() }} Check the record, or select Register patient again to register a
+              new patient.
+            </p>
+          </div>
+        }
+        <fieldset class="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
+          <legend class="mb-3 text-section font-semibold">Basic identity</legend>
+          <arkaa-field label="First name" [required]="true">
+            <input arkaaInput formControlName="firstName" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="Last name">
+            <input arkaaInput formControlName="lastName" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="Date of birth" hint="Fills the age automatically">
+            <input arkaaInput type="date" formControlName="dateOfBirth" [max]="today" />
+          </arkaa-field>
+          <arkaa-field label="Age" hint="Enter the date of birth or the age in years">
+            <input arkaaInput inputmode="numeric" formControlName="ageYears" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field
+            label="Gender"
+            [required]="true"
+            hint="No default: choose one"
+            [messages]="{ required: 'Choose a gender' }"
+          >
+            <select arkaaInput formControlName="gender">
+              <option value="">Select</option>
+              @for (g of genders; track g.value) {
+                <option [value]="g.value">{{ g.label }}</option>
+              }
+            </select>
+          </arkaa-field>
+        </fieldset>
+        <fieldset class="m-0 grid gap-4 border-0 border-t border-border p-0 pt-4 sm:grid-cols-2">
+          <legend class="mb-3 text-section font-semibold">Contact</legend>
+          <arkaa-field
+            label="Primary mobile"
+            [required]="true"
+            hint="10 digits; checked for existing patients; masked after saving"
+            [messages]="{ pattern: 'Enter a 10 digit mobile number' }"
+          >
+            <input arkaaInput inputmode="tel" formControlName="primaryMobile" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="Email">
+            <input arkaaInput type="email" formControlName="email" autocomplete="off" />
+          </arkaa-field>
+        </fieldset>
+        <fieldset class="m-0 grid gap-4 border-0 border-t border-border p-0 pt-4 sm:grid-cols-2">
+          <legend class="mb-3 text-section font-semibold">Demographics</legend>
+          <arkaa-field label="Blood group">
+            <select arkaaInput formControlName="bloodGroup">
+              @for (b of bloodGroups; track b.value) {
+                <option [value]="b.value">{{ b.label }}</option>
+              }
+            </select>
+          </arkaa-field>
+        </fieldset>
+        @if (error()) {
+          <p role="alert" class="m-0 text-caption text-error">{{ error() }}</p>
+        }
+      </form>
+      <button
+        drawer-actions
+        arkaaButton
+        variant="secondary"
+        type="button"
+        (click)="registering.set(false)"
+      >
+        Cancel
+      </button>
+      <button drawer-actions arkaaButton type="submit" form="register-patient">
+        Register patient
+      </button>
+    </arkaa-drawer>
   `,
 })
 export class PatientsPage {
   private readonly store = inject(PatientDirectoryStore);
   private readonly table = viewChild(DataTable);
+  private readonly toasts = inject(Toasts);
+
+  protected readonly genders = GENDER_OPTIONS;
+  protected readonly bloodGroups = BLOOD_GROUP_OPTIONS;
+  protected readonly today = new Date().toISOString().slice(0, 10);
+  protected readonly registering = signal(false);
+  protected readonly error = signal<string | null>(null);
+  /** Set once the notice was shown: the next submit registers a new patient on purpose. */
+  protected readonly duplicate = signal<{ existing: PatientSummary | null; key: string } | null>(
+    null,
+  );
+  protected readonly duplicateText = computed(() =>
+    duplicateNotice(this.duplicate()?.existing ?? null),
+  );
+  protected readonly form = inject(FormBuilder).nonNullable.group({
+    firstName: ['', Validators.required],
+    lastName: [''],
+    gender: ['', Validators.required],
+    dateOfBirth: [''],
+    ageYears: ['', Validators.pattern(/^\d{1,3}$/)],
+    primaryMobile: ['', [Validators.required, Validators.pattern(/^\s*\d{5}\s?\d{5}\s*$/)]],
+    email: ['', Validators.email],
+    bloodGroup: [''],
+  });
 
   /** Entity state comes from the patient domain store, never held here. */
   private readonly patients = computed(() => listablePatients(this.store.entities()));
@@ -99,6 +237,37 @@ export class PatientsPage {
 
   constructor() {
     void this.store.load().then(() => this.table()?.reload());
+  }
+
+  protected startRegister(): void {
+    this.form.reset();
+    this.error.set(null);
+    this.duplicate.set(null);
+    this.registering.set(true);
+  }
+
+  protected async register(): Promise<void> {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.error.set(null);
+    try {
+      const value = this.form.getRawValue();
+      // The confirmation holds only for the name and mobile the notice was shown for.
+      const key = duplicateKey(value);
+      const created = await this.store.register(
+        toRegistration(value, this.duplicate()?.key === key),
+      );
+      this.registering.set(false);
+      this.toasts.show('success', `${created.firstName} registered with UHID ${created.uhid}`);
+      this.table()?.reload();
+    } catch (e) {
+      if (!(e instanceof PatientDirectoryError)) throw e;
+      if (e.code === 'possible-duplicate')
+        this.duplicate.set({ existing: e.existing, key: duplicateKey(this.form.getRawValue()) });
+      else this.error.set(registrationMessage(e.code));
+    }
   }
 
   protected filter(chip: string): void {

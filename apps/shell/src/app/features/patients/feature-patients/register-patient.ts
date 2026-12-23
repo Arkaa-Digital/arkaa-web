@@ -82,3 +82,8 @@ export function duplicateNotice(existing: PatientSummary | null, now = new Date(
   const name = [existing.firstName, existing.lastName].filter(Boolean).join(' ');
   return `UHID ${existing.uhid}, ${name}, ${ageSexText(existing, now)} has the same mobile number.`;
 }
+
+/** What a duplicate confirmation is bound to: the first name and mobile number shown in the notice. */
+export function duplicateKey(f: Pick<RegisterPatientForm, 'firstName' | 'primaryMobile'>): string {
+  return `${f.firstName.trim().toLowerCase()}|${f.primaryMobile.replace(/\D/g, '')}`;
+}

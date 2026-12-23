@@ -2,6 +2,7 @@ import type { PatientSummary } from '@arkaa/core';
 import { describe, expect, it } from 'vitest';
 import {
   BLOOD_GROUP_OPTIONS,
+  duplicateKey,
   duplicateNotice,
   registrationMessage,
   toRegistration,
@@ -70,5 +71,11 @@ describe('Register patient drawer (DOC-007 12b)', () => {
   it('offers blood groups by their written names', () => {
     expect(BLOOD_GROUP_OPTIONS[0]).toEqual({ value: '', label: 'Not recorded' });
     expect(BLOOD_GROUP_OPTIONS.map((o) => o.label)).toContain('AB positive');
+  });
+
+  it('binds a duplicate confirmation to the name and mobile it was shown for', () => {
+    const shown = duplicateKey({ firstName: ' Imran', primaryMobile: '99000 00043' });
+    expect(duplicateKey({ firstName: 'imran', primaryMobile: '9900000043' })).toBe(shown);
+    expect(duplicateKey({ firstName: 'Imran', primaryMobile: '9900000044' })).not.toBe(shown);
   });
 });
