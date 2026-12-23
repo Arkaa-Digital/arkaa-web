@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { InMemoryTaskInboxApi, TaskInboxError } from './task-inbox';
 
-const me = { userId: 'user-1', roles: ['nurse'] };
+const me = { userId: 'user-billing-manager', roles: ['billing-manager', 'front-office'] };
 
 async function rejects(action: Promise<unknown>, code: string) {
   const error = await action.then(
@@ -16,7 +16,7 @@ describe('InMemoryTaskInboxApi (HUB-S04)', () => {
   it('lists open tasks assigned to me or one of my roles, soonest due first', async () => {
     const tasks = await new InMemoryTaskInboxApi().myTasks(me);
     expect(tasks.length).toBeGreaterThan(1);
-    expect(tasks.every((t) => t.assignee === 'user-1' || me.roles.includes(t.role ?? ''))).toBe(
+    expect(tasks.every((t) => t.assignee === me.userId || me.roles.includes(t.role ?? ''))).toBe(
       true,
     );
     expect([...tasks].sort((a, b) => a.dueAt.localeCompare(b.dueAt))).toEqual(tasks);
@@ -37,6 +37,28 @@ describe('InMemoryTaskInboxApi (HUB-S04)', () => {
     expect(rejected.status).toBe('REJECTED');
     expect(rejected.comment).toBe('Missing signature');
     expect((await api.myTasks(me)).map((t) => t.id)).not.toContain(first!.id);
+  });
+
+  it('counts what I closed today, latest first, and adds a task when I close it', async () => {
+    const api = new InMemoryTaskInboxApi();
+    const before = await api.doneToday(me);
+    expect(before.every((t) => t.status !== 'OPEN')).toBe(true);
+    const [task] = await api.myTasks(me);
+    await api.act(task!.id, 'APPROVE', me);
+    const after = await api.doneToday(me);
+    expect(after.length).toBe(before.length + 1);
+    expect(after[0]!.id).toBe(task!.id);
+    expect(await api.doneToday({ userId: 'user-9', roles: [] })).toEqual([]);
+  });
+
+  it('a requester never sees or decides their own request; another holder of the role does', async () => {
+    const api = new InMemoryTaskInboxApi();
+    expect((await api.myTasks(me)).map((t) => t.id)).not.toContain('task-6');
+    await rejects(api.act('task-6', 'APPROVE', me), 'not-allowed');
+    await rejects(api.act('task-6', 'REJECT', me, 'No'), 'not-allowed');
+    const colleague = { userId: 'user-billing-2', roles: ['billing-manager'] };
+    expect((await api.myTasks(colleague)).map((t) => t.id)).toContain('task-6');
+    expect((await api.act('task-6', 'APPROVE', colleague)).status).toBe('APPROVED');
   });
 
   it('a rejection needs a comment', async () => {

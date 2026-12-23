@@ -20,7 +20,12 @@ export interface AuthorizeRequest {
   verifierMatched?: boolean;
 }
 
-export async function mockKeycloak(page: Page, role: string): Promise<AuthorizeRequest[]> {
+/** Signs in as `user-<role>`; `extraRoles` adds realm roles for screens that combine several. */
+export async function mockKeycloak(
+  page: Page,
+  role: string,
+  extraRoles: string[] = [],
+): Promise<AuthorizeRequest[]> {
   const requests: AuthorizeRequest[] = [];
   await page.route(`${ISSUER}/**`, async (route) => {
     const url = new URL(route.request().url());
@@ -80,7 +85,7 @@ export async function mockKeycloak(page: Page, role: string): Promise<AuthorizeR
             aud: 'account',
             tenant_id: TENANT,
             preferred_username: role,
-            realm_access: { roles: [role] },
+            realm_access: { roles: [role, ...extraRoles] },
           }),
           id_token: jwt({
             ...common,
