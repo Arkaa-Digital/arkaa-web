@@ -183,12 +183,16 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
       throw new PatientDirectoryError('date-of-birth-future');
     if (input.medicoLegal && !(input.photoAttached && input.medicoLegalDocumentAttached))
       throw new PatientDirectoryError('medico-legal-evidence-required');
+    // Only records this user may see are matched, so the notice never reveals that a
+    // restricted record exists.
     const existing = this.records.find(
-      (p) => p.primaryMobile === input.primaryMobile && sameName(p.firstName, input.firstName),
+      (p) =>
+        !p.restricted &&
+        p.primaryMobile === input.primaryMobile &&
+        sameName(p.firstName, input.firstName),
     );
     if (existing && !input.allowDuplicate)
-      // A restricted record is never revealed through the notice.
-      throw new PatientDirectoryError('possible-duplicate', existing.restricted ? null : existing);
+      throw new PatientDirectoryError('possible-duplicate', existing);
     const fields = { ...input };
     delete fields.allowDuplicate;
     delete fields.vip;

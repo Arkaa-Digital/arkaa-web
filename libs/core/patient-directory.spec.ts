@@ -73,12 +73,12 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
     expect('allowDuplicate' in created).toBe(false);
   });
 
-  it('never reveals a restricted record through the duplicate notice', async () => {
+  it('never reveals that a restricted record exists: no duplicate notice for it', async () => {
     const dir = new InMemoryPatientDirectory(now);
-    const error = await dir
-      .register(input({ firstName: 'Restricted', primaryMobile: '9000000000' }))
-      .catch((e: PatientDirectoryError) => e);
-    expect(error).toMatchObject({ code: 'possible-duplicate', existing: null });
+    const created = await dir.register(
+      input({ firstName: 'Restricted', primaryMobile: '9000000000' }),
+    );
+    expect(created).toMatchObject({ firstName: 'Restricted', restricted: false });
   });
 
   it('finds a patient by id, but not a restricted one', async () => {
