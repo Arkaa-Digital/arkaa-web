@@ -7,7 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { PatientDirectoryError, type PatientSummary } from '@arkaa/core';
+import { PatientDirectoryError, type PatientSummary, ShellSession } from '@arkaa/core';
 import {
   Button,
   type Column,
@@ -65,9 +65,11 @@ import {
       description="Find, register and update patients of this facility."
       [crumbs]="crumbs"
     >
-      <button actions arkaaButton type="button" (click)="startRegister()">
-        <arkaa-icon name="add" [size]="18" />Register patient
-      </button>
+      @if (canRegister()) {
+        <button actions arkaaButton type="button" (click)="startRegister()">
+          <arkaa-icon name="add" [size]="18" />Register patient
+        </button>
+      }
     </arkaa-page-header>
     <section class="rounded-card border border-border bg-surface">
       <div class="border-b border-border px-4 py-3">
@@ -183,6 +185,11 @@ export class PatientsPage {
   private readonly store = inject(PatientDirectoryStore);
   private readonly table = viewChild(DataTable);
   private readonly toasts = inject(Toasts);
+  private readonly session = inject(ShellSession);
+  /** Registering needs PAT.REG.CREATE; without it the list is read-only. */
+  protected readonly canRegister = computed(() =>
+    this.session.permissions().includes('PAT.REG.CREATE'),
+  );
 
   protected readonly genders = GENDER_OPTIONS;
   protected readonly bloodGroups = BLOOD_GROUP_OPTIONS;
@@ -247,6 +254,7 @@ export class PatientsPage {
   }
 
   protected async register(): Promise<void> {
+    if (!this.canRegister()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

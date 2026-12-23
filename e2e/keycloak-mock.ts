@@ -134,8 +134,12 @@ export async function mockSession(page: Page, role: string): Promise<void> {
           { id: '0190a000-0000-7000-8000-000000000001', name: 'Main Hospital' },
           { id: '0190a000-0000-7000-8000-000000000002', name: 'City Clinic' },
         ],
-        permissions: admin ? ADMIN : ['HUB.S04.VIEW'],
-        licensedModules: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL'],
+        permissions: admin
+          ? ADMIN
+          : role === 'front-office'
+            ? ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.REG.CREATE']
+            : ['HUB.S04.VIEW'],
+        licensedModules: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL', 'PAT'],
       },
     });
   });

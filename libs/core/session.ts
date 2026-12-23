@@ -67,6 +67,8 @@ const ADMIN = [
   'HUB.S04.VIEW',
 ];
 
+const FRONT_OFFICE = ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.REG.CREATE'];
+
 /** Synthetic data only, until CORE-007 provides GET /session. */
 @Injectable()
 export class MockSessionApi extends SessionApi {
@@ -77,9 +79,13 @@ export class MockSessionApi extends SessionApi {
         { id: '0190a000-0000-7000-8000-000000000001', name: 'Main Hospital' },
         { id: '0190a000-0000-7000-8000-000000000002', name: 'City Clinic' },
       ],
-      // HUB-S04 is for all staff.
-      permissions: admin ? ADMIN : ['HUB.S04.VIEW'],
-      licences: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL'],
+      // HUB-S04 is for all staff; front office registers patients (PAT-S01).
+      permissions: admin
+        ? ADMIN
+        : claims.roles.includes('front-office')
+          ? FRONT_OFFICE
+          : ['HUB.S04.VIEW'],
+      licences: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL', 'PAT'],
     });
   }
 }
