@@ -208,7 +208,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               [class.text-right]="cell.numeric"
               [class.tabular-nums]="cell.numeric"
             >
-              @if (cell.tone) {
+              @if (cell.tone && cell.value !== '') {
                 <arkaa-status-chip [tone]="cell.tone">{{ cell.value }}</arkaa-status-chip>
               } @else {
                 {{ cell.value }}

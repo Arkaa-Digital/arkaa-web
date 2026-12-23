@@ -12,6 +12,7 @@ import {
 import { ThemeToggle, unsavedChangesGuard } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { AdminOverview, Home, Layout, NotReady } from './src/app/core/layout';
+import { PATIENTS_ROUTE_PROVIDERS, patientsPage } from './src/app/features/patients';
 import {
   NUMBER_SERIES_ROUTE_PROVIDERS,
   numberSeriesPage,
@@ -165,6 +166,14 @@ bootstrapApplication(Shell, {
               { path: '', loadComponent: runMonitorPage },
               { path: ':id', loadComponent: runDetailPage },
             ],
+          },
+          {
+            // PAT-S01; WEB-007 swaps in the HTTP adapter from CORE-019.
+            path: 'patients',
+            canMatch: [canViewRemote],
+            data: { permission: 'PAT.REG.VIEW' },
+            providers: PATIENTS_ROUTE_PROVIDERS,
+            loadComponent: patientsPage,
           },
           {
             // HUB-S04; WEB-008 swaps in the HTTP adapter from CORE-028.

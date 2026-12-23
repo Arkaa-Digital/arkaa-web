@@ -10,6 +10,7 @@ import {
   patientChips,
   patientFlags,
   patientRow,
+  patientTone,
 } from './patients-view';
 
 const now = new Date(2026, 11, 23, 10, 0);
@@ -69,7 +70,7 @@ describe('patient list wording (DOC-007 12)', () => {
       bloodGroup: 'B positive',
       registered: '22 Dec 2026',
       status: 'Active',
-      flags: [],
+      flags: '',
     });
     expect(patientRow(patient({ email: null, active: false }), now)).toMatchObject({
       email: 'No email',
@@ -82,6 +83,14 @@ describe('patient list wording (DOC-007 12)', () => {
       'Allergy',
       'Emergency',
     ]);
+  });
+});
+
+describe('patient tones', () => {
+  it('marks active as done, inactive as neutral and flags as alerts', () => {
+    expect(patientTone('Active')).toBe('done');
+    expect(patientTone('Inactive')).toBe('neutral');
+    expect(patientTone('Allergy')).toBe('danger');
   });
 });
 

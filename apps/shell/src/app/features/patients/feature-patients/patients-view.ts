@@ -1,5 +1,5 @@
 import type { BloodGroup, PatientGender, PatientSummary } from '@arkaa/core';
-import type { FilterChip } from '@arkaa/ui';
+import type { FilterChip, StatusTone } from '@arkaa/ui';
 
 export type { PatientSummary };
 
@@ -14,7 +14,7 @@ export interface PatientRow {
   bloodGroup: string;
   registered: string;
   status: string;
-  flags: string[];
+  flags: string;
 }
 
 const SEX: Record<PatientGender, string> = { MALE: 'M', FEMALE: 'F', OTHER: 'O' };
@@ -54,6 +54,13 @@ export function patientFlags(p: PatientSummary): string[] {
   );
 }
 
+/** Status chip tones: active is done, inactive neutral; flags are alerts. */
+export function patientTone(text: string): StatusTone {
+  if (text === 'Active') return 'done';
+  if (text === 'Inactive') return 'neutral';
+  return 'danger';
+}
+
 const dateText = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -68,7 +75,7 @@ export function patientRow(p: PatientSummary, now = new Date()): PatientRow {
     bloodGroup: bloodGroupText(p.bloodGroup),
     registered: dateText(p.registeredAt),
     status: p.active ? 'Active' : 'Inactive',
-    flags: patientFlags(p),
+    flags: patientFlags(p).join(', '),
   };
 }
 
