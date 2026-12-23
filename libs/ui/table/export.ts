@@ -9,6 +9,8 @@ export interface Column<T> {
   tone?: (value: T[keyof T & string]) => StatusTone;
   /** A secondary line shown under the value in muted text, such as an email under a name. */
   sub?: keyof T & string;
+  /** Sort by this field instead of the shown text, such as an ISO date behind "19 Dec 2026". */
+  sortKey?: keyof T & string;
 }
 
 const cell = (value: unknown) => (value === null || value === undefined ? '' : String(value));

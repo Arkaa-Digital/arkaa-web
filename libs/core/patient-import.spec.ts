@@ -43,10 +43,15 @@ describe('parseCsv', () => {
   });
 
   it('drops a byte order mark and blank lines', () => {
-    expect(parseCsv('\uFEFFa,b\n\n c ,d\n')).toEqual([
+    expect(parseCsv('\uFEFFa,b\n\n,,\n c ,d\n')).toEqual([
       ['a', 'b'],
       [' c ', 'd'],
     ]);
+  });
+
+  it('keeps a quote inside an unquoted cell and refuses an unclosed quoted cell', () => {
+    expect(parseCsv('a 5" tall,b')).toEqual([['a 5" tall', 'b']]);
+    expect(() => parseCsv('a,"b\nc,d')).toThrow(PatientImportFileError);
   });
 });
 
@@ -111,6 +116,13 @@ describe('previewImport (PAT-S07, design 12d)', () => {
       { row: 8, field: 'Gender', problem: 'Unknown is not Male, Female or Other' },
       { row: 8, field: 'Date of birth', problem: '01/01/2999 is in the future' },
       { row: 8, field: 'Primary mobile', problem: 'Must start with 6, 7, 8 or 9' },
+    ]);
+  });
+
+  it('reports spreadsheet row numbers after blank rows', () => {
+    const text = [HEADER, ok, ',,,,,,,,', '', 'Om,Patil,Male,,25,987650000,,,'].join('\n');
+    expect(previewImport(text, 'f.csv', [], now).problems).toEqual([
+      { row: 5, field: 'Primary mobile', problem: '9 digits; must be 10 digits' },
     ]);
   });
 

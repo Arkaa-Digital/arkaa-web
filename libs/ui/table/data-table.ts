@@ -179,7 +179,9 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           @for (column of headers(); track column.key) {
             <th
               class="font-medium"
-              [class.p-2]="!compact()"
+              [class.p-2]="!compact() && !flush()"
+              [class.px-4]="flush()"
+              [class.py-3]="flush()"
               [class.px-2]="compact()"
               [class.py-1]="compact()"
               [class.text-right]="column.numeric"
@@ -233,7 +235,10 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           }
           @for (cell of view.cells; track cell.key) {
             <td
-              [class.p-2]="!compact()"
+              [class.p-2]="!compact() && !flush()"
+              [class.px-4]="flush()"
+              [class.py-3]="flush()"
+              [class.text-body]="flush()"
               [class.px-2]="compact()"
               [class.py-1]="compact()"
               [class.text-right]="cell.numeric"
@@ -328,7 +333,11 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
         </cdk-virtual-scroll-viewport>
       } @else {
         <div
-          class="overflow-auto rounded-card border border-border bg-surface shadow-sm"
+          class="overflow-auto bg-surface"
+          [class.rounded-card]="!flush()"
+          [class.border]="!flush()"
+          [class.border-border]="!flush()"
+          [class.shadow-sm]="!flush()"
           [style.max-height]="maxHeight()"
         >
           <table
@@ -410,6 +419,8 @@ export class DataTable<T extends object> {
   readonly inlineSearch = input(false);
   /** Shows the sort icon on every sortable header, as in DOC-007 12d. */
   readonly sortIcons = input(false);
+  /** No frame and roomier rows, for a table inside a drawer or dialog (DOC-007 12d, 12e). */
+  readonly flush = input(false);
   /** Sort shown on first load, such as rows by number ascending. */
   readonly initialSort = input<TableSort | null>(null);
   readonly searchPlaceholder = input('Search');
@@ -459,7 +470,10 @@ export class DataTable<T extends object> {
     const label = this.rowLabel();
     const selected = this.selected();
     const columns = this.shown();
-    return viewOrder(this.rows(), this.sort(), this.serverSort()).map((row) => ({
+    const sort = this.sort();
+    const by = sort && this.columns().find((c) => c.key === sort.key)?.sortKey;
+    const order = by && sort ? { ...sort, key: String(by) } : sort;
+    return viewOrder(this.rows(), order, this.serverSort()).map((row) => ({
       row,
       cells: columns.map((column) => ({
         key: column.key,

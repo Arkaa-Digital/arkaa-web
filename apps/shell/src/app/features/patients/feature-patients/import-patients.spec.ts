@@ -93,6 +93,15 @@ describe('patient import view (PAT-S07, design 12d)', () => {
     );
   });
 
+  it('neutralises spreadsheet formulas from the file in the report', () => {
+    const csv = reportCsv(
+      preview({
+        problems: [{ row: 3, field: 'Email', problem: '=HYPERLINK("x") is not an email address' }],
+      }),
+    );
+    expect(csv).toContain(`"'=HYPERLINK(""x"") is not an email address"`);
+  });
+
   it('states the result, including rows skipped as duplicates at import time', () => {
     expect(importResultText({ imported: 1180, skipped: 0 }, 'Main Hospital')).toBe(
       '1,180 patients imported to Main Hospital.',

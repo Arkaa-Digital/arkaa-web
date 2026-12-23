@@ -48,16 +48,28 @@ export interface ImportPreview {
 /** The whole file cannot be read; nothing in it is imported. */
 export class PatientImportFileError extends Error {}
 
-/** RFC 4180 CSV: quoted cells, doubled quotes, CRLF or LF; blank lines are dropped. */
-export function parseCsv(text: string): string[][] {
-  const rows: string[][] = [];
+interface CsvRecord {
+  /** Spreadsheet row number of the record, counting blank rows: the header is row 1. */
+  row: number;
+  cells: string[];
+}
+
+/**
+ * RFC 4180 records: quoted cells, doubled quotes, CRLF or LF. Blank records are dropped but still
+ * counted, so row numbers match the spreadsheet. A quote inside an unquoted cell is literal; an
+ * unterminated quoted cell refuses the file.
+ */
+function parseRecords(text: string): CsvRecord[] {
+  const records: CsvRecord[] = [];
   let row: string[] = [];
   let cell = '';
   let quoted = false;
+  let count = 0;
   const src = text.replace(/^\uFEFF/, '');
   const endRow = () => {
     row.push(cell);
-    if (row.some((c) => c !== '')) rows.push(row);
+    count++;
+    if (row.some((c) => c.trim() !== '')) records.push({ row: count, cells: row });
     row = [];
     cell = '';
   };
@@ -69,7 +81,7 @@ export function parseCsv(text: string): string[][] {
         i++;
       } else if (ch === '"') quoted = false;
       else cell += ch;
-    } else if (ch === '"') quoted = true;
+    } else if (ch === '"' && cell === '') quoted = true;
     else if (ch === ',') {
       row.push(cell);
       cell = '';
@@ -78,8 +90,14 @@ export function parseCsv(text: string): string[][] {
       endRow();
     } else cell += ch;
   }
+  if (quoted) throw new PatientImportFileError('The file has a quoted cell that is never closed.');
   if (cell !== '' || row.length) endRow();
-  return rows;
+  return records;
+}
+
+/** RFC 4180 CSV rows without blank rows. */
+export function parseCsv(text: string): string[][] {
+  return parseRecords(text).map((r) => r.cells);
 }
 
 /** The downloadable template: the header row only. */
@@ -137,7 +155,8 @@ export function previewImport(
   existing: readonly PatientSummary[],
   now = new Date(),
 ): ImportPreview {
-  const [header = [], ...rows] = parseCsv(text);
+  const [head, ...rows] = parseRecords(text);
+  const header = head?.cells ?? [];
   if (rows.length === 0) throw new PatientImportFileError('The file has no rows to import.');
   if (rows.length > IMPORT_MAX_ROWS)
     throw new PatientImportFileError(
@@ -170,8 +189,7 @@ export function previewImport(
     ignoredColumns,
   };
 
-  rows.forEach((cells, i) => {
-    const rowNo = i + 2;
+  rows.forEach(({ cells, row: rowNo }) => {
     const get = (f: TemplateField) => (cells[index.get(f) ?? -1] ?? '').trim();
     const problems: ImportProblem[] = [];
     const fail = (field: TemplateField, problem: string) =>

@@ -2,11 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   input,
   model,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import {
   IMPORT_TEMPLATE_HEADERS,
@@ -119,7 +121,9 @@ import {
                 [source]="source"
                 [rowKey]="key"
                 [rowLabel]="rowLabel"
+                class="block [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap"
                 [plain]="true"
+                [flush]="true"
                 [selectable]="false"
                 [sortIcons]="true"
                 [initialSort]="byRow"
@@ -162,6 +166,7 @@ import {
         arkaaButton
         variant="secondary"
         type="button"
+        class="max-sm:flex-1 max-sm:basis-0"
         (click)="open.set(false)"
       >
         {{ step() === 3 ? 'Done' : 'Cancel' }}
@@ -185,7 +190,7 @@ import {
           arkaaButton
           variant="secondary"
           type="button"
-          class="max-sm:flex-1"
+          class="max-sm:flex-1 max-sm:basis-0"
           (click)="report()"
         >
           Download report
@@ -253,6 +258,14 @@ export class ImportPatientsDrawer {
   protected readonly key = (row: ProblemRow) => row.id;
   protected readonly rowLabel = (row: ProblemRow) => `Row ${row.row}`;
   protected readonly source = async () => ({ rows: this.rows(), nextCursor: null });
+
+  constructor() {
+    // A file checked for one facility is never imported to another: start again on a switch.
+    effect(() => {
+      this.facility();
+      untracked(() => this.reset());
+    });
+  }
 
   protected reset(): void {
     this.step.set(0);
