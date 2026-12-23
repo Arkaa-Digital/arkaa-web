@@ -32,6 +32,7 @@ import {
   type PatientRow,
   patientRow,
   patientTone,
+  flagTone,
 } from './patients-view';
 import {
   BLOOD_GROUP_OPTIONS,
@@ -227,13 +228,13 @@ export class PatientsPage {
   protected readonly name = (row: PatientRow) => row.name;
   protected readonly columns: Column<PatientRow>[] = [
     { key: 'uhid', header: 'UHID' },
-    { key: 'name', header: 'Name' },
+    { key: 'name', header: 'Name', sub: 'email' },
     { key: 'ageSex', header: 'Age / Sex' },
     { key: 'mobile', header: 'Mobile' },
     { key: 'bloodGroup', header: 'Blood group' },
     { key: 'registered', header: 'Registered' },
     { key: 'status', header: 'Status', tone: (value) => patientTone(String(value)) },
-    { key: 'flags', header: 'Flags', tone: (value) => patientTone(String(value)) },
+    { key: 'flags', header: 'Flags', tone: () => flagTone() },
   ];
   protected readonly searchTypes = [{ code: 'ALL', label: 'Name, UHID or mobile' }];
   protected readonly rowActions: MenuItem[] = [{ id: 'open', label: 'Open' }];

@@ -212,6 +212,9 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                 <arkaa-status-chip [tone]="cell.tone">{{ cell.value }}</arkaa-status-chip>
               } @else {
                 {{ cell.value }}
+                @if (cell.sub) {
+                  <span class="block text-caption text-text-muted">{{ cell.sub }}</span>
+                }
               }
             </td>
           }
@@ -420,6 +423,7 @@ export class DataTable<T extends object> {
         value: row[column.key],
         numeric: !!column.numeric,
         tone: column.tone?.(row[column.key]) ?? null,
+        sub: column.sub ? row[column.sub] : null,
       })),
       key: key(row),
       label: label(row),

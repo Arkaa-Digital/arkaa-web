@@ -11,6 +11,7 @@ import {
   patientFlags,
   patientRow,
   patientTone,
+  flagTone,
 } from './patients-view';
 
 const now = new Date(2026, 11, 23, 10, 0);
@@ -90,7 +91,7 @@ describe('patient tones', () => {
   it('marks active as done, inactive as neutral and flags as alerts', () => {
     expect(patientTone('Active')).toBe('done');
     expect(patientTone('Inactive')).toBe('neutral');
-    expect(patientTone('Allergy')).toBe('danger');
+    expect(flagTone()).toBe('doctor');
   });
 });
 

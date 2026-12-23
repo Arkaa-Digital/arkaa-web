@@ -54,11 +54,15 @@ export function patientFlags(p: PatientSummary): string[] {
   );
 }
 
-/** Status chip tones: active is done, inactive neutral; flags are alerts. */
+/** Status chip tones: active is done, inactive neutral (DOC-007 12). */
 export function patientTone(text: string): StatusTone {
   if (text === 'Active') return 'done';
-  if (text === 'Inactive') return 'neutral';
-  return 'danger';
+  return 'neutral';
+}
+
+/** Flag chips (allergy, emergency) are informational, as drawn in DOC-007 12. */
+export function flagTone(): StatusTone {
+  return 'doctor';
 }
 
 export const dateText = (iso: string) =>
