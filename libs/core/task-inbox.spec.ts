@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InMemoryTaskInboxApi, TaskInboxError } from './task-inbox';
 
 const me = { userId: 'user-billing-manager', roles: ['billing-manager', 'front-office'] };
@@ -13,6 +13,15 @@ async function rejects(action: Promise<unknown>, code: string) {
 }
 
 describe('InMemoryTaskInboxApi (HUB-S04)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('keeps the end-of-day task after the 18 minute one late at night', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 23, 23, 50), toFake: ['Date'] });
+    const tasks = await new InMemoryTaskInboxApi().myTasks(me);
+    const order = tasks.map((t) => t.id);
+    expect(order.indexOf('task-1')).toBeLessThan(order.indexOf('task-3'));
+  });
+
   it('lists open tasks assigned to me or one of my roles, soonest due first', async () => {
     const tasks = await new InMemoryTaskInboxApi().myTasks(me);
     expect(tasks.length).toBeGreaterThan(1);
