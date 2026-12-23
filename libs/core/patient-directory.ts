@@ -63,6 +63,9 @@ export interface PatientRegistration {
   emergency?: boolean;
   medicoLegal?: boolean;
   vip?: boolean;
+  /** A medico-legal case needs the patient photo and the medico-legal document (design 12b). */
+  photoAttached?: boolean;
+  medicoLegalDocumentAttached?: boolean;
   /** Set after the user saw the possible-duplicate notice and chose to register a new patient. */
   allowDuplicate?: boolean;
 }
@@ -72,7 +75,8 @@ export type PatientDirectoryErrorCode =
   | 'mobile-invalid'
   | 'age-required'
   | 'date-of-birth-future'
-  | 'possible-duplicate';
+  | 'possible-duplicate'
+  | 'medico-legal-evidence-required';
 
 export class PatientDirectoryError extends Error {
   constructor(
@@ -177,6 +181,8 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
       throw new PatientDirectoryError('age-required');
     if (input.dateOfBirth && new Date(input.dateOfBirth).getTime() > this.now.getTime())
       throw new PatientDirectoryError('date-of-birth-future');
+    if (input.medicoLegal && !(input.photoAttached && input.medicoLegalDocumentAttached))
+      throw new PatientDirectoryError('medico-legal-evidence-required');
     const existing = this.records.find(
       (p) => p.primaryMobile === input.primaryMobile && sameName(p.firstName, input.firstName),
     );
@@ -187,6 +193,8 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
     delete fields.allowDuplicate;
     delete fields.vip;
     delete fields.medicoLegal;
+    delete fields.photoAttached;
+    delete fields.medicoLegalDocumentAttached;
     const uhid = String(Math.max(...this.records.map((p) => Number(p.uhid))) + 1);
     const created: PatientSummary = {
       ...fields,

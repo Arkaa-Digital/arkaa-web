@@ -152,7 +152,7 @@ export const CLINICAL_FLAGS: {
   {
     control: 'medicoLegal',
     label: 'Medico-legal case',
-    hint: 'Restricted record: hidden from lists and opened by UHID by authorised staff',
+    hint: 'Makes the photo and the medico-legal document mandatory',
   },
   {
     control: 'vip',
@@ -215,6 +215,8 @@ const MESSAGES: Record<PatientDirectoryErrorCode, string> = {
   'age-required': 'Enter the date of birth or the age in years',
   'date-of-birth-future': 'The date of birth cannot be in the future',
   'possible-duplicate': 'This may be an existing patient: check the record or register anyway',
+  'medico-legal-evidence-required':
+    'A medico-legal case needs the patient photo and the medico-legal document',
 };
 
 export function registrationMessage(code: PatientDirectoryErrorCode): string {

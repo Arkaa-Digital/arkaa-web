@@ -96,7 +96,8 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
   });
 
   it('restricts a VIP or medico-legal patient: never listed, not opened from the list', async () => {
-    for (const flag of [{ vip: true }, { medicoLegal: true }]) {
+    const evidence = { photoAttached: true, medicoLegalDocumentAttached: true };
+    for (const flag of [{ vip: true }, { medicoLegal: true, ...evidence }]) {
       const dir = new InMemoryPatientDirectory(now);
       const created = await dir.register(input(flag));
       expect(created.restricted).toBe(true);
@@ -107,5 +108,20 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
 
   it('reads the registration fee of the facility from billing settings', async () => {
     expect(await new InMemoryPatientDirectory(now).registrationFee()).toBe(200);
+  });
+
+  it('refuses a medico-legal registration without the photo and the medico-legal document', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    await expect(dir.register(input({ medicoLegal: true }))).rejects.toMatchObject({
+      code: 'medico-legal-evidence-required',
+    });
+    await expect(
+      dir.register(input({ medicoLegal: true, photoAttached: true })),
+    ).rejects.toMatchObject({ code: 'medico-legal-evidence-required' });
+    await expect(
+      dir.register(
+        input({ medicoLegal: true, photoAttached: true, medicoLegalDocumentAttached: true }),
+      ),
+    ).resolves.toMatchObject({ restricted: true });
   });
 });

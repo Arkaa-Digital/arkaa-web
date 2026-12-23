@@ -197,9 +197,11 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       'age-required',
       'date-of-birth-future',
       'possible-duplicate',
+      'medico-legal-evidence-required',
     ] as const) {
       const text = registrationMessage(code);
-      expect(text).not.toContain('-');
+      expect(text).not.toMatch(/^[a-z]+(-[a-z]+)+$/);
+      expect(text).toMatch(/^[A-Z]/);
       expect(text.length).toBeGreaterThan(10);
     }
   });
