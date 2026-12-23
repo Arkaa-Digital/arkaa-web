@@ -2,7 +2,8 @@ import { Injector, runInInjectionContext } from '@angular/core';
 import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 import { InMemoryWorkflowApi, WorkflowApi } from '@arkaa/core';
-import { WorkflowEditor, WorkflowLibrary } from './workflows.page';
+import { WorkflowLibrary } from './workflow-library.page';
+import { WorkflowEditor } from './workflows.page';
 
 const flush = () => new Promise((done) => setTimeout(done));
 const query = (filters: Record<string, string> = {}, text = '') => ({
@@ -27,19 +28,31 @@ function injector(api: WorkflowApi, id = '') {
   };
 }
 
-describe('WorkflowLibrary (HUB-S01)', () => {
-  it('filters by module, status and name', async () => {
+describe('WorkflowLibrary (HUB-S01, DOC-007 08)', () => {
+  it('searches by name and filters by status chip, showing words not codes', async () => {
     const { injector: i } = injector(new InMemoryWorkflowApi());
     const library = runInInjectionContext(i, () => new WorkflowLibrary());
-    const names = async (q: ReturnType<typeof query>) =>
-      (await library['source'](q)).rows.map((w) => w.name);
-    expect(await names(query())).toHaveLength(3);
-    expect(await names(query({ module: 'BIL' }))).toEqual(['Discount approval', 'Refund approval']);
-    expect(await names(query({ status: 'TESTED' }))).toEqual(['Refund approval']);
-    expect(await names(query({}, 'po'))).toEqual(['High-value PO approval']);
+    const rows = async (text = '') => (await library['source'](query({}, text))).rows;
+    const all = await rows();
+    expect(all.map((w) => w.name)).toHaveLength(3);
+    expect(all.find((w) => w.name === 'Discount approval')).toMatchObject({
+      area: 'Billing',
+      status: 'Active',
+      steps: 3,
+    });
+    expect(library['chips']().map((c) => `${c.label} ${c.count}`)).toEqual([
+      'All 3',
+      'Active 1',
+      'Tested 1',
+      'Draft 1',
+    ]);
+    library['status'].set('TESTED');
+    expect((await rows()).map((w) => w.name)).toEqual(['Refund approval']);
+    library['status'].set('');
+    expect((await rows('po')).map((w) => w.name)).toEqual(['High-value PO approval']);
   });
 
-  it('clones a template and opens the new draft', async () => {
+  it('starts a new workflow from a template and opens the draft', async () => {
     const api = new InMemoryWorkflowApi();
     const { injector: i, router } = injector(api);
     const library = runInInjectionContext(i, () => new WorkflowLibrary());
@@ -50,15 +63,6 @@ describe('WorkflowLibrary (HUB-S01)', () => {
     const [created] = await api.list({ module: 'IPD' });
     expect(created.status).toBe('DRAFT');
     expect(router.navigate).toHaveBeenCalledWith(['/admin/workflows', created.id]);
-  });
-});
-
-describe('WorkflowLibrary pipeline link', () => {
-  it('opens the pipeline editor', async () => {
-    const { injector: i, router } = injector(new InMemoryWorkflowApi());
-    const library = runInInjectionContext(i, () => new WorkflowLibrary());
-    await library['openPipelines']();
-    expect(router.navigate).toHaveBeenCalledWith(['/admin/workflows/pipelines']);
   });
 });
 

@@ -410,3 +410,10 @@ WEB-028 part 4 rebuilds Global Indicators (MDM-S01/S02) to DOC-007 06: the lists
 (`@angular/cdk/drag-drop`) and Move up / Move down in the row menu for keyboard users, inline
 edit with Cancel and Save, Deactivate (not for system values), and the Add value drawer; toasts
 confirm each change. Number series keeps its screen until it has an approved design.
+
+WEB-008 part 1: the Workflow library (`/admin/workflows`) is rebuilt on libs/ui to DOC-007 08
+(`feature-library/workflow-library.page.ts`): page header with "New workflow" (starts from a template),
+status chips with counts, columns Name, Area, Steps, Last run and Status. Areas and statuses are words
+(`workflows-view.ts`: PUBLISHED reads "Active"); `WorkflowSummary.steps` is optional and filled by the
+in-memory adapter. The pipeline editor keeps its route but has no entry on the library until its design
+(arkaa-docs#50) is approved. Visual baselines: `e2e/workflows.spec.ts-snapshots`.
