@@ -66,81 +66,90 @@ describe('WorkflowLibrary (HUB-S01, DOC-007 08)', () => {
   });
 });
 
-describe('WorkflowEditor (HUB-S02)', () => {
-  it('keeps a published version read-only and saves edits as a new draft', async () => {
-    const api = new InMemoryWorkflowApi();
-    const editor = runInInjectionContext(
-      injector(api, 'wf-discount').injector,
-      () => new WorkflowEditor(),
-    );
+describe('WorkflowEditor (HUB-S02, DOC-007 08b/08c)', () => {
+  const open = async (api: WorkflowApi, id: string) => {
+    const editor = runInInjectionContext(injector(api, id).injector, () => new WorkflowEditor());
     await flush();
+    return editor;
+  };
+
+  it('checks the text as it is typed and never changes the live version on edit', async () => {
+    const api = new InMemoryWorkflowApi();
+    const editor = await open(api, 'wf-discount');
     expect(editor['title']()).toBe('Discount approval');
-    expect(editor['readOnly']()).toBe(true);
-    editor['text'].set(editor['text']().replace('type: approval', 'type: approve'));
-    await editor['validate']();
-    expect(editor['issues']()).toEqual([{ line: 10, message: 'Unknown step type "approve"' }]);
-    editor['text'].set(editor['text']().replace('type: approve', 'type: approval'));
-    await editor['validate']();
-    expect(editor['message']()).toBe('No problems found.');
-    await editor['save']();
-    expect(editor['message']()).toBe('Saved as DRAFT version 3.');
-    expect(editor['readOnly']()).toBe(false);
-    expect(editor['canTest']()).toBe(true);
-    await editor['test']();
-    expect(editor['message']()).toBe('Test passed: TESTED.');
-    expect(editor['canPublish']()).toBe(true);
-    await editor['publish']();
-    expect(editor['current']()?.status).toBe('PUBLISHED');
+    expect(editor['intro']()).toBe(
+      'Version 2 is live. Your changes become a draft of version 3; nothing changes until you publish.',
+    );
+    expect(editor['problemText']()).toBe('No problems found');
+    editor['edit'](editor['text']().replace('type: approval', 'type: approve'));
+    expect(editor['problems']()).toEqual([{ line: 10, message: 'Unknown step type "approve"' }]);
+    expect(editor['problemText']()).toBe('1 problem');
+    expect(editor['canPublish']()).toBe(false);
+    expect((await api.getVersion('wf-discount')).status).toBe('PUBLISHED');
+    editor['discard']();
+    expect(editor['dirty']()).toBe(false);
   });
 
-  it('refuses to publish a draft and publishes a tested version (BR-HUB-02)', async () => {
+  it('tests a published workflow as a new draft, then publishes it after confirmation', async () => {
     const api = new InMemoryWorkflowApi();
-    const draft = runInInjectionContext(
-      injector(api, 'wf-purchase').injector,
-      () => new WorkflowEditor(),
+    const editor = await open(api, 'wf-discount');
+    expect(editor['publishLabel']()).toBe('Publish version 3');
+    await editor['test']();
+    expect(editor['current']()).toMatchObject({ version: 3, status: 'TESTED' });
+    expect(editor['result']()).toEqual({ passed: true, issues: [] });
+    expect(editor['intro']()).toBe(
+      'Version 2 is live. You are editing a tested draft of version 3; nothing changes until you publish.',
     );
-    await flush();
+    expect(editor['canPublish']()).toBe(true);
+    expect(editor['confirmText']()).toContain('instead of version 2');
+    await editor['publish']();
+    expect(editor['message']()).toBe('Version 3 is live.');
+    expect((await api.getVersion('wf-discount', 2)).status).toBe('RETIRED');
+  });
+
+  it('publishes a tested version only while the text is saved (BR-HUB-02)', async () => {
+    const api = new InMemoryWorkflowApi();
+    const draft = await open(api, 'wf-purchase');
     expect(draft['canPublish']()).toBe(false);
     await draft['publish']();
     expect(draft['message']()).toBe(
       'Only a TESTED version can be published. Validate and test it first.',
     );
-    const tested = runInInjectionContext(
-      injector(api, 'wf-refund').injector,
-      () => new WorkflowEditor(),
-    );
-    await flush();
+    const tested = await open(api, 'wf-refund');
     expect(tested['canPublish']()).toBe(true);
-    tested['text'].set(tested['text']() + '\n# unsaved');
+    tested['edit'](tested['text']() + '\n# unsaved');
     expect(tested['canPublish']()).toBe(false);
-    tested['text'].set(tested['current']()!.text);
+    tested['discard']();
     await tested['publish']();
-    expect(tested['message']()).toBe('Published.');
     expect(tested['current']()?.status).toBe('PUBLISHED');
   });
 
-  it('keeps a failing version in DRAFT', async () => {
+  it('keeps a failing draft unpublished and lists the problems by line', async () => {
     const api = new InMemoryWorkflowApi();
-    const editor = runInInjectionContext(
-      injector(api, 'wf-purchase').injector,
-      () => new WorkflowEditor(),
-    );
-    await flush();
-    editor['text'].set('name: x');
-    expect(editor['canTest']()).toBe(false);
-    await editor['save']();
+    const editor = await open(api, 'wf-purchase');
+    editor['edit']('name: x');
     await editor['test']();
-    expect(editor['message']()).toBe('Test failed; the version stays DRAFT.');
-    expect(editor['issues']().length).toBeGreaterThan(0);
-    expect(editor['current']()?.status).toBe('DRAFT');
+    expect(editor['result']()?.passed).toBe(false);
+    expect(editor['result']()?.issues.length).toBeGreaterThan(0);
+    expect(editor['current']()).toMatchObject({ version: 2, status: 'DRAFT' });
+    expect(editor['canPublish']()).toBe(false);
+  });
+
+  it('saves a draft and lists every version in words', async () => {
+    const api = new InMemoryWorkflowApi();
+    const editor = await open(api, 'wf-discount');
+    editor['edit'](editor['text']() + '\n# note');
+    await editor['save']();
+    expect(editor['message']()).toBe('Draft of version 3 saved.');
+    expect(editor['versionRows']().map((v) => `${v.version} ${v.text}`)).toEqual([
+      '3 Draft',
+      '2 Live',
+      '1 Retired',
+    ]);
   });
 
   it('reports an unknown workflow', async () => {
-    const editor = runInInjectionContext(
-      injector(new InMemoryWorkflowApi(), 'missing').injector,
-      () => new WorkflowEditor(),
-    );
-    await flush();
+    const editor = await open(new InMemoryWorkflowApi(), 'missing');
     expect(editor['message']()).toBe('Workflow not found.');
   });
 });
