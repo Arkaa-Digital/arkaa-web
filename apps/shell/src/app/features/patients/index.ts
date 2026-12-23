@@ -1,1 +1,1 @@
-export { PATIENTS_ROUTE_PROVIDERS, patientsPage } from './patients.routes';
+export { PATIENTS_ROUTE_PROVIDERS, patientDetailsPage, patientsPage } from './patients.routes';

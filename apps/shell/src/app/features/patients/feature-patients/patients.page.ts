@@ -6,6 +6,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { PatientDirectoryError, type PatientSummary, ShellSession } from '@arkaa/core';
 import {
@@ -89,6 +90,8 @@ import {
         [searchTypes]="searchTypes"
         [rowActions]="rowActions"
         maxHeight="none"
+        (open)="open($event.id)"
+        (rowAction)="open($event.row.id)"
       />
       <p class="m-0 border-t border-border px-4 py-3 text-caption text-text-muted">
         Mobile numbers are shown masked. Patients marked restricted are not listed; they are found
@@ -186,6 +189,7 @@ export class PatientsPage {
   private readonly table = viewChild(DataTable);
   private readonly toasts = inject(Toasts);
   private readonly session = inject(ShellSession);
+  private readonly router = inject(Router, { optional: true });
   /** Registering needs PAT.REG.CREATE; without it the list is read-only. */
   protected readonly canRegister = computed(() =>
     this.session.permissions().includes('PAT.REG.CREATE'),
@@ -244,6 +248,10 @@ export class PatientsPage {
 
   constructor() {
     void this.store.load().then(() => this.table()?.reload());
+  }
+
+  protected async open(id: string): Promise<void> {
+    await this.router?.navigate(['/patients', id]);
   }
 
   protected startRegister(): void {

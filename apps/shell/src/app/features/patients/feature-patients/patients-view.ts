@@ -61,7 +61,7 @@ export function patientTone(text: string): StatusTone {
   return 'danger';
 }
 
-const dateText = (iso: string) =>
+export const dateText = (iso: string) =>
   new Date(iso).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
 export function patientRow(p: PatientSummary, now = new Date()): PatientRow {

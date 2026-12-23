@@ -8,3 +8,6 @@ export const PATIENTS_ROUTE_PROVIDERS = [
 ];
 
 export const patientsPage = () => import('./feature-patients').then((m) => m.PatientsPage);
+
+export const patientDetailsPage = () =>
+  import('./feature-patients/patient-details.page').then((m) => m.PatientDetailsPage);
