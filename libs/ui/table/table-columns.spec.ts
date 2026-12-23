@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Column } from './export';
-import { columnMenu, toggleColumn, visibleColumns } from './table-columns';
+import { columnMenu, rowSpan, toggleColumn, visibleColumns } from './table-columns';
 
 interface Row {
   name: string;
@@ -54,5 +54,20 @@ describe('columnMenu', () => {
   it('disables the only visible column so it cannot be hidden', () => {
     const items = columnMenu(columns, new Set(['ward', 'beds']));
     expect(items[0]).toEqual({ id: 'name', label: 'Name', checked: true, disabled: true });
+  });
+});
+
+describe('rowSpan (loading, empty and error rows)', () => {
+  it('spans the shown columns plus the selection column when rows are selectable', () => {
+    expect(rowSpan(3, { selection: true, actions: false })).toBe(4);
+  });
+
+  it('leaves out the selection column when selection is off, as the header does', () => {
+    expect(rowSpan(3, { selection: false, actions: false })).toBe(3);
+  });
+
+  it('adds the row actions column', () => {
+    expect(rowSpan(3, { selection: false, actions: true })).toBe(4);
+    expect(rowSpan(3, { selection: true, actions: true })).toBe(5);
   });
 });

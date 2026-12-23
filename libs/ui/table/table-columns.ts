@@ -27,3 +27,11 @@ export function columnMenu<T>(columns: Column<T>[], hidden: ReadonlySet<string>)
     return { id: column.key, label: column.header, checked, disabled: checked && lastVisible };
   });
 }
+
+/**
+ * Column span of a full-width row (loading, empty, error): the shown columns plus the selection
+ * and row actions columns only when the header draws them.
+ */
+export function rowSpan(shown: number, extra: { selection: boolean; actions: boolean }): number {
+  return shown + (extra.selection ? 1 : 0) + (extra.actions ? 1 : 0);
+}

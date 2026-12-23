@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vitest';
+import {
+  InMemoryPatientDirectory,
+  PatientDirectoryError,
+  type PatientRegistration,
+} from './patient-directory';
+
+const now = new Date(2026, 11, 23, 10, 0);
+
+const input = (over: Partial<PatientRegistration> = {}): PatientRegistration => ({
+  firstName: 'Kavya',
+  lastName: 'Rao',
+  gender: 'FEMALE',
+  dateOfBirth: '1994-05-10',
+  ageYears: null,
+  primaryMobile: '9876543210',
+  email: null,
+  bloodGroup: null,
+  ...over,
+});
+
+describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
+  it('lists synthetic patients and never returns restricted records', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const list = await dir.list();
+    expect(list.length).toBeGreaterThan(0);
+    expect(list.every((p) => !p.restricted)).toBe(true);
+  });
+
+  it('registers a patient with the next UHID, active, dated now', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const before = await dir.list();
+    const created = await dir.register(input());
+    expect(Number(created.uhid)).toBe(Math.max(...before.map((p) => Number(p.uhid))) + 1);
+    expect(created).toMatchObject({ firstName: 'Kavya', active: true, restricted: false });
+    expect(created.registeredAt).toBe(now.toISOString());
+    expect((await dir.list()).map((p) => p.id)).toContain(created.id);
+  });
+
+  it('requires a first name, a 10-digit mobile and a date of birth or age', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    await expect(dir.register(input({ firstName: ' ' }))).rejects.toMatchObject({
+      code: 'first-name-required',
+    });
+    await expect(dir.register(input({ primaryMobile: '98765' }))).rejects.toMatchObject({
+      code: 'mobile-invalid',
+    });
+    await expect(dir.register(input({ dateOfBirth: null, ageYears: null }))).rejects.toBeInstanceOf(
+      PatientDirectoryError,
+    );
+    await expect(dir.register(input({ dateOfBirth: '2027-01-01' }))).rejects.toMatchObject({
+      code: 'date-of-birth-future',
+    });
+  });
+
+  it('refuses a likely duplicate: same mobile and same first name', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    await dir.register(input());
+    await expect(dir.register(input({ lastName: 'R' }))).rejects.toMatchObject({
+      code: 'possible-duplicate',
+    });
+    await expect(dir.register(input({ firstName: 'Anil' }))).resolves.toBeTruthy();
+  });
+
+  it('names the existing patient in the duplicate notice and registers only when confirmed', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const again = input({ firstName: 'imran', primaryMobile: '9900000043' });
+    const error = await dir.register(again).catch((e: PatientDirectoryError) => e);
+    expect(error).toBeInstanceOf(PatientDirectoryError);
+    expect((error as PatientDirectoryError).existing?.uhid).toBe('100322');
+    const created = await dir.register({ ...again, allowDuplicate: true });
+    expect(created.uhid).not.toBe('100322');
+    expect('allowDuplicate' in created).toBe(false);
+  });
+
+  it('never reveals that a restricted record exists: no duplicate notice for it', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const created = await dir.register(
+      input({ firstName: 'Restricted', primaryMobile: '9000000000' }),
+    );
+    expect(created).toMatchObject({ firstName: 'Restricted', restricted: false });
+  });
+
+  it('finds a patient by id, but not a restricted one', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const [first] = await dir.list();
+    expect((await dir.get(first.id))?.uhid).toBe(first.uhid);
+    expect(await dir.get('p-restricted')).toBeNull();
+  });
+
+  it('keeps the emergency and allergy flags of a new patient', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const created = await dir.register(input({ emergency: true, allergies: 'Penicillin' }));
+    expect(created).toMatchObject({ emergency: true, allergy: true, restricted: false });
+    expect((await dir.list()).map((p) => p.uhid)).toContain(created.uhid);
+  });
+
+  it('restricts a VIP or medico-legal patient: never listed, not opened from the list', async () => {
+    const evidence = { photoAttached: true, medicoLegalDocumentAttached: true };
+    for (const flag of [{ vip: true }, { medicoLegal: true, ...evidence }]) {
+      const dir = new InMemoryPatientDirectory(now);
+      const created = await dir.register(input(flag));
+      expect(created.restricted).toBe(true);
+      expect((await dir.list()).map((p) => p.uhid)).not.toContain(created.uhid);
+      expect(await dir.get(created.id)).toBeNull();
+    }
+  });
+
+  it('reads the registration fee of the facility from billing settings', async () => {
+    expect(await new InMemoryPatientDirectory(now).registrationFee()).toBe(200);
+  });
+
+  it('refuses a medico-legal registration without the photo and the medico-legal document', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    await expect(dir.register(input({ medicoLegal: true }))).rejects.toMatchObject({
+      code: 'medico-legal-evidence-required',
+    });
+    await expect(
+      dir.register(input({ medicoLegal: true, photoAttached: true })),
+    ).rejects.toMatchObject({ code: 'medico-legal-evidence-required' });
+    await expect(
+      dir.register(
+        input({ medicoLegal: true, photoAttached: true, medicoLegalDocumentAttached: true }),
+      ),
+    ).resolves.toMatchObject({ restricted: true });
+  });
+});

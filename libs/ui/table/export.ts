@@ -7,6 +7,8 @@ export interface Column<T> {
   numeric?: boolean;
   /** Show the value as a status chip; returns the tone for the value. */
   tone?: (value: T[keyof T & string]) => StatusTone;
+  /** A secondary line shown under the value in muted text, such as an email under a name. */
+  sub?: keyof T & string;
 }
 
 const cell = (value: unknown) => (value === null || value === undefined ? '' : String(value));

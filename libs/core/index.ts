@@ -295,3 +295,17 @@ export {
   type IdentitySettings,
   type IdentitySettingsDetail,
 } from './identity-settings';
+export {
+  type BloodGroup,
+  InMemoryPatientDirectory,
+  PatientDirectoryApi,
+  PatientDirectoryError,
+  type PatientDirectoryErrorCode,
+  type PatientGender,
+  type PatientTitle,
+  type PatientAddress,
+  type MaritalStatus,
+  type RelationType,
+  type PatientRegistration,
+  type PatientSummary,
+} from './patient-directory';
