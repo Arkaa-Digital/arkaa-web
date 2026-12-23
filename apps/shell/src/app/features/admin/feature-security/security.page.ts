@@ -27,6 +27,12 @@ export const IDENTITY_MANAGE = 'ADMIN.IDENTITY.MANAGE';
 
 type PolicyField = keyof typeof PASSWORD_LIMITS;
 
+/**
+ * The password policy is shown read-only with the values in force (WEB-025 scope).
+ * Changing it from this screen is not offered; the fields never enter a save.
+ */
+const POLICY_FIELDS: readonly IdentityField[] = Object.keys(PASSWORD_LIMITS) as PolicyField[];
+
 const POLICY: { field: PolicyField; name: string; description: string; unit: string }[] = [
   {
     field: 'passwordMinLength',
@@ -176,7 +182,9 @@ export function changeText(change: IdentityChange | undefined): string {
                 [attr.min]="limits[row.field].min"
                 [attr.max]="limits[row.field].max"
                 [value]="d[row.field]"
-                [readOnly]="!canManage()"
+                [readOnly]="true"
+                aria-readonly="true"
+                tabindex="-1"
                 [attr.aria-invalid]="!!errors()[row.field]"
                 (input)="set(row.field, +$any($event.target).value)"
               />
@@ -243,7 +251,7 @@ export class SecuritySettings implements HasUnsavedChanges {
   }
 
   protected set<F extends IdentityField>(field: F, value: IdentitySettings[F]) {
-    if (!this.canManage()) return;
+    if (!this.canManage() || POLICY_FIELDS.includes(field)) return;
     this.draft.update((d) => (d ? { ...d, [field]: value } : d));
     this.errors.update((e) => {
       const copy = { ...e };

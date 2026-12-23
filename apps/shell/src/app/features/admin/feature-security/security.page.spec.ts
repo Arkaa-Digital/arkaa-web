@@ -50,23 +50,26 @@ describe('SecuritySettings (DOC-007 09)', () => {
     expect(changeText(undefined)).toBe('Default value');
   });
 
-  it('saves a stricter password policy and confirms in plain words', async () => {
-    const { screen, api, toasts } = await setup();
-    screen.run.set('passwordMinLength', 14);
-    expect(screen.state.dirty()).toBe(true);
-    await screen.run.save();
-    expect((await api.get()).settings.passwordMinLength).toBe(14);
-    expect(screen.state.dirty()).toBe(false);
-    expect(toasts.show).toHaveBeenCalledWith('success', 'Security settings saved');
-  });
-
-  it('refuses a weaker policy without sending it', async () => {
+  it('shows the password policy read-only even with the manage permission', async () => {
     const { screen, api } = await setup();
     const save = vi.spyOn(api, 'save');
+    screen.run.set('passwordMinLength', 14);
     screen.run.set('lockAfterFailedAttempts', 10);
+    screen.run.set('passwordMaxAgeDays', 60);
+    expect(screen.state.dirty()).toBe(false);
     await screen.run.save();
     expect(save).not.toHaveBeenCalled();
-    expect(screen.state.errors().lockAfterFailedAttempts).toBe('Enter a whole number from 3 to 5');
+    expect((await api.get()).settings.passwordMinLength).toBe(12);
+  });
+
+  it('never sends a changed password policy with a sign-in change', async () => {
+    const { screen, api } = await setup();
+    screen.run.set('passwordMinLength', 20);
+    screen.run.set('providerName', 'City Care sign-in');
+    await screen.run.save();
+    const stored = (await api.get()).settings;
+    expect(stored.providerName).toBe('City Care sign-in');
+    expect(stored.passwordMinLength).toBe(12);
   });
 
   it('keeps single sign-on as stored and shows the error when the address does not answer', async () => {
@@ -91,7 +94,7 @@ describe('SecuritySettings (DOC-007 09)', () => {
     const { screen, api } = await setup(['ADMIN.IDENTITY.READ']);
     const save = vi.spyOn(api, 'save');
     expect(screen.state.canManage()).toBe(false);
-    screen.run.set('passwordMinLength', 20);
+    screen.run.set('providerName', 'Changed');
     await screen.run.save();
     expect(screen.state.dirty()).toBe(false);
     expect(save).not.toHaveBeenCalled();
@@ -99,8 +102,8 @@ describe('SecuritySettings (DOC-007 09)', () => {
 
   it('cancel returns to the stored values', async () => {
     const { screen } = await setup();
-    screen.run.set('passwordMaxAgeDays', 60);
+    screen.run.set('providerName', 'Changed');
     screen.run.cancel();
-    expect(screen.state.draft()!.passwordMaxAgeDays).toBe(90);
+    expect(screen.state.draft()!.providerName).toBe('City Care staff account');
   });
 });
