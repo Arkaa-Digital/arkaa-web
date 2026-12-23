@@ -101,23 +101,24 @@ const isApproval = (task: WorkflowTask) => /^approve\b/i.test(task.title);
           </arkaa-field>
         }
       }
-      @if (selected()?.status === 'OPEN') {
-        @if (approval()) {
-          <button
-            drawer-actions
-            arkaaButton
-            variant="secondary"
-            type="button"
-            (click)="act('REJECT')"
-          >
-            Reject
-          </button>
-          <button drawer-actions arkaaButton type="button" (click)="act('APPROVE')">Approve</button>
-        } @else {
-          <button drawer-actions arkaaButton type="button" (click)="act('COMPLETE')">
-            Mark as done
-          </button>
-        }
+      @if (canDecide()) {
+        <button
+          drawer-actions
+          arkaaButton
+          variant="secondary"
+          type="button"
+          (click)="act('REJECT')"
+        >
+          Reject
+        </button>
+      }
+      @if (canDecide()) {
+        <button drawer-actions arkaaButton type="button" (click)="act('APPROVE')">Approve</button>
+      }
+      @if (canComplete()) {
+        <button drawer-actions arkaaButton type="button" (click)="act('COMPLETE')">
+          Mark as done
+        </button>
       }
     </arkaa-drawer>
   `,
@@ -140,6 +141,12 @@ export class MyTasks {
     const task = this.selected();
     return !!task && isApproval(task);
   });
+  protected readonly canDecide = computed(
+    () => this.selected()?.status === 'OPEN' && this.approval(),
+  );
+  protected readonly canComplete = computed(
+    () => this.selected()?.status === 'OPEN' && !this.approval(),
+  );
   protected readonly due = computed(() => {
     const task = this.selected();
     return task ? dueText(task.dueAt) : '';

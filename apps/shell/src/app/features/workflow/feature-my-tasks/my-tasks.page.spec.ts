@@ -56,9 +56,8 @@ describe('My tasks (HUB-S04, DOC-007 08f/08g)', () => {
     ]);
     expect(rows.map((r) => r.status)).toEqual(['Overdue', 'Open', 'Open']);
     expect(rows[1]!.due).toBe('In 18 min');
-    expect(JSON.stringify(rows.map(({ id: _, ...shown }) => shown))).not.toMatch(
-      /OPEN|billing-manager|task-/,
-    );
+    const shown = rows.map((r) => [r.task, r.workflow, r.for, r.due, r.status].join(' '));
+    expect(shown.join(' ')).not.toMatch(/OPEN|billing-manager|task-/);
     const counts = screen.state.chips().map((c) => `${c.label} ${c.count}`);
     expect(counts.slice(0, 2)).toEqual(['Open 3', 'Overdue 1']);
   });

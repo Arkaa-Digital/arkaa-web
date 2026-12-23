@@ -298,8 +298,9 @@ WEB-021 part 2: `/admin/workflow-runs` (`apps/shell/run-monitor.ts`, permission 
 lists runs by status; a drawer shows the step history and the payload masked with `maskPayload`
 (BR-HUB-06), retries failed runs (same trigger event id, BR-HUB-03) and cancels running ones.
 `/my-tasks` (`apps/shell/my-tasks.ts`, permission `HUB.S04.VIEW`, granted to all staff in the synthetic
-session) lists open tasks for the user or their roles, soonest due first, with approve, reject
-(comment required) and complete.
+session) is built on libs/ui per DOC-007 08f/08g: Open, Overdue and Done today quick filters, the
+role the task waits on in words, and a drawer with the task's facts to approve or reject (comment
+required) or mark a step done. `TaskInboxApi.doneToday` lists what the user closed today.
 
 WEB-005 part 1 adds `HttpOrganisationApi` (`libs/core/organisation-http.ts`): TEN-S01/S02 against
 the organisation service (CORE-006, `/api/organisation/v1`): profile, facilities (all cursor
