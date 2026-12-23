@@ -66,8 +66,14 @@ export abstract class TaskInboxApi {
 }
 
 const minutes = (now: Date, n: number) => new Date(now.getTime() + n * 60_000).toISOString();
+/** 23:59 today, or an hour from now when that is later, so seeded due order never flips at night. */
 const endOfDay = (now: Date) =>
-  new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59).toISOString();
+  new Date(
+    Math.max(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59).getTime(),
+      now.getTime() + 60 * 60_000,
+    ),
+  ).toISOString();
 
 function task(
   id: string,
