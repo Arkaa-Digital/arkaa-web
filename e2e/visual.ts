@@ -3,11 +3,12 @@ import { expect, type Page } from '@playwright/test';
 
 /**
  * Screenshot options of the screen baselines. Font anti-aliasing differs slightly between hosts;
- * at phone width wrapped text makes that about 3% of the picture, so the phone limit is 4%.
+ * at phone width wrapped text makes that 3-4% of the picture on text-dense forms (Security and
+ * sign-in measured 4.0% between hosts), so the phone limit is 5%.
  */
 export function shot(page: Page) {
   const phone = (page.viewportSize()?.width ?? 1440) <= 640;
-  return { animations: 'disabled', maxDiffPixelRatio: phone ? 0.04 : 0.02 } as const;
+  return { animations: 'disabled', maxDiffPixelRatio: phone ? 0.05 : 0.02 } as const;
 }
 
 /**

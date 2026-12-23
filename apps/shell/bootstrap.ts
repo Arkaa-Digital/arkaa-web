@@ -19,6 +19,8 @@ import {
   rolesPage,
   SETTINGS_ROUTE_PROVIDERS,
   settingsPage,
+  SECURITY_ROUTE_PROVIDERS,
+  securityPage,
   USERS_ROUTE_PROVIDERS,
   usersPage,
 } from './src/app/features/admin';
@@ -200,6 +202,15 @@ bootstrapApplication(Shell, {
             providers: SETTINGS_ROUTE_PROVIDERS,
             canDeactivate: [unsavedChangesGuard],
             loadComponent: settingsPage,
+          },
+          {
+            // SEC-S01 (WEB-025); in-memory until CORE-035 merges.
+            path: 'admin/security',
+            canMatch: [canViewRemote],
+            data: { permission: 'ADMIN.IDENTITY.READ' },
+            providers: SECURITY_ROUTE_PROVIDERS,
+            canDeactivate: [unsavedChangesGuard],
+            loadComponent: securityPage,
           },
           { path: '**', component: NotReady },
         ],

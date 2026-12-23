@@ -279,3 +279,16 @@ export {
   type FacilitySelectionErrorCode,
   HttpFacilitySelectionApi,
 } from './facility-selection-http';
+export {
+  IDENTITY_DEFAULTS,
+  IdentitySettingsApi,
+  IdentitySettingsError,
+  InMemoryIdentitySettingsApi,
+  PASSWORD_LIMITS,
+  validateIdentitySettings,
+  type IdentityChange,
+  type IdentityErrors,
+  type IdentityField,
+  type IdentitySettings,
+  type IdentitySettingsDetail,
+} from './identity-settings';

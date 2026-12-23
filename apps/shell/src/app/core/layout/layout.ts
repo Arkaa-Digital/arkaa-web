@@ -131,7 +131,7 @@ import { TopBar } from './top-bar';
             [class.w-16]="compactNav()"
           >
             <arkaa-side-nav
-              class="sticky top-14 h-[calc(100vh-56px)]"
+              class="sticky top-14 h-[calc(100vh-56px)]!"
               [items]="menu()"
               [compact]="compactNav()"
               [collapsible]="!tablet()"

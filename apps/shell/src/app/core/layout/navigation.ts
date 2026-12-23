@@ -139,7 +139,14 @@ export const ADMIN_GROUPS: readonly AdminGroup[] = [
     label: 'Security and sign-in',
     description: 'Password rules and single sign-on',
     icon: 'lock',
-    pages: [],
+    pages: [
+      {
+        label: 'Security and sign-in',
+        route: '/admin/security',
+        permission: 'ADMIN.IDENTITY.READ',
+        module: 'IAM',
+      },
+    ],
   },
   {
     id: 'licences',
