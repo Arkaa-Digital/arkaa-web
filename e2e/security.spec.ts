@@ -3,7 +3,7 @@ import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 import { expectAccessible, readyForBaseline, shot } from './visual';
 
-test('tightens the password policy and refuses a sign-in address that does not answer', async ({
+test('shows the password policy read-only and refuses a sign-in address that does not answer', async ({
   page,
 }) => {
   await mockKeycloak(page, 'tenant-admin');
@@ -18,17 +18,16 @@ test('tightens the password policy and refuses a sign-in address that does not a
 
   const minimum = page.getByRole('spinbutton', { name: 'Minimum length' });
   await expect(minimum).toHaveValue('12');
-  await minimum.fill('8');
+  await expect(minimum).toHaveAttribute('readonly', '');
+  await expect(minimum).toHaveAttribute('aria-readonly', 'true');
+
   const save = page.locator('arkaa-save-bar').getByRole('button', { name: 'Save', exact: true });
-  await save.click();
-  await expect(
-    page.getByRole('alert').filter({ hasText: 'Enter a whole number from 12 to 64' }),
-  ).toBeVisible();
-  await minimum.fill('14');
+  await page.getByLabel('Provider name shown on the sign-in page').fill('City Care sign-in');
   await save.click();
   await expect(
     page.getByRole('status').filter({ hasText: 'Security settings saved' }),
   ).toBeVisible();
+  await expect(minimum).toHaveValue('12');
 
   await page.getByLabel('Sign-in address').fill('https://login.down.invalid');
   await save.click();
