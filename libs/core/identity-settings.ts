@@ -125,7 +125,7 @@ export class InMemoryIdentitySettingsApi extends IdentitySettingsApi {
     if (settings.ssoEnabled && new URL(settings.signInAddress).hostname.endsWith('.invalid'))
       throw new IdentitySettingsError(
         'signInAddress',
-        'The sign-in address did not answer. Check it with your IT team; single sign-on stays off.',
+        'The sign-in address did not answer. Check it with your IT team; the stored setting is kept.',
       );
     const at = new Date().toISOString();
     const changes = { ...this.detail.changes };
