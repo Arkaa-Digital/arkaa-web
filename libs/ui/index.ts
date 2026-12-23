@@ -14,7 +14,7 @@ export {
   type TableQuery,
   type TableSource,
 } from './table/data-table';
-export { type Column, toCsv, toXlsx } from './table/export';
+export { type Column, download, toCsv, toXlsx } from './table/export';
 export { Button } from './primitives/button';
 export { StatusChip } from './primitives/status-chip';
 export { Badge } from './primitives/badge';
@@ -35,3 +35,5 @@ export { unsavedChangesGuard } from './form/unsaved-changes.guard';
 export { type HasUnsavedChanges, fieldError } from './form/form-rules';
 export { Icon } from './primitives/icon';
 export { ICON_NAMES, type IconName } from './primitives/icons';
+export { Stepper, stepStates, type StepState } from './primitives/stepper';
+export { Notice } from './primitives/notice';

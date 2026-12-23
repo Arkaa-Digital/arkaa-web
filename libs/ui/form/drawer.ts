@@ -42,7 +42,7 @@ let nextId = 0;
           </button>
         </header>
         <div class="flex-1 overflow-y-auto p-4"><ng-content /></div>
-        <footer class="flex justify-end gap-2 border-t border-border px-4 py-3">
+        <footer class="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
           <ng-content select="[drawer-actions]" />
         </footer>
       </div>

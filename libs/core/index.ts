@@ -308,4 +308,13 @@ export {
   type RelationType,
   type PatientRegistration,
   type PatientSummary,
+  type PatientImportResult,
 } from './patient-directory';
+export {
+  IMPORT_MAX_ROWS,
+  IMPORT_TEMPLATE_HEADERS,
+  type ImportPreview,
+  type ImportProblem,
+  PatientImportFileError,
+  importTemplateCsv,
+} from './patient-import';

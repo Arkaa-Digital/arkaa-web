@@ -7,6 +7,8 @@ import { Icon } from './primitives/icon';
 import { ICON_NAMES } from './primitives/icons';
 import { KpiCard } from './primitives/kpi-card';
 import { Menu } from './primitives/menu';
+import { Notice } from './primitives/notice';
+import { Stepper } from './primitives/stepper';
 import { PageHeader } from './primitives/page-header';
 import { StatusChip } from './primitives/status-chip';
 import { FieldsDemo } from './fields/fields-demo';
@@ -38,6 +40,8 @@ import { TableDemo, VirtualTableDemo } from './table/table-demo';
     Toaster,
     TableDemo,
     VirtualTableDemo,
+    Notice,
+    Stepper,
   ],
   template: `
     <section class="grid gap-4 rounded-card border border-border bg-surface p-6">
@@ -175,6 +179,11 @@ import { TableDemo, VirtualTableDemo } from './table/table-demo';
         <arkaa-kpi-card label="Locked accounts" value="3" [current]="3" [previous]="4" />
         <arkaa-kpi-card label="Facilities" value="5" />
       </div>
+      <h3 class="text-section font-semibold">Steps and notice</h3>
+      <arkaa-stepper label="Import steps" [steps]="steps" [current]="2" />
+      <arkaa-notice title="Only the 1,180 ready rows are imported">
+        Rows with errors and possible duplicates are left out.
+      </arkaa-notice>
       <h3 class="text-section font-semibold">Fields</h3>
       <p class="text-caption text-text-muted">
         Import from <code>@arkaa/ui</code>: <code>arkaa-digits-field</code> (kind mobile, pincode or
@@ -217,6 +226,7 @@ export class UiCatalog {
   protected readonly toasts = inject(Toasts);
   protected readonly confirming = signal(false);
   protected readonly icons = ICON_NAMES;
+  protected readonly steps = ['Template', 'Upload', 'Review', 'Import'];
   protected readonly menuItems = [
     { id: 'edit', label: 'Edit details' },
     { id: 'reset', label: 'Reset password' },

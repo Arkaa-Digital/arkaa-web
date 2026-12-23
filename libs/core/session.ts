@@ -68,6 +68,8 @@ const ADMIN = [
 ];
 
 const FRONT_OFFICE = ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.REG.CREATE'];
+/** Medical records imports patients from earlier systems (PAT-S07); it does not register at the desk. */
+const MEDICAL_RECORDS = ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.PATIENT.IMPORT'];
 
 /** Synthetic data only, until CORE-007 provides GET /session. */
 @Injectable()
@@ -84,7 +86,9 @@ export class MockSessionApi extends SessionApi {
         ? ADMIN
         : claims.roles.includes('front-office')
           ? FRONT_OFFICE
-          : ['HUB.S04.VIEW'],
+          : claims.roles.includes('medical-records')
+            ? MEDICAL_RECORDS
+            : ['HUB.S04.VIEW'],
       licences: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL', 'PAT'],
     });
   }

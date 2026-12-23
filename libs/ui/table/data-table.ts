@@ -11,6 +11,7 @@ import {
   type ElementRef,
   effect,
   input,
+  linkedSignal,
   output,
   signal,
   untracked,
@@ -196,7 +197,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                     [size]="14"
                     [class.rotate-180]="column.ariaSort === 'ascending'"
                   />
-                } @else if (inlineSearch()) {
+                } @else if (inlineSearch() || sortIcons()) {
                   <arkaa-icon name="sort" [size]="14" class="text-text-muted" />
                 }
               </button>
@@ -407,6 +408,10 @@ export class DataTable<T extends object> {
   readonly selectable = input(true);
   /** One-row toolbar (DOC-007 12): field selector, search box, then the projected [table-toolbar] content. */
   readonly inlineSearch = input(false);
+  /** Shows the sort icon on every sortable header, as in DOC-007 12d. */
+  readonly sortIcons = input(false);
+  /** Sort shown on first load, such as rows by number ascending. */
+  readonly initialSort = input<TableSort | null>(null);
   readonly searchPlaceholder = input('Search');
   readonly rowAction = output<{ action: string; row: T }>();
   readonly open = output<T>();
@@ -421,7 +426,7 @@ export class DataTable<T extends object> {
   protected readonly loading = signal(false);
   protected readonly selected = signal(new Set<string>());
   protected readonly error = signal('');
-  protected readonly sort = signal<TableSort | null>(null);
+  protected readonly sort = linkedSignal<TableSort | null>(() => this.initialSort());
   private readonly densityChoice = signal<TableDensity | null>(null);
   protected readonly compact = computed(
     () => (this.densityChoice() ?? this.density()) === 'compact',

@@ -124,4 +124,29 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
       ),
     ).resolves.toMatchObject({ restricted: true });
   });
+
+  it('checks an import file against all records, restricted ones included', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const text = [
+      'First name,Gender,Primary mobile,Age',
+      'Restricted,Other,9000000000,50',
+      'Kavya,Female,9876543210,30',
+    ].join('\n');
+    const preview = await dir.previewImport(text, 'legacy.csv');
+    expect(preview).toMatchObject({ fileName: 'legacy.csv', duplicates: 1 });
+    expect(preview.ready.map((r) => r.firstName)).toEqual(['Kavya']);
+  });
+
+  it('imports ready rows, checks duplicates again and records the file and counts', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const text =
+      'First name,Gender,Primary mobile,Age\nKavya,Female,9876543210,30\nOm,Male,9876500001,40';
+    const preview = await dir.previewImport(text, 'legacy.csv');
+    await dir.register(input());
+    const result = await dir.importPatients(preview);
+    expect(result).toEqual({ imported: 1, skipped: 1 });
+    const om = (await dir.list()).find((p) => p.firstName === 'Om');
+    expect(om).toMatchObject({ active: true, restricted: false, emergency: false });
+    expect(dir.imports).toEqual([{ fileName: 'legacy.csv', imported: 1, at: now.toISOString() }]);
+  });
 });

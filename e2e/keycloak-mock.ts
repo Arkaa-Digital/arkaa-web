@@ -143,7 +143,9 @@ export async function mockSession(page: Page, role: string): Promise<void> {
           ? ADMIN
           : role === 'front-office'
             ? ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.REG.CREATE']
-            : ['HUB.S04.VIEW'],
+            : role === 'medical-records'
+              ? ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.PATIENT.IMPORT']
+              : ['HUB.S04.VIEW'],
         licensedModules: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL', 'PAT'],
       },
     });

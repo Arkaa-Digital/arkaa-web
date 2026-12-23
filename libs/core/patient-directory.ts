@@ -1,3 +1,5 @@
+import { type ImportPreview, previewImport } from './patient-import';
+
 export type PatientGender = 'MALE' | 'FEMALE' | 'OTHER';
 export type PatientTitle = 'MR' | 'MRS' | 'MS' | 'MASTER' | 'BABY' | 'DR';
 export type MaritalStatus = 'SINGLE' | 'MARRIED' | 'DIVORCED' | 'WIDOWED' | 'SEPARATED';
@@ -97,6 +99,19 @@ export abstract class PatientDirectoryApi {
   abstract register(input: PatientRegistration): Promise<PatientSummary>;
   /** Registration fee of the facility in rupees from billing settings, or null when not set. */
   abstract registrationFee(): Promise<number | null>;
+  /** Checks a CSV file for the selected facility (PAT-S07); nothing is stored. */
+  abstract previewImport(text: string, fileName: string): Promise<ImportPreview>;
+  /**
+   * Imports the ready rows of a checked file for the selected facility. Duplicates are checked
+   * again; no OPD visit, bill or fee is created. The service records the import in the audit log.
+   */
+  abstract importPatients(preview: ImportPreview): Promise<PatientImportResult>;
+}
+
+export interface PatientImportResult {
+  imported: number;
+  /** Ready rows that matched a patient registered since the file was checked. */
+  skipped: number;
 }
 
 const days = (now: Date, n: number) => new Date(now.getTime() - n * 86_400_000).toISOString();
@@ -163,6 +178,27 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
   async registrationFee(): Promise<number | null> {
     return 200;
   }
+
+  async previewImport(text: string, fileName: string): Promise<ImportPreview> {
+    return previewImport(text, fileName, this.records, this.now);
+  }
+
+  async importPatients(preview: ImportPreview): Promise<PatientImportResult> {
+    let imported = 0;
+    for (const row of preview.ready) {
+      const exists = this.records.some(
+        (p) => p.primaryMobile === row.primaryMobile && sameName(p.firstName, row.firstName),
+      );
+      if (exists) continue;
+      await this.register(row);
+      imported++;
+    }
+    this.imports.push({ fileName: preview.fileName, imported, at: this.now.toISOString() });
+    return { imported, skipped: preview.ready.length - imported };
+  }
+
+  /** Demo audit trail of imports: file name and row counts only. */
+  readonly imports: { fileName: string; imported: number; at: string }[] = [];
 
   async list(): Promise<PatientSummary[]> {
     return this.records
