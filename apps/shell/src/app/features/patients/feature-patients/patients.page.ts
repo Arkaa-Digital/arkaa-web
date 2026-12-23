@@ -36,6 +36,9 @@ import {
 } from './patients-view';
 import {
   BLOOD_GROUP_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
+  RELATION_OPTIONS,
+  TITLE_OPTIONS,
   duplicateKey,
   duplicateNotice,
   GENDER_OPTIONS,
@@ -116,8 +119,18 @@ import {
         }
         <fieldset class="m-0 grid gap-4 border-0 p-0 sm:grid-cols-2">
           <legend class="mb-3 text-section font-semibold">Basic identity</legend>
+          <arkaa-field label="Title">
+            <select arkaaInput formControlName="title">
+              @for (t of titles; track t.value) {
+                <option [value]="t.value">{{ t.label }}</option>
+              }
+            </select>
+          </arkaa-field>
           <arkaa-field label="First name" [required]="true">
             <input arkaaInput formControlName="firstName" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="Middle name">
+            <input arkaaInput formControlName="middleName" autocomplete="off" />
           </arkaa-field>
           <arkaa-field label="Last name">
             <input arkaaInput formControlName="lastName" autocomplete="off" />
@@ -141,9 +154,26 @@ import {
               }
             </select>
           </arkaa-field>
+          <arkaa-field label="Marital status">
+            <select arkaaInput formControlName="maritalStatus">
+              @for (m of maritalStatuses; track m.value) {
+                <option [value]="m.value">{{ m.label }}</option>
+              }
+            </select>
+          </arkaa-field>
+          <arkaa-field label="Relation">
+            <select arkaaInput formControlName="relationType">
+              @for (r of relations; track r.value) {
+                <option [value]="r.value">{{ r.label }}</option>
+              }
+            </select>
+          </arkaa-field>
+          <arkaa-field label="Relation name">
+            <input arkaaInput formControlName="relationName" autocomplete="off" />
+          </arkaa-field>
         </fieldset>
         <fieldset class="m-0 grid gap-4 border-0 border-t border-border p-0 pt-4 sm:grid-cols-2">
-          <legend class="mb-3 text-section font-semibold">Contact</legend>
+          <legend class="mb-3 text-section font-semibold">Contact and address</legend>
           <arkaa-field
             label="Primary mobile"
             [required]="true"
@@ -151,6 +181,17 @@ import {
             [messages]="{ pattern: 'Enter a 10 digit mobile number' }"
           >
             <input arkaaInput inputmode="tel" formControlName="primaryMobile" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field
+            label="Secondary mobile"
+            [messages]="{ pattern: 'Enter a 10 digit mobile number' }"
+          >
+            <input
+              arkaaInput
+              inputmode="tel"
+              formControlName="secondaryMobile"
+              autocomplete="off"
+            />
           </arkaa-field>
           <arkaa-field label="Email">
             <input arkaaInput type="email" formControlName="email" autocomplete="off" />
@@ -198,6 +239,9 @@ export class PatientsPage {
 
   protected readonly genders = GENDER_OPTIONS;
   protected readonly bloodGroups = BLOOD_GROUP_OPTIONS;
+  protected readonly titles = TITLE_OPTIONS;
+  protected readonly maritalStatuses = MARITAL_STATUS_OPTIONS;
+  protected readonly relations = RELATION_OPTIONS;
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly registering = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -217,6 +261,12 @@ export class PatientsPage {
     primaryMobile: ['', [Validators.required, Validators.pattern(/^\s*\d{5}\s?\d{5}\s*$/)]],
     email: ['', Validators.email],
     bloodGroup: [''],
+    title: [''],
+    middleName: [''],
+    maritalStatus: [''],
+    relationType: [''],
+    relationName: [''],
+    secondaryMobile: ['', Validators.pattern(/^\s*\d{5}\s?\d{5}\s*$/)],
   });
 
   /** Entity state comes from the patient domain store, never held here. */

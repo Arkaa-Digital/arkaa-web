@@ -1,4 +1,7 @@
 export type PatientGender = 'MALE' | 'FEMALE' | 'OTHER';
+export type PatientTitle = 'MR' | 'MRS' | 'MS' | 'MASTER' | 'BABY' | 'DR';
+export type MaritalStatus = 'SINGLE' | 'MARRIED' | 'DIVORCED' | 'WIDOWED' | 'SEPARATED';
+export type RelationType = 'S_O' | 'D_O' | 'W_O' | 'C_O';
 export type BloodGroup =
   'A_POS' | 'A_NEG' | 'B_POS' | 'B_NEG' | 'AB_POS' | 'AB_NEG' | 'O_POS' | 'O_NEG';
 
@@ -32,6 +35,13 @@ export interface PatientRegistration {
   primaryMobile: string;
   email: string | null;
   bloodGroup: BloodGroup | null;
+  /** Optional fields of the registration sheet; a title never sets the gender. */
+  title?: PatientTitle | null;
+  middleName?: string | null;
+  maritalStatus?: MaritalStatus | null;
+  relationType?: RelationType | null;
+  relationName?: string | null;
+  secondaryMobile?: string | null;
   /** Set after the user saw the possible-duplicate notice and chose to register a new patient. */
   allowDuplicate?: boolean;
 }

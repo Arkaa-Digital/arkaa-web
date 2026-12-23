@@ -6,6 +6,9 @@ import {
   duplicateNotice,
   registrationMessage,
   toRegistration,
+  TITLE_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
+  RELATION_OPTIONS,
 } from './register-patient';
 
 const form = {
@@ -17,6 +20,12 @@ const form = {
   primaryMobile: '98765 43210',
   email: '',
   bloodGroup: '',
+  title: '',
+  middleName: '',
+  maritalStatus: '',
+  relationType: '',
+  relationName: '',
+  secondaryMobile: '',
 };
 
 describe('Register patient drawer (DOC-007 12b)', () => {
@@ -30,8 +39,44 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       primaryMobile: '9876543210',
       email: null,
       bloodGroup: null,
+      title: null,
+      middleName: null,
+      maritalStatus: null,
+      relationType: null,
+      relationName: null,
+      secondaryMobile: null,
       allowDuplicate: false,
     });
+  });
+
+  it('carries the other basic identity and contact fields of the registration sheet', () => {
+    const r = toRegistration(
+      {
+        ...form,
+        title: 'MS',
+        middleName: ' Rao ',
+        maritalStatus: 'MARRIED',
+        relationType: 'D_O',
+        relationName: ' Suresh Rao ',
+        secondaryMobile: '91234 56780',
+      },
+      false,
+    );
+    expect(r).toMatchObject({
+      title: 'MS',
+      middleName: 'Rao',
+      maritalStatus: 'MARRIED',
+      relationType: 'D_O',
+      relationName: 'Suresh Rao',
+      secondaryMobile: '9123456780',
+    });
+  });
+
+  it('offers titles, marital status and relation in words, never as codes', () => {
+    for (const list of [TITLE_OPTIONS, MARITAL_STATUS_OPTIONS, RELATION_OPTIONS]) {
+      for (const o of list) expect(o.label).not.toMatch(/_/);
+    }
+    expect(RELATION_OPTIONS.map((o) => o.label)).toContain('S/O');
   });
 
   it('prefers the date of birth over the age and passes the duplicate confirmation', () => {

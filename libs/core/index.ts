@@ -302,6 +302,9 @@ export {
   PatientDirectoryError,
   type PatientDirectoryErrorCode,
   type PatientGender,
+  type PatientTitle,
+  type MaritalStatus,
+  type RelationType,
   type PatientRegistration,
   type PatientSummary,
 } from './patient-directory';

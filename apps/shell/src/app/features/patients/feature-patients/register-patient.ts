@@ -1,9 +1,12 @@
 import type {
   BloodGroup,
+  MaritalStatus,
   PatientDirectoryErrorCode,
   PatientGender,
   PatientRegistration,
   PatientSummary,
+  PatientTitle,
+  RelationType,
 } from '@arkaa/core';
 import { ageSexText, bloodGroupText } from './patients-view';
 
@@ -17,6 +20,12 @@ export interface RegisterPatientForm {
   primaryMobile: string;
   email: string;
   bloodGroup: string;
+  title: string;
+  middleName: string;
+  maritalStatus: string;
+  relationType: string;
+  relationName: string;
+  secondaryMobile: string;
 }
 
 const GROUPS: BloodGroup[] = [
@@ -44,6 +53,34 @@ export const GENDER_OPTIONS: { value: PatientGender; label: string }[] = [
 
 const text = (v: string) => v.trim() || null;
 
+/** Registration sheet options (registration-screen.csv); a title never changes the gender. */
+export const TITLE_OPTIONS: { value: PatientTitle | ''; label: string }[] = [
+  { value: '', label: 'Select' },
+  { value: 'MR', label: 'Mr' },
+  { value: 'MRS', label: 'Mrs' },
+  { value: 'MS', label: 'Ms' },
+  { value: 'MASTER', label: 'Master' },
+  { value: 'BABY', label: 'Baby' },
+  { value: 'DR', label: 'Dr' },
+];
+
+export const MARITAL_STATUS_OPTIONS: { value: MaritalStatus | ''; label: string }[] = [
+  { value: '', label: 'Not recorded' },
+  { value: 'SINGLE', label: 'Single' },
+  { value: 'MARRIED', label: 'Married' },
+  { value: 'DIVORCED', label: 'Divorced' },
+  { value: 'WIDOWED', label: 'Widowed' },
+  { value: 'SEPARATED', label: 'Separated' },
+];
+
+export const RELATION_OPTIONS: { value: RelationType | ''; label: string }[] = [
+  { value: '', label: 'Select' },
+  { value: 'S_O', label: 'S/O' },
+  { value: 'D_O', label: 'D/O' },
+  { value: 'W_O', label: 'W/O' },
+  { value: 'C_O', label: 'C/O' },
+];
+
 /** The registration sent to the patient master; the date of birth wins over the age. */
 export function toRegistration(
   f: RegisterPatientForm,
@@ -60,6 +97,12 @@ export function toRegistration(
     primaryMobile: f.primaryMobile.replace(/\D/g, ''),
     email: text(f.email),
     bloodGroup: (text(f.bloodGroup) as BloodGroup | null) ?? null,
+    title: (text(f.title) as PatientTitle | null) ?? null,
+    middleName: text(f.middleName),
+    maritalStatus: (text(f.maritalStatus) as MaritalStatus | null) ?? null,
+    relationType: (text(f.relationType) as RelationType | null) ?? null,
+    relationName: text(f.relationName),
+    secondaryMobile: text(f.secondaryMobile.replace(/\D/g, '')),
     allowDuplicate,
   };
 }
