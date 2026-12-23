@@ -46,7 +46,7 @@ export function stepRows(run: RunDetail): StepRow[] {
       time: clock(s.at),
       step: s.name,
       result,
-      tone: s.status === 'COMPLETED' ? 'success' : runTone(result),
+      tone: s.status === 'COMPLETED' ? 'done' : runTone(result),
       by: 'System',
     };
   });

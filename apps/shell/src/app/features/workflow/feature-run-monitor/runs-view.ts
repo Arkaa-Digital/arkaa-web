@@ -1,4 +1,4 @@
-import type { RunDetail, RunStatus, RunSummary } from '@arkaa/core';
+import type { RunStatus, RunSummary } from '@arkaa/core';
 import type { FilterChip, StatusTone } from '@arkaa/ui';
 
 /** Run statuses as words (DOC-007 08d); status codes are never shown. */
@@ -41,19 +41,6 @@ export function startedText(iso: string, now = new Date()): string {
   }
   if (days === 1) return 'Yesterday';
   return at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-/** The opened run in words for the drawer: status and each step with its tone. */
-export function runDetailView(run: RunDetail) {
-  const status = STATUS_TEXT[run.status];
-  return {
-    status,
-    tone: runTone(status),
-    steps: run.steps.map((s) => {
-      const text = STATUS_TEXT[s.status];
-      return { name: s.name, status: text, tone: runTone(text), error: s.error };
-    }),
-  };
 }
 
 /** One row of the Runs table. */
