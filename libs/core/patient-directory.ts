@@ -57,6 +57,8 @@ export interface PatientRegistration {
   occupation?: string | null;
   /** Free text that starts the allergy list in the clinical record. */
   allergies?: string | null;
+  /** Design 12b checkbox; when false the permanent address is collected separately. */
+  permanentAddressSameAsPresent?: boolean;
   /** Clinical flags of design 12b; VIP and medico-legal make the record restricted. */
   emergency?: boolean;
   medicoLegal?: boolean;

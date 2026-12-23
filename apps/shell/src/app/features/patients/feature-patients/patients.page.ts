@@ -228,6 +228,23 @@ import {
           >
             <input arkaaInput inputmode="numeric" formControlName="pincode" autocomplete="off" />
           </arkaa-field>
+          <label class="flex items-center gap-3 sm:col-span-2">
+            <input
+              type="checkbox"
+              class="size-4 accent-primary"
+              formControlName="permanentAddressSameAsPresent"
+            />
+            <span class="text-body font-semibold">
+              Permanent address is the same as present address
+            </span>
+          </label>
+        </fieldset>
+        <fieldset class="m-0 grid gap-2 border-0 border-t border-border p-0 pt-4">
+          <legend class="mb-3 text-section font-semibold">Identity documents</legend>
+          <p class="m-0 text-caption text-text-muted">
+            Aadhaar, passport, PAN and ABHA are recorded once the patient record stores them
+            encrypted and masked; they are not entered here yet.
+          </p>
         </fieldset>
         <fieldset class="m-0 grid gap-4 border-0 border-t border-border p-0 pt-4 sm:grid-cols-2">
           <legend class="mb-3 text-section font-semibold">Demographics</legend>
@@ -354,6 +371,7 @@ export class PatientsPage {
     emergency: [false],
     medicoLegal: [false],
     vip: [false],
+    permanentAddressSameAsPresent: [true],
     title: [''],
     middleName: [''],
     maritalStatus: [''],

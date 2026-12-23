@@ -42,6 +42,7 @@ const form = {
   emergency: false,
   medicoLegal: false,
   vip: false,
+  permanentAddressSameAsPresent: true,
 };
 
 describe('Register patient drawer (DOC-007 12b)', () => {
@@ -70,6 +71,7 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       emergency: false,
       medicoLegal: false,
       vip: false,
+      permanentAddressSameAsPresent: true,
       allowDuplicate: false,
     });
   });
@@ -121,6 +123,12 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       pincode: '411038',
     });
     expect(STATE_OPTIONS[0]).toEqual({ value: '', label: 'Select' });
+  });
+
+  it('records whether the permanent address is the same as the present address', () => {
+    expect(toRegistration(form, false).permanentAddressSameAsPresent).toBe(true);
+    const r = toRegistration({ ...form, permanentAddressSameAsPresent: false }, false);
+    expect(r.permanentAddressSameAsPresent).toBe(false);
   });
 
   it('carries demographics and the allergies that start the clinical allergy list', () => {

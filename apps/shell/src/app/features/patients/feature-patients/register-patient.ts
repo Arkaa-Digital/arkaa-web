@@ -41,6 +41,7 @@ export interface RegisterPatientForm {
   emergency: boolean;
   medicoLegal: boolean;
   vip: boolean;
+  permanentAddressSameAsPresent: boolean;
 }
 
 const GROUPS: BloodGroup[] = [
@@ -203,6 +204,7 @@ export function toRegistration(
     emergency: f.emergency,
     medicoLegal: f.medicoLegal,
     vip: f.vip,
+    permanentAddressSameAsPresent: f.permanentAddressSameAsPresent,
     allowDuplicate,
   };
 }
