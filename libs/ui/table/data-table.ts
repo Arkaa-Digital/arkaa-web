@@ -21,7 +21,7 @@ import { Icon } from '../primitives/icon';
 import { Menu, type MenuItem } from '../primitives/menu';
 import { StatusChip } from '../primitives/status-chip';
 import { type Column, download, toCsv, toXlsx } from './export';
-import { columnMenu, toggleColumn, visibleColumns } from './table-columns';
+import { columnMenu, rowSpan, toggleColumn, visibleColumns } from './table-columns';
 import { buildQuery, type TableQuery, viewOrder } from './table-query';
 import { ariaSort, nextSort, type TableSort } from './table-sort';
 
@@ -427,8 +427,11 @@ export class DataTable<T extends object> {
     () => (this.densityChoice() ?? this.density()) === 'compact',
   );
   protected readonly skeleton = [1, 2, 3, 4, 5];
-  protected readonly span = computed(
-    () => this.shown().length + 1 + (this.rowActions().length ? 1 : 0),
+  protected readonly span = computed(() =>
+    rowSpan(this.shown().length, {
+      selection: !this.plain() && this.selectable(),
+      actions: this.rowActions().length > 0,
+    }),
   );
   protected readonly rowHeight = computed(() => (this.compact() ? 32 : 40));
   protected readonly headerOffset = signal(0);
