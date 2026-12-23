@@ -145,7 +145,8 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
     if (existing && !input.allowDuplicate)
       // A restricted record is never revealed through the notice.
       throw new PatientDirectoryError('possible-duplicate', existing.restricted ? null : existing);
-    const { allowDuplicate: _allow, ...fields } = input;
+    const fields = { ...input };
+    delete fields.allowDuplicate;
     const uhid = String(Math.max(...this.records.map((p) => Number(p.uhid))) + 1);
     const created: PatientSummary = {
       ...fields,
