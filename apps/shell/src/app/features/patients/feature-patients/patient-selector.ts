@@ -20,8 +20,12 @@ export interface SelectorRow {
   ageSex: string;
   mobile: string;
   lastVisit: string;
+  /** ISO time behind "Last visit", for sorting; empty when there was no visit. */
+  lastVisitAt: string;
   visits: string;
+  visitCount: number;
   dues: string;
+  duesRupees: number;
 }
 
 const RELATION: Record<RelationType, string> = { S_O: 'S/O', D_O: 'D/O', W_O: 'W/O', C_O: 'C/O' };
@@ -64,8 +68,11 @@ export function selectorRow(p: PatientSummary, now = new Date()): SelectorRow {
     ageSex: ageSexText(p, now),
     mobile: maskMobile(p.primaryMobile),
     lastVisit: p.lastVisitAt ? dateText(p.lastVisitAt) : 'No visits',
+    lastVisitAt: p.lastVisitAt ?? '',
     visits: String(p.visitCount ?? 0),
+    visitCount: p.visitCount ?? 0,
     dues: p.duesRupees ? `₹ ${p.duesRupees.toLocaleString('en-IN')}` : 'None',
+    duesRupees: p.duesRupees ?? 0,
   };
 }
 
@@ -76,10 +83,12 @@ export function selectorColumns(canViewDues: boolean): Column<SelectorRow>[] {
     { key: 'name', header: 'Name', sub: 'relation' },
     { key: 'ageSex', header: 'Age / Sex' },
     { key: 'mobile', header: 'Mobile' },
-    { key: 'lastVisit', header: 'Last visit' },
-    { key: 'visits', header: 'Visits' },
+    { key: 'lastVisit', header: 'Last visit', sortKey: 'lastVisitAt' },
+    { key: 'visits', header: 'Visits', sortKey: 'visitCount' },
   ];
-  return canViewDues ? [...columns, { key: 'dues', header: 'Dues' }] : columns;
+  return canViewDues
+    ? [...columns, { key: 'dues', header: 'Dues', sortKey: 'duesRupees' }]
+    : columns;
 }
 
 export function matchText(count: number, text: string, facility: string): string {

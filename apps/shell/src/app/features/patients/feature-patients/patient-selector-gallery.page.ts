@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import type { PatientSummary } from '@arkaa/core';
+import { InMemoryPatientDirectory, PatientDirectoryApi, type PatientSummary } from '@arkaa/core';
 import { Button } from '@arkaa/ui';
+import { PatientDirectoryStore } from '../data-access';
 import { PatientSelectorDialog } from './patient-selector.dialog';
 
 /**
@@ -11,6 +12,11 @@ import { PatientSelectorDialog } from './patient-selector.dialog';
   selector: 'arkaa-patient-selector-gallery',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Button, PatientSelectorDialog],
+  // Always the synthetic directory: the gallery is outside sign-in and never reads real patients.
+  providers: [
+    { provide: PatientDirectoryApi, useFactory: () => new InMemoryPatientDirectory() },
+    PatientDirectoryStore,
+  ],
   template: `
     <section class="grid gap-4 rounded-card border border-border bg-surface p-6">
       <h2 class="m-0 text-page font-semibold">Patient selector</h2>

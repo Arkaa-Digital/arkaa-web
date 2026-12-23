@@ -69,8 +69,10 @@ import {
           [rowKey]="key"
           [rowLabel]="name"
           [plain]="true"
+          [flush]="true"
           [single]="true"
           [sortIcons]="true"
+          [initialSort]="byLastVisit"
           maxHeight="none"
           (selectionChange)="chosen.set($event[0] ?? null)"
           (open)="choose($event)"
@@ -133,6 +135,7 @@ export class PatientSelectorDialog {
     matchText(this.matches().length, this.text(), this.facility()),
   );
   protected readonly selectText = computed(() => selectLabel(this.chosen()));
+  protected readonly byLastVisit = { key: 'lastVisit', direction: 'desc' } as const;
   protected readonly key = (row: SelectorRow) => row.id;
   protected readonly name = (row: SelectorRow) => row.name;
   protected readonly source = async () => ({ rows: this.rows(), nextCursor: null });

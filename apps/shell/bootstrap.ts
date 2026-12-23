@@ -108,7 +108,6 @@ bootstrapApplication(Shell, {
           },
           {
             path: 'patient-selector',
-            providers: PATIENTS_ROUTE_PROVIDERS,
             loadComponent: patientSelectorGalleryPage,
           },
         ],

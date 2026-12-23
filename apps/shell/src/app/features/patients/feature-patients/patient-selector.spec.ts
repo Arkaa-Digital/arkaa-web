@@ -95,14 +95,26 @@ describe('patient selector (PAT-S09, design 12e)', () => {
       ageSex: '58 Y / M',
       mobile: '99XXXXXX43',
       lastVisit: '19 Dec 2026',
+      lastVisitAt: '2026-12-19T10:00:00Z',
       visits: '3',
+      visitCount: 3,
       dues: '₹ 450',
+      duesRupees: 450,
     });
     expect(selectorRow(patient(), now)).toMatchObject({
       relation: '',
       lastVisit: 'No visits',
       visits: '0',
       dues: 'None',
+    });
+  });
+
+  it('sorts last visit, visits and dues by their values, not their text', () => {
+    const sortKeys = Object.fromEntries(selectorColumns(true).map((c) => [c.key, c.sortKey]));
+    expect(sortKeys).toMatchObject({
+      lastVisit: 'lastVisitAt',
+      visits: 'visitCount',
+      dues: 'duesRupees',
     });
   });
 
