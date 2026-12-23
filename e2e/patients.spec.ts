@@ -113,7 +113,10 @@ async function openImportReview(page: Page) {
   const drawer = page.getByRole('dialog', { name: 'Import patients' });
   await drawer.getByRole('button', { name: 'Next' }).click();
   await drawer.getByLabel('CSV file').setInputFiles(IMPORT_FILE);
-  await expect(drawer.getByRole('table', { name: 'Rows not imported' })).toBeVisible();
+  // Rows loaded, not the loading placeholder, before any check or screenshot.
+  await expect(drawer.getByRole('table', { name: 'Rows not imported' })).toContainText(
+    'Matches an existing patient; not imported',
+  );
   return drawer;
 }
 
