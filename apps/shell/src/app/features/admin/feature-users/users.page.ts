@@ -125,7 +125,7 @@ const ERROR_FIELD: Partial<Record<UserErrorCode, 'name' | 'email' | 'role' | 'fa
         [rowKey]="rowKey"
         [rowLabel]="rowName"
         [searchTypes]="searchTypes"
-        [rowActions]="canManage() ? rowActions : []"
+        [rowActions]="canManage() ? rowActions : viewActions"
         maxHeight="none"
         (rowAction)="act($event.action, $event.row.user)"
         (open)="show($event.user)"
@@ -165,10 +165,8 @@ const ERROR_FIELD: Partial<Record<UserErrorCode, 'name' | 'email' | 'role' | 'fa
                 </div>
                 <button
                   arkaaButton
-                  variant="secondary"
+                  [variant]="item.danger ? 'danger-outline' : 'secondary'"
                   type="button"
-                  [class.text-error]="item.danger"
-                  [class.border-error]="item.danger"
                   (click)="choose(user, item)"
                 >
                   {{ item.button }}
@@ -202,8 +200,7 @@ const ERROR_FIELD: Partial<Record<UserErrorCode, 'name' | 'email' | 'role' | 'fa
       [message]="confirming()?.text?.message ?? ''"
       [confirmLabel]="confirming()?.text?.confirmLabel ?? 'Confirm'"
       [destructive]="confirming()?.item?.danger ?? false"
-      [open]="!!confirming()"
-      (openChange)="$event || confirming.set(null)"
+      [(open)]="confirmOpen"
       (confirmed)="confirmed()"
     />
 
@@ -280,6 +277,7 @@ export class Users {
     item: AccountItem;
     text: ReturnType<typeof confirmation>;
   } | null>(null);
+  protected readonly confirmOpen = signal(false);
   protected readonly items = accountItems;
   protected readonly shownStatus = computed(() => {
     const user = this.shown();
@@ -313,7 +311,9 @@ export class Users {
     { key: 'status', header: 'Status', tone: (value) => userTone(String(value)) },
   ];
   protected readonly searchTypes = [{ code: 'text', label: 'Name or email' }];
+  protected readonly viewActions: MenuItem[] = [{ id: 'open', label: 'View account' }];
   protected readonly rowActions: MenuItem[] = [
+    ...this.viewActions,
     { id: 'enable', label: 'Enable' },
     { id: 'disable', label: 'Disable', danger: true },
   ];
@@ -380,6 +380,7 @@ export class Users {
   protected choose(user: UserSummary, item: AccountItem) {
     if (item.confirm) {
       this.confirming.set({ user, item, text: confirmation(item.action, user) });
+      this.confirmOpen.set(true);
       return;
     }
     void this.perform(user, item.action);
@@ -404,6 +405,10 @@ export class Users {
   }
 
   protected async act(action: string, user: UserSummary) {
+    if (action === 'open') {
+      this.show(user);
+      return;
+    }
     if (action === 'disable' && user.status === 'DISABLED') {
       this.toasts.show('info', `${user.name} is already disabled`);
       return;

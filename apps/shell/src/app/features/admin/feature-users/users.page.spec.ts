@@ -161,6 +161,7 @@ describe('user rows', () => {
     it('shows the actions of a locked user and unlocks without asking', async () => {
       const { s, toasts } = screen();
       await open(s, 'ward.clerk');
+      expect(userStatus(s.run.shown()!)).toBe('Locked');
       expect(s.run.items().map((i) => i.button)).toEqual([
         'Unlock',
         'Send reset link',

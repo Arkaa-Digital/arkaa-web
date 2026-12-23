@@ -47,7 +47,8 @@ export interface UserRow {
 
 /** BR-IAM-08: a user without an active role cannot sign in; the status says so. */
 export function userStatus(user: UserSummary): string {
-  if (user.status !== 'DISABLED' && !canSignIn(user)) return 'No active role';
+  if ((user.status === 'ACTIVE' || user.status === 'INVITED') && !canSignIn(user))
+    return 'No active role';
   return STATUS_TEXT[user.status];
 }
 

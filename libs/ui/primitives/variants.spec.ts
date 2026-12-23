@@ -9,6 +9,7 @@ describe('button classes', () => {
     expect(buttonClasses('secondary', 'default', false)).toContain('border-border-strong');
     expect(buttonClasses('ghost', 'default', false)).toContain('bg-transparent');
     expect(buttonClasses('danger', 'default', false)).toContain('bg-error');
+    expect(buttonClasses('danger-outline', 'default', false)).toContain('border-error');
   });
 
   it('keeps quiet buttons in text colour and marks an open panel with the accent wash', () => {
