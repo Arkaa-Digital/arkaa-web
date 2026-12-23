@@ -21,6 +21,17 @@ class Screen extends Users {
     start: () => this.startInvite(),
     send: () => this.send(),
     act: (action: string, user: UserSummary) => this.act(action, user),
+    show: (user: UserSummary) => this.show(user),
+    items: () => (this.shown() ? this.items(this.shown()!) : []),
+    choose: (action: string) =>
+      this.choose(
+        this.shown()!,
+        this.items(this.shown()!).find((i) => i.action === action)!,
+      ),
+    confirmed: () => this.confirmed(),
+    confirming: () => this.confirming(),
+    shown: () => this.shown(),
+    canManage: () => this.canManage(),
   };
 }
 
@@ -29,8 +40,9 @@ const FACILITIES = [
   { id: '0190a000-0000-7000-8000-000000000002', name: 'City Clinic' },
 ];
 
-function screen() {
+function screen(permissions = ['ADMIN.IDENTITY.READ', 'ADMIN.IDENTITY.MANAGE']) {
   const session = {
+    permissions: signal(permissions),
     facilities: { available: signal(FACILITIES), current: signal(FACILITIES[0]) },
   } as unknown as ShellSession;
   const toasts = { show: vi.fn() };
@@ -136,6 +148,83 @@ describe('user rows', () => {
   it('counts users per status for the chips', () => {
     expect(
       statusChips([user, { ...user, id: 'u2', status: 'INVITED' }]).map((c) => c.count),
-    ).toEqual([2, 1, 1, 0]);
+    ).toEqual([2, 1, 1, 0, 0]);
+  });
+
+  describe('user drawer account actions (DOC-007 04c, 04d)', () => {
+    const open = async (s: Screen, login: string) => {
+      const { rows } = await s.run.source(login);
+      s.run.show(rows[0]!.user);
+    };
+    const flush = () => new Promise((r) => setTimeout(r));
+
+    it('shows the actions of a locked user and unlocks without asking', async () => {
+      const { s, toasts } = screen();
+      await open(s, 'ward.clerk');
+      expect(userStatus(s.run.shown()!)).toBe('Locked');
+      expect(s.run.items().map((i) => i.button)).toEqual([
+        'Unlock',
+        'Send reset link',
+        'Disable user',
+      ]);
+      s.run.choose('unlock');
+      await flush();
+      expect(s.run.shown()?.status).toBe('ACTIVE');
+      expect(toasts.show).toHaveBeenCalledWith('success', 'Ward Clerk unlocked');
+    });
+
+    it('sends a reset link and says where, never showing a password', async () => {
+      const { s, toasts } = screen();
+      await open(s, 'doctor.one');
+      s.run.choose('send-reset');
+      await flush();
+      expect(toasts.show).toHaveBeenCalledWith(
+        'success',
+        'Password reset link sent to doctor.one@example.test',
+      );
+      expect(JSON.stringify(toasts.show.mock.calls)).not.toMatch(/password:/i);
+    });
+
+    it('asks before disabling and does nothing until confirmed', async () => {
+      const { s, toasts } = screen();
+      await open(s, 'doctor.one');
+      s.run.choose('disable');
+      expect(s.run.confirming()?.text.title).toBe('Disable Doctor One?');
+      expect(s.run.shown()?.status).toBe('ACTIVE');
+      await s.run.confirmed();
+      expect(s.run.shown()?.status).toBe('DISABLED');
+      expect(toasts.show).toHaveBeenCalledWith('success', 'Doctor One disabled');
+      expect(s.run.items().map((i) => i.button)).toEqual(['Enable user']);
+    });
+
+    it('offers resend and cancel for an invited user; cancelling keeps the user disabled', async () => {
+      const { s } = screen();
+      s.run.start();
+      s.state.invite.setValue({
+        name: 'Invited Two',
+        email: 'invited.two@example.test',
+        role: 'nurse',
+        facilityId: FACILITIES[0]!.id,
+      });
+      await s.run.send();
+      await open(s, 'invited.two');
+      expect(s.run.items().map((i) => i.action)).toEqual([
+        'resend-invitation',
+        'cancel-invitation',
+      ]);
+      s.run.choose('cancel-invitation');
+      await s.run.confirmed();
+      expect(s.run.shown()?.status).toBe('DISABLED');
+    });
+
+    it('is read-only without the identity management permission', async () => {
+      const { s, toasts } = screen(['ADMIN.IDENTITY.READ']);
+      await open(s, 'ward.clerk');
+      expect(s.run.canManage()).toBe(false);
+      s.run.choose('unlock');
+      await flush();
+      expect(s.run.shown()?.status).toBe('LOCKED');
+      expect(toasts.show).not.toHaveBeenCalled();
+    });
   });
 });

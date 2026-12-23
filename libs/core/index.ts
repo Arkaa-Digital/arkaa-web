@@ -172,6 +172,9 @@ export {
 } from './organisation';
 export { localDate } from './local-date';
 export {
+  type AccountAction,
+  type AccountAuditEntry,
+  accountActions,
   canSignIn,
   InMemoryUserApi,
   ROLE_CODES,
