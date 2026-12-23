@@ -1,95 +1,151 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { maskPayload, type RunDetail, RunMonitorError, type RunStatus } from '@arkaa/core';
-import { Drawer } from '@arkaa/ui';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { maskPayload, type RunDetail, RunMonitorError } from '@arkaa/core';
+import {
+  Button,
+  type Column,
+  DataTable,
+  Drawer,
+  FilterChips,
+  Icon,
+  type MenuItem,
+  PageHeader,
+  StatusChip,
+  type TableQuery,
+} from '@arkaa/ui';
 import { RunMonitorStore } from '../data-access';
+import {
+  applyChip,
+  matchesRun,
+  runChips,
+  type RunRow,
+  runRow,
+  runDetailView,
+  runTone,
+} from './runs-view';
 
-const field = 'min-h-10 rounded border border-border bg-surface px-2';
-
-/** HUB-S03 run monitor: runs by status, step history, masked payload, retry and cancel. */
+/** HUB-S03 Runs per DOC-007 08d: search, quick filters, every run in words; detail in a drawer. */
 @Component({
   selector: 'arkaa-run-monitor',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Drawer],
+  imports: [Button, DataTable, Drawer, FilterChips, Icon, PageHeader, StatusChip],
   template: `
-    <section class="grid max-w-5xl gap-6 p-6">
-      <div class="flex items-center gap-4">
-        <h1 class="text-page font-semibold">Run monitor</h1>
-        <label class="ml-auto flex items-center gap-2">
-          Status
-          <select [class]="field" (change)="filter($any($event.target).value)">
-            <option value="">All</option>
-            @for (s of statuses; track s) {
-              <option [value]="s">{{ s }}</option>
-            }
-          </select>
-        </label>
+    <arkaa-page-header
+      title="Workflows"
+      description="Approval and care pathways the system follows, and how each run went."
+    >
+      <button actions arkaaButton type="button" (click)="newWorkflow()">
+        <arkaa-icon name="add" [size]="18" />New workflow
+      </button>
+    </arkaa-page-header>
+    <section class="rounded-card border border-border bg-surface">
+      <div class="border-b border-border px-4 py-3">
+        <arkaa-filter-chips
+          label="Runs"
+          [chips]="chips()"
+          [selected]="chip()"
+          (selectedChange)="filter($event)"
+        />
       </div>
-      @if (message()) {
-        <p role="status">{{ message() }}</p>
-      }
-      <table class="text-left" aria-label="Workflow runs">
-        <thead>
-          <tr>
-            <th class="pr-4">Workflow</th>
-            <th class="pr-4">Version</th>
-            <th class="pr-4">Status</th>
-            <th class="pr-4">Started</th>
-            <th class="pr-4">Trigger event</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of runs(); track r.id) {
-            <tr>
-              <td>{{ r.workflow }}</td>
-              <td class="tabular-nums">{{ r.version }}</td>
-              <td>{{ r.status }}</td>
-              <td class="tabular-nums">{{ r.startedAt }}</td>
-              <td>{{ r.triggerEventId }}</td>
-              <td><button type="button" (click)="open(r.id)">Open</button></td>
-            </tr>
-          }
-        </tbody>
-      </table>
-      <arkaa-drawer [title]="'Run ' + (selected()?.id ?? '')" [(open)]="drawerOpen">
-        @if (selected(); as run) {
-          <p>{{ run.workflow }} v{{ run.version }}, {{ run.status }}, attempt {{ run.attempt }}</p>
-          <ol class="grid gap-1" aria-label="Step history">
-            @for (step of run.steps; track step.name) {
-              <li>
-                {{ step.name }}: {{ step.status }}
-                @if (step.error) {
-                  ({{ step.error }})
-                }
-              </li>
-            }
-          </ol>
-          <h3 class="font-semibold">Payload (patient data masked)</h3>
-          <pre class="overflow-x-auto">{{ payload() }}</pre>
-        }
-        @if (selected()?.status === 'FAILED') {
-          <button drawer-actions type="button" class="min-h-10 px-3" (click)="retry()">
-            Retry run
-          </button>
-        }
-        @if (selected()?.status === 'RUNNING') {
-          <button drawer-actions type="button" class="min-h-10 px-3" (click)="cancel()">
-            Cancel run
-          </button>
-        }
-      </arkaa-drawer>
+      <arkaa-data-table
+        label="Workflow runs"
+        [columns]="columns"
+        [source]="source"
+        [rowKey]="key"
+        [rowLabel]="name"
+        [searchTypes]="searchTypes"
+        [rowActions]="rowActions"
+        maxHeight="none"
+        (open)="open($event.id)"
+        (rowAction)="open($event.row.id)"
+      />
     </section>
+    @if (message()) {
+      <p role="status" class="mt-3">{{ message() }}</p>
+    }
+
+    <arkaa-drawer [title]="selected()?.workflow ?? 'Run'" [(open)]="drawerOpen">
+      @if (detail(); as view) {
+        <p class="m-0 mb-3 flex items-center gap-2">
+          <arkaa-status-chip [tone]="view.tone">{{ view.status }}</arkaa-status-chip>
+          <span class="text-text-muted"
+            >Version {{ view.version }}, attempt {{ view.attempt }}</span
+          >
+        </p>
+        <h3 class="m-0 mb-2 font-semibold">Steps</h3>
+        <ol class="m-0 mb-4 grid list-none gap-2 p-0" aria-label="Step history">
+          @for (step of view.steps; track step.name) {
+            <li class="rounded border border-border p-3">
+              <span class="flex items-center gap-2">
+                <span class="font-medium">{{ step.name }}</span>
+                <arkaa-status-chip class="ml-auto" [tone]="step.tone">{{
+                  step.status
+                }}</arkaa-status-chip>
+              </span>
+              @if (step.error) {
+                <span class="text-caption text-text-muted">{{ step.error }}</span>
+              }
+            </li>
+          }
+        </ol>
+        <h3 class="m-0 mb-2 font-semibold">Data (patient details hidden)</h3>
+        <pre class="m-0 overflow-x-auto rounded bg-surface-muted p-3 text-caption">{{
+          payload()
+        }}</pre>
+      }
+      @if (selected()?.status === 'FAILED') {
+        <button drawer-actions arkaaButton type="button" (click)="retry()">Retry run</button>
+      }
+      @if (selected()?.status === 'RUNNING') {
+        <button drawer-actions arkaaButton variant="secondary" type="button" (click)="cancel()">
+          Cancel run
+        </button>
+      }
+    </arkaa-drawer>
   `,
 })
 export class RunMonitor {
   private readonly store = inject(RunMonitorStore);
-  protected readonly field = field;
-  protected readonly statuses: RunStatus[] = ['RUNNING', 'FAILED', 'COMPLETED', 'CANCELLED'];
+  private readonly router = inject(Router, { optional: true });
+  private readonly table = viewChild(DataTable);
+
   /** Entity state comes from the workflow domain store, never held here. */
   protected readonly runs = this.store.entities;
   protected readonly selected = this.store.selected;
+  protected readonly chip = signal('');
+  protected readonly chips = computed(() => runChips(this.runs()));
   protected readonly drawerOpen = signal(false);
   protected readonly message = signal('');
+  protected readonly key = (row: RunRow) => row.id;
+  protected readonly name = (row: RunRow) => `${row.workflow} ${row.subject}`.trim();
+  protected readonly columns: Column<RunRow>[] = [
+    { key: 'workflow', header: 'Workflow' },
+    { key: 'subject', header: 'For' },
+    { key: 'step', header: 'Current step' },
+    { key: 'started', header: 'Started' },
+    { key: 'status', header: 'Status', tone: (value) => runTone(String(value)) },
+  ];
+  protected readonly searchTypes = [{ code: 'ALL', label: 'Workflow, patient or bill' }];
+  protected readonly rowActions: MenuItem[] = [{ id: 'open', label: 'Open' }];
+  /** Rows shown for the current chip and search text, newest first as the API returns them. */
+  protected readonly source = async ({ text }: TableQuery) => {
+    const now = new Date();
+    const rows = applyChip(this.runs(), this.chip(), now)
+      .filter((r) => matchesRun(r, text))
+      .map((r) => runRow(r, now));
+    return { rows, nextCursor: null };
+  };
+  protected readonly detail = computed(() => {
+    const run = this.selected();
+    return run ? { ...runDetailView(run), version: run.version, attempt: run.attempt } : null;
+  });
   /** BR-HUB-06: only the masked copy ever reaches the template. */
   protected readonly payload = computed(() => {
     const run = this.selected();
@@ -97,11 +153,12 @@ export class RunMonitor {
   });
 
   constructor() {
-    void this.store.load();
+    void this.store.load().then(() => this.table()?.reload());
   }
 
-  protected async filter(status: RunStatus | '') {
-    await this.store.filter(status);
+  protected filter(chip: string): void {
+    this.chip.set(this.chip() === chip ? '' : chip);
+    this.table()?.reload();
   }
 
   protected async open(id: string) {
@@ -110,12 +167,16 @@ export class RunMonitor {
     this.drawerOpen.set(true);
   }
 
+  protected async newWorkflow(): Promise<void> {
+    await this.router?.navigate(['/admin/workflows']);
+  }
+
   protected async retry() {
     const run = this.selected();
     if (!run) return;
     await this.act(
       () => this.store.retry(run.id),
-      (r) => `Run ${r.id} retried (attempt ${r.attempt}).`,
+      (r) => `${r.workflow} started again (attempt ${r.attempt}).`,
     );
   }
 
@@ -124,7 +185,7 @@ export class RunMonitor {
     if (!run) return;
     await this.act(
       () => this.store.cancel(run.id),
-      (r) => `Run ${r.id} cancelled.`,
+      (r) => `${r.workflow} stopped.`,
     );
   }
 
@@ -132,10 +193,11 @@ export class RunMonitor {
     try {
       const updated = await call();
       this.message.set(done(updated));
+      this.table()?.reload();
     } catch (e) {
       this.message.set(
         e instanceof RunMonitorError && e.code === 'not-allowed'
-          ? 'Only failed runs can be retried and running runs cancelled'
+          ? 'Only failed runs can be started again and running runs stopped'
           : 'Could not update the run; try again',
       );
     }
