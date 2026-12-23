@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import {
+  InMemoryPatientDirectory,
+  PatientDirectoryError,
+  type PatientRegistration,
+} from './patient-directory';
+
+const now = new Date(2026, 11, 23, 10, 0);
+
+const input = (over: Partial<PatientRegistration> = {}): PatientRegistration => ({
+  firstName: 'Kavya',
+  lastName: 'Rao',
+  gender: 'FEMALE',
+  dateOfBirth: '1994-05-10',
+  ageYears: null,
+  primaryMobile: '9876543210',
+  email: null,
+  bloodGroup: null,
+  ...over,
+});
+
+describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
+  it('lists synthetic patients and never returns restricted records', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const list = await dir.list();
+    expect(list.length).toBeGreaterThan(0);
+    expect(list.every((p) => !p.restricted)).toBe(true);
+  });
+
+  it('registers a patient with the next UHID, active, dated now', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const before = await dir.list();
+    const created = await dir.register(input());
+    expect(Number(created.uhid)).toBe(Math.max(...before.map((p) => Number(p.uhid))) + 1);
+    expect(created).toMatchObject({ firstName: 'Kavya', active: true, restricted: false });
+    expect(created.registeredAt).toBe(now.toISOString());
+    expect((await dir.list()).map((p) => p.id)).toContain(created.id);
+  });
+
+  it('requires a first name, a 10-digit mobile and a date of birth or age', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    await expect(dir.register(input({ firstName: ' ' }))).rejects.toMatchObject({
+      code: 'first-name-required',
+    });
+    await expect(dir.register(input({ primaryMobile: '98765' }))).rejects.toMatchObject({
+      code: 'mobile-invalid',
+    });
+    await expect(dir.register(input({ dateOfBirth: null, ageYears: null }))).rejects.toBeInstanceOf(
+      PatientDirectoryError,
+    );
+    await expect(dir.register(input({ dateOfBirth: '2027-01-01' }))).rejects.toMatchObject({
+      code: 'date-of-birth-future',
+    });
+  });
+
+  it('refuses a likely duplicate: same mobile and same first name', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    await dir.register(input());
+    await expect(dir.register(input({ lastName: 'R' }))).rejects.toMatchObject({
+      code: 'possible-duplicate',
+    });
+    await expect(dir.register(input({ firstName: 'Anil' }))).resolves.toBeTruthy();
+  });
+
+  it('finds a patient by id, but not a restricted one', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const [first] = await dir.list();
+    expect((await dir.get(first.id))?.uhid).toBe(first.uhid);
+    expect(await dir.get('p-restricted')).toBeNull();
+  });
+});

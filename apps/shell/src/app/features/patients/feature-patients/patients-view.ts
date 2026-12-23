@@ -1,28 +1,7 @@
+import type { BloodGroup, PatientGender, PatientSummary } from '@arkaa/core';
 import type { FilterChip } from '@arkaa/ui';
 
-export type PatientGender = 'MALE' | 'FEMALE' | 'OTHER';
-export type BloodGroup =
-  'A_POS' | 'A_NEG' | 'B_POS' | 'B_NEG' | 'AB_POS' | 'AB_NEG' | 'O_POS' | 'O_NEG';
-
-/** What the patient list needs from the patient master (CORE-019); in-memory until it merges. */
-export interface PatientSummary {
-  id: string;
-  uhid: string;
-  firstName: string;
-  lastName: string | null;
-  email: string | null;
-  dateOfBirth: string | null;
-  ageYears: number | null;
-  gender: PatientGender;
-  primaryMobile: string;
-  bloodGroup: BloodGroup | null;
-  registeredAt: string;
-  active: boolean;
-  /** VIP, medico-legal or restricted: never listed (owner-delegated decision, CORE-019). */
-  restricted: boolean;
-  allergy: boolean;
-  emergency: boolean;
-}
+export type { PatientSummary };
 
 /** One row of the Patients table (DOC-007 12); no internal codes. */
 export interface PatientRow {
@@ -50,7 +29,7 @@ export function maskMobile(mobile: string): string {
 
 function ageYears(p: PatientSummary, now: Date): number | null {
   if (!p.dateOfBirth) return p.ageYears;
-  const [y, m, d] = p.dateOfBirth.split('-').map(Number);
+  const [y = 0, m = 1, d = 1] = p.dateOfBirth.split('-').map(Number);
   let age = now.getFullYear() - y;
   if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1;
   return age;

@@ -1,0 +1,157 @@
+export type PatientGender = 'MALE' | 'FEMALE' | 'OTHER';
+export type BloodGroup =
+  'A_POS' | 'A_NEG' | 'B_POS' | 'B_NEG' | 'AB_POS' | 'AB_NEG' | 'O_POS' | 'O_NEG';
+
+/** What the Patients screens (DOC-007 12, 12c) read from the patient master (CORE-019). */
+export interface PatientSummary {
+  id: string;
+  uhid: string;
+  firstName: string;
+  lastName: string | null;
+  email: string | null;
+  dateOfBirth: string | null;
+  ageYears: number | null;
+  gender: PatientGender;
+  primaryMobile: string;
+  bloodGroup: BloodGroup | null;
+  registeredAt: string;
+  active: boolean;
+  /** VIP, medico-legal or restricted: never listed (owner-delegated decision, CORE-019). */
+  restricted: boolean;
+  allergy: boolean;
+  emergency: boolean;
+}
+
+/** Required fields of the Register patient drawer (DOC-007 12b, registration-screen.csv). */
+export interface PatientRegistration {
+  firstName: string;
+  lastName: string | null;
+  gender: PatientGender;
+  dateOfBirth: string | null;
+  ageYears: number | null;
+  primaryMobile: string;
+  email: string | null;
+  bloodGroup: BloodGroup | null;
+}
+
+export type PatientDirectoryErrorCode =
+  | 'first-name-required'
+  | 'mobile-invalid'
+  | 'age-required'
+  | 'date-of-birth-future'
+  | 'possible-duplicate';
+
+export class PatientDirectoryError extends Error {
+  constructor(readonly code: PatientDirectoryErrorCode) {
+    super(code);
+  }
+}
+
+/** Port for the Patients screens; the HTTP adapter follows CORE-019. */
+export abstract class PatientDirectoryApi {
+  /** Listable patients of the facility, newest registration first; restricted records excluded. */
+  abstract list(): Promise<PatientSummary[]>;
+  /** One listable patient, or null (restricted records are not returned here). */
+  abstract get(id: string): Promise<PatientSummary | null>;
+  abstract register(input: PatientRegistration): Promise<PatientSummary>;
+}
+
+const days = (now: Date, n: number) => new Date(now.getTime() - n * 86_400_000).toISOString();
+
+function seed(now: Date): PatientSummary[] {
+  const p = (
+    uhid: string,
+    firstName: string,
+    lastName: string,
+    email: string | null,
+    ageYears: number,
+    gender: PatientGender,
+    primaryMobile: string,
+    bloodGroup: BloodGroup | null,
+    registeredDaysAgo: number,
+    extra: Partial<PatientSummary> = {},
+  ): PatientSummary => ({
+    id: `p-${uhid}`,
+    uhid,
+    firstName,
+    lastName,
+    email,
+    dateOfBirth: null,
+    ageYears,
+    gender,
+    primaryMobile,
+    bloodGroup,
+    registeredAt: days(now, registeredDaysAgo),
+    active: true,
+    restricted: false,
+    allergy: false,
+    emergency: false,
+    ...extra,
+  });
+  // Synthetic sample records only.
+  return [
+    p('100356', 'Arjun', 'Desai', 'arjun.d@mail.example', 61, 'MALE', '9800000021', 'B_POS', 1),
+    p('100340', 'Sunita', 'Pawar', null, 29, 'FEMALE', '9700000008', 'O_POS', 2, { allergy: true }),
+    p('100322', 'Imran', 'Shaikh', 'imran.s@mail.example', 58, 'MALE', '9900000043', 'A_NEG', 4),
+    p('100311', 'Meera', 'Joshi', null, 35, 'FEMALE', '9000000017', null, 5, { emergency: true }),
+    p('100245', 'Ravi', 'Kulkarni', 'ravi.k@mail.example', 42, 'MALE', '8800000065', 'AB_POS', 21, {
+      active: false,
+    }),
+    {
+      ...p('100200', 'Restricted', 'Record', null, 50, 'OTHER', '9000000000', null, 30),
+      id: 'p-restricted',
+      restricted: true,
+    },
+  ];
+}
+
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+
+/** Demo adapter until CORE-019 merges; dated from the demo start (provided with useFactory). */
+export class InMemoryPatientDirectory extends PatientDirectoryApi {
+  private readonly records: PatientSummary[];
+
+  constructor(private readonly now = new Date()) {
+    super();
+    this.records = seed(now);
+  }
+
+  async list(): Promise<PatientSummary[]> {
+    return this.records
+      .filter((p) => !p.restricted)
+      .sort((a, b) => b.registeredAt.localeCompare(a.registeredAt));
+  }
+
+  async get(id: string): Promise<PatientSummary | null> {
+    return this.records.find((p) => p.id === id && !p.restricted) ?? null;
+  }
+
+  async register(input: PatientRegistration): Promise<PatientSummary> {
+    if (!input.firstName.trim()) throw new PatientDirectoryError('first-name-required');
+    if (!/^\d{10}$/.test(input.primaryMobile)) throw new PatientDirectoryError('mobile-invalid');
+    if (!input.dateOfBirth && input.ageYears === null)
+      throw new PatientDirectoryError('age-required');
+    if (input.dateOfBirth && new Date(input.dateOfBirth).getTime() > this.now.getTime())
+      throw new PatientDirectoryError('date-of-birth-future');
+    if (
+      this.records.some(
+        (p) => p.primaryMobile === input.primaryMobile && sameName(p.firstName, input.firstName),
+      )
+    )
+      throw new PatientDirectoryError('possible-duplicate');
+    const uhid = String(Math.max(...this.records.map((p) => Number(p.uhid))) + 1);
+    const created: PatientSummary = {
+      ...input,
+      firstName: input.firstName.trim(),
+      id: `p-${uhid}`,
+      uhid,
+      registeredAt: this.now.toISOString(),
+      active: true,
+      restricted: false,
+      allergy: false,
+      emergency: false,
+    };
+    this.records.push(created);
+    return created;
+  }
+}
