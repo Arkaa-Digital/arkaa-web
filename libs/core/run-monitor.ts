@@ -1,7 +1,8 @@
 import { Injectable } from '@angular/core';
 
 /** HUB-S03 workflow run monitor. */
-export type RunStatus = 'RUNNING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
+/** WAITING: the run is paused on a human task (CORE-017). */
+export type RunStatus = 'RUNNING' | 'WAITING' | 'COMPLETED' | 'FAILED' | 'CANCELLED';
 
 export interface RunStep {
   name: string;
@@ -18,6 +19,10 @@ export interface RunSummary {
   startedAt: string;
   triggerEventId: string;
   attempt: number;
+  /** What the run is about, in words (a bill, a patient, an admission); null when none. */
+  subject: string | null;
+  /** Name of the step in progress, or null once the run has ended. */
+  currentStep: string | null;
 }
 
 export interface RunDetail extends RunSummary {
@@ -76,10 +81,13 @@ export abstract class RunMonitorApi {
 function seed(
   id: string,
   workflow: string,
+  subject: string | null,
   status: RunStatus,
   startedAt: string,
   steps: [string, RunStatus, string | null][],
 ): RunDetail {
+  const ended = status === 'COMPLETED' || status === 'CANCELLED';
+  const current = steps.find(([, s]) => s !== 'COMPLETED');
   return {
     id,
     workflow,
@@ -88,6 +96,8 @@ function seed(
     startedAt,
     triggerEventId: `evt-${id}`,
     attempt: 1,
+    subject,
+    currentStep: ended ? null : (current?.[0] ?? null),
     steps: steps.map(([name, s, error]) => ({ name, status: s, at: startedAt, error })),
     payload: { orderId: `ORD-${id}`, patient: { name: 'Synthetic Patient', uhid: 'UH-0000' } },
     patientFields: ['patient.name', 'patient.uhid'],
@@ -102,21 +112,47 @@ const summary = (run: RunDetail): RunSummary => ({
   startedAt: run.startedAt,
   triggerEventId: run.triggerEventId,
   attempt: run.attempt,
+  subject: run.subject,
+  currentStep: run.currentStep,
 });
+
+/** ISO time of today (or days before) at a local clock time, so the demo always shows fresh runs. */
+function at(time: string, daysAgo = 0): string {
+  const [h, m] = time.split(':').map(Number);
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  d.setHours(h!, m!, 0, 0);
+  return d.toISOString();
+}
 
 /** Synthetic runs only, kept per adapter instance. */
 @Injectable()
 export class InMemoryRunMonitorApi extends RunMonitorApi {
   private readonly store: RunDetail[] = [
-    seed('run-3', 'Lab result notification', 'RUNNING', '2026-12-07T09:30:00Z', [
-      ['Receive result', 'COMPLETED', null],
-      ['Notify ward', 'RUNNING', null],
+    seed(
+      'run-5',
+      'Bill discount approval',
+      'Bill 2041, Synthetic Patient A',
+      'WAITING',
+      at('10:12'),
+      [
+        ['Request discount', 'COMPLETED', null],
+        ['Billing officer approves', 'WAITING', null],
+      ],
+    ),
+    seed('run-4', 'Patient registration approval', 'Synthetic Patient B', 'FAILED', at('10:05'), [
+      ['Receive registration', 'COMPLETED', null],
+      ['Check duplicates', 'FAILED', 'Duplicate check did not answer'],
     ]),
-    seed('run-2', 'Discharge summary export', 'FAILED', '2026-12-07T09:00:00Z', [
+    seed('run-3', 'Admission to bed allocation', 'Synthetic Patient C', 'RUNNING', at('09:58'), [
+      ['Admission request', 'COMPLETED', null],
+      ['Assign bed', 'RUNNING', null],
+    ]),
+    seed('run-2', 'Discharge summary export', null, 'FAILED', at('09:31'), [
       ['Build document', 'COMPLETED', null],
       ['Send to archive', 'FAILED', 'Archive endpoint did not answer'],
     ]),
-    seed('run-1', 'Invoice reminder', 'COMPLETED', '2026-12-07T08:00:00Z', [
+    seed('run-1', 'Invoice reminder', null, 'COMPLETED', at('09:12', 1), [
       ['Select invoices', 'COMPLETED', null],
       ['Send reminder', 'COMPLETED', null],
     ]),
@@ -138,6 +174,7 @@ export class InMemoryRunMonitorApi extends RunMonitorApi {
     if (run.status !== 'FAILED') throw new RunMonitorError('not-allowed');
     run.status = 'RUNNING';
     run.attempt += 1;
+    run.currentStep = run.steps.find((st) => st.status !== 'COMPLETED')?.name ?? null;
     return structuredClone(run);
   }
 
@@ -145,6 +182,7 @@ export class InMemoryRunMonitorApi extends RunMonitorApi {
     const run = this.find(id);
     if (run.status !== 'RUNNING') throw new RunMonitorError('not-allowed');
     run.status = 'CANCELLED';
+    run.currentStep = null;
     return structuredClone(run);
   }
 

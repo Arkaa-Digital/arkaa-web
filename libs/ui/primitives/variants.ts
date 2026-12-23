@@ -1,6 +1,7 @@
 /** Class recipes for the libs/ui primitives. Colours come from tokens.css only. */
 
-export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger';
+export type ButtonVariant =
+  'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger' | 'danger-outline';
 export type ButtonSize = 'default' | 'compact';
 
 const BUTTON_BASE =
@@ -19,6 +20,8 @@ const BUTTON_VARIANT: Record<ButtonVariant, string> = {
     'bg-transparent text-text hover:bg-accent-soft hover:text-accent-text ' +
     'aria-expanded:bg-accent-soft aria-expanded:text-accent-text aria-pressed:bg-accent-soft aria-pressed:text-accent-text',
   danger: 'bg-error text-primary-contrast hover:opacity-90',
+  /** A destructive action offered in a list (DOC-007 04c); its confirmation uses danger. */
+  'danger-outline': 'border border-error bg-surface text-error hover:bg-row-hover',
 };
 
 export function buttonClasses(variant: ButtonVariant, size: ButtonSize, iconOnly: boolean): string {

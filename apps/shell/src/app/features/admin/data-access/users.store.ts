@@ -1,7 +1,13 @@
 import { inject } from '@angular/core';
 import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { setAllEntities, withEntities } from '@ngrx/signals/entities';
-import { type Invite, UserApi, type UserQuery, type UserSummary } from '@arkaa/core';
+import {
+  type AccountAction,
+  type Invite,
+  UserApi,
+  type UserQuery,
+  type UserSummary,
+} from '@arkaa/core';
 
 /**
  * Admin domain store for IAM-S01 (frontend standard §4): the users matching the current query as
@@ -28,6 +34,19 @@ export const UsersStore = signalStore(
       },
       async enable(id: string): Promise<void> {
         await api.enable(id);
+        await refresh();
+      },
+      /** Runs one account action from the user drawer and refreshes the list. */
+      async account(id: string, action: AccountAction): Promise<void> {
+        const run: Record<AccountAction, () => Promise<unknown>> = {
+          unlock: () => api.unlock(id),
+          'send-reset': () => api.sendPasswordReset(id),
+          disable: () => api.disable(id),
+          enable: () => api.enable(id),
+          'resend-invitation': () => api.resendInvitation(id),
+          'cancel-invitation': () => api.cancelInvitation(id),
+        };
+        await run[action]();
         await refresh();
       },
     };

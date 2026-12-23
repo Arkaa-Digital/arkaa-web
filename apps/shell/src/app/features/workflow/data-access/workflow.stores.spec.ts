@@ -25,10 +25,10 @@ describe('RunMonitorStore', () => {
   it('keeps the status filter in the store and reloads with it', async () => {
     const s = store();
     await s.load();
-    expect(s.entities().map((r) => r.id)).toEqual(['run-3', 'run-2', 'run-1']);
+    expect(s.entities().map((r) => r.id)).toEqual(['run-5', 'run-4', 'run-3', 'run-2', 'run-1']);
     await s.filter('FAILED');
     expect(s.status()).toBe('FAILED');
-    expect(s.ids()).toEqual(['run-2']);
+    expect(s.ids()).toEqual(['run-4', 'run-2']);
   });
 
   it('holds the opened run and refreshes the list after a retry', async () => {

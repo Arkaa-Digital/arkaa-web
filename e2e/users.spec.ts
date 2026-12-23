@@ -63,3 +63,49 @@ for (const [width, height] of [
     await expectAccessible(page);
   });
 }
+
+test('unlocks a locked user from the user drawer and asks before disabling', async ({ page }) => {
+  await mockKeycloak(page, 'tenant-admin');
+  await page.goto('/admin/users');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  const users = page.getByRole('table', { name: 'Users' });
+  await expect(users.getByRole('row', { name: /Ward Clerk/ })).toContainText('Locked');
+  await users.getByRole('row', { name: /Ward Clerk/ }).dblclick();
+  const drawer = page.getByRole('dialog', { name: 'Ward Clerk', exact: true });
+  await expect(drawer).toContainText('Locked after repeated failed sign-in attempts');
+  await drawer.getByRole('button', { name: 'Unlock' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Ward Clerk unlocked' })).toBeVisible();
+  await expect(drawer.getByRole('button', { name: 'Unlock' })).toHaveCount(0);
+  await drawer.getByRole('button', { name: 'Disable user' }).click();
+  const confirm = page.getByRole('dialog', { name: 'Disable Ward Clerk?' });
+  await confirm.getByRole('button', { name: 'Cancel' }).click();
+  await expect(drawer).toContainText('Active');
+  await drawer.getByRole('button', { name: 'Disable user' }).click();
+  await confirm.getByRole('button', { name: 'Disable user' }).click();
+  await expect(drawer.getByRole('button', { name: 'Enable user' })).toBeVisible();
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [768, 900],
+  [390, 844],
+] as const) {
+  test(`user account visual baselines at ${width} px (DOC-007 04c and 04d)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockKeycloak(page, 'tenant-admin');
+    await page.goto('/admin/users');
+    await page.getByRole('button', { name: 'Main Hospital' }).click();
+    const row = page.getByRole('table', { name: 'Users' }).getByRole('row', { name: /Ward Clerk/ });
+    await row.getByRole('button', { name: 'Actions for Ward Clerk' }).click();
+    await page.getByRole('menuitem', { name: 'View account' }).click();
+    const drawer = page.getByRole('dialog', { name: 'Ward Clerk', exact: true });
+    await expect(drawer.getByRole('button', { name: 'Unlock' })).toBeVisible();
+    await readyForBaseline(page);
+    await expect(page).toHaveScreenshot(`user-account-${width}.png`, shot(page));
+    await expectAccessible(page);
+    await drawer.getByRole('button', { name: 'Disable user' }).click();
+    await expect(page.getByRole('dialog', { name: 'Disable Ward Clerk?' })).toBeVisible();
+    await expect(page).toHaveScreenshot(`disable-user-${width}.png`, shot(page));
+    await expectAccessible(page);
+  });
+}

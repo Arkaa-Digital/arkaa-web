@@ -15,7 +15,6 @@ export const RAW_MARKUP_BASELINE = [
   'apps/shell/src/app/features/organisation/feature-wards/ward-setup.page.ts',
   'apps/shell/src/app/features/workflow/feature-library/pipeline.page.ts',
   'apps/shell/src/app/features/workflow/feature-library/workflows.page.ts',
-  'apps/shell/src/app/features/workflow/feature-run-monitor/run-monitor.page.ts',
 ];
 
 /** Raw markup a screen must take from libs/ui instead. */
