@@ -51,6 +51,16 @@ describe('InMemoryTaskInboxApi (HUB-S04)', () => {
     expect(await api.doneToday({ userId: 'user-9', roles: [] })).toEqual([]);
   });
 
+  it('a requester never sees or decides their own request; another holder of the role does', async () => {
+    const api = new InMemoryTaskInboxApi();
+    expect((await api.myTasks(me)).map((t) => t.id)).not.toContain('task-6');
+    await rejects(api.act('task-6', 'APPROVE', me), 'not-allowed');
+    await rejects(api.act('task-6', 'REJECT', me, 'No'), 'not-allowed');
+    const colleague = { userId: 'user-billing-2', roles: ['billing-manager'] };
+    expect((await api.myTasks(colleague)).map((t) => t.id)).toContain('task-6');
+    expect((await api.act('task-6', 'APPROVE', colleague)).status).toBe('APPROVED');
+  });
+
   it('a rejection needs a comment', async () => {
     const api = new InMemoryTaskInboxApi();
     const [task] = await api.myTasks(me);

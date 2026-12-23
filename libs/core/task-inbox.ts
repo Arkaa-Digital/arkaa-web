@@ -20,6 +20,8 @@ export interface WorkflowTask {
   forLabel?: string | null;
   /** Facts shown before deciding (DOC-007 08g), in display order. */
   facts?: { label: string; value: string }[];
+  /** User who raised the request; they never decide it themselves (CORE-017). */
+  requestedBy?: string | null;
   /** When the task was approved, rejected or completed. */
   closedAt?: string | null;
 }
@@ -43,8 +45,10 @@ const RESULT: Record<TaskAction, TaskStatus> = {
   COMPLETE: 'COMPLETED',
 };
 
+/** Assigned to me or my role, and not raised by me: nobody decides their own request. */
 const mine = (task: WorkflowTask, actor: TaskActor) =>
-  task.assignee === actor.userId || (task.role !== null && actor.roles.includes(task.role));
+  task.requestedBy !== actor.userId &&
+  (task.assignee === actor.userId || (task.role !== null && actor.roles.includes(task.role)));
 
 /** Port for HUB-S04; WEB-008 provides the HTTP adapter from CORE-028. */
 export abstract class TaskInboxApi {
@@ -73,6 +77,7 @@ function task(
   dueAt: string,
   subject: string,
   facts: { label: string; value: string }[] = [],
+  requestedBy: string | null = null,
 ): WorkflowTask {
   return {
     id,
@@ -86,6 +91,7 @@ function task(
     comment: null,
     subject,
     facts,
+    requestedBy,
     closedAt: null,
   };
 }
@@ -145,6 +151,16 @@ function seeds(now: Date): WorkflowTask[] {
     ),
     task('task-4', 'Review medication list', 'Medication review', ward, minutes(now, 60), 'Ward 2'),
     task('task-5', 'Confirm ward transfer', 'Ward transfer', ward, minutes(now, 120), 'Ward 3'),
+    task(
+      'task-6',
+      'Approve discount of 10%',
+      'Bill discount approval',
+      billing,
+      minutes(now, 45),
+      'Bill 2042, Synthetic Patient · ₹ 1,800',
+      [{ label: 'Asked by', value: 'Billing officer' }],
+      'user-billing-manager',
+    ),
     ...done,
   ];
 }
