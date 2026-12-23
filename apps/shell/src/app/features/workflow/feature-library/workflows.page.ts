@@ -10,7 +10,6 @@ import {
 import {
   Button,
   ConfirmDialog,
-  type Crumb,
   Icon,
   PageHeader,
   StatusChip,
@@ -39,7 +38,7 @@ const cardHead = 'flex items-center gap-2 border-b border-border px-4 py-3';
   imports: [Button, ConfirmDialog, Icon, PageHeader, StatusChip, Tabs],
   template: `
     @if (current(); as v) {
-      <arkaa-page-header [title]="title()" [description]="intro()" [crumbs]="crumbs()">
+      <arkaa-page-header [title]="title()" [description]="intro()">
         <button
           actions
           arkaaButton
@@ -64,7 +63,7 @@ const cardHead = 'flex items-center gap-2 border-b border-border px-4 py-3';
       <div class="mt-4 grid gap-4 pb-20 lg:grid-cols-[minmax(0,1fr)_22rem]">
         @switch (view()) {
           @case ('text') {
-            <section [class]="card">
+            <section [class]="card + ' self-start'">
               <div [class]="cardHead">
                 <h2 class="m-0 text-section font-semibold">Workflow text</h2>
                 <span class="flex-1"></span>
@@ -80,7 +79,7 @@ const cardHead = 'flex items-center gap-2 border-b border-border px-4 py-3';
                 <textarea
                   aria-label="Workflow text"
                   spellcheck="false"
-                  class="min-w-0 flex-1 resize-none border-0 bg-surface px-3 py-3 leading-6 text-text focus-visible:outline-2 focus-visible:outline-primary"
+                  class="min-w-0 flex-1 resize-none border-0 bg-surface-muted px-3 py-3 leading-6 text-text focus-visible:outline-2 focus-visible:outline-primary"
                   [rows]="rows()"
                   [readOnly]="retired()"
                   [value]="text()"
@@ -214,15 +213,17 @@ const cardHead = 'flex items-center gap-2 border-b border-border px-4 py-3';
         >
           Discard changes
         </button>
-        <button
-          arkaaButton
-          variant="secondary"
-          type="button"
-          [disabled]="busy() || !dirty()"
-          (click)="save()"
-        >
-          Save draft
-        </button>
+        @if (dirty()) {
+          <button
+            arkaaButton
+            variant="secondary"
+            type="button"
+            [disabled]="busy()"
+            (click)="save()"
+          >
+            Save draft
+          </button>
+        }
         <button
           arkaaButton
           type="button"
@@ -264,11 +265,6 @@ export class WorkflowEditor {
   protected readonly busy = signal(false);
   protected readonly confirming = signal(false);
 
-  protected readonly crumbs = computed<Crumb[]>(() => [
-    { label: 'Administration', link: '/admin' },
-    { label: 'Workflows', link: '/admin/workflows' },
-    { label: this.title() },
-  ]);
   protected readonly dirty = computed(() => this.text() !== this.current()?.text);
   protected readonly retired = computed(() => this.current()?.status === 'RETIRED');
   protected readonly problems = computed(() => validateWorkflow(this.text()));

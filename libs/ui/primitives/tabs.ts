@@ -38,7 +38,7 @@ let nextId = 0;
           [tabIndex]="tab.id === selected() ? 0 : -1"
           class="-mb-px inline-flex min-h-10 items-center gap-2 border-b-2 px-3 text-body font-medium whitespace-nowrap focus-visible:outline-2 focus-visible:outline-primary"
           [class.border-primary]="tab.id === selected()"
-          [class.text-primary]="tab.id === selected()"
+          [class.text-primary-dark]="tab.id === selected()"
           [class.border-transparent]="tab.id !== selected()"
           [class.text-text-muted]="tab.id !== selected()"
           (click)="selected.set(tab.id)"
