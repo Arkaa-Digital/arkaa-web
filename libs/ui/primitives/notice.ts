@@ -21,6 +21,6 @@ import { Icon } from './icon';
 })
 export class Notice {
   readonly title = input.required<string>();
-  /** "status" for information that appears with the content, "alert" for a new problem. */
-  readonly role = input<'status' | 'alert'>('status');
+  /** No live region by default (the notice appears with its content); "alert" for a new problem. */
+  readonly role = input<'status' | 'alert' | null>(null);
 }
