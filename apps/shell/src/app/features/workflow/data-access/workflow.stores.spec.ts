@@ -52,7 +52,10 @@ describe('TaskInboxStore', () => {
     expect(s.entities().map((t) => t.id)).toEqual((await api.myTasks(actor)).map((t) => t.id));
     const first = s.entities()[0];
     if (!first) throw new Error('seed has tasks');
+    const doneBefore = s.done().length;
     await s.act(first.id, 'COMPLETE', actor);
     expect(s.ids().length).toBe(before - 1);
+    expect(s.done().length).toBe(doneBefore + 1);
+    expect(s.done()[0]?.id).toBe(first.id);
   });
 });
