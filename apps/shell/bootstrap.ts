@@ -40,6 +40,7 @@ import {
   MY_TASKS_ROUTE_PROVIDERS,
   myTasksPage,
   RUN_MONITOR_ROUTE_PROVIDERS,
+  runDetailPage,
   runMonitorPage,
   WORKFLOW_LIBRARY_ROUTE_PROVIDERS,
   workflowEditorPage,
@@ -160,7 +161,10 @@ bootstrapApplication(Shell, {
             canMatch: [canViewRemote],
             data: { permission: 'HUB.S03.VIEW' },
             providers: RUN_MONITOR_ROUTE_PROVIDERS,
-            loadComponent: runMonitorPage,
+            children: [
+              { path: '', loadComponent: runMonitorPage },
+              { path: ':id', loadComponent: runDetailPage },
+            ],
           },
           {
             // HUB-S04; WEB-008 swaps in the HTTP adapter from CORE-028.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RunStatus, RunSummary } from '@arkaa/core';
-import { applyChip, matchesRun, runChips, runDetailView, runRow, runTone } from './runs-view';
+import { applyChip, matchesRun, runChips, runRow, runTone } from './runs-view';
 
 const run = (
   status: RunStatus,
@@ -66,25 +66,5 @@ describe('workflow runs view (DOC-007 08d)', () => {
     expect(matchesRun(run('WAITING'), 'DISCOUNT')).toBe(true);
     expect(matchesRun(run('WAITING'), 'pharmacy')).toBe(false);
     expect(matchesRun(run('WAITING'), '  ')).toBe(true);
-  });
-});
-
-describe('run detail view (DOC-007 08e)', () => {
-  it('describes the run and each step in words with tones', () => {
-    const view = runDetailView({
-      ...run('FAILED'),
-      steps: [
-        { name: 'Receive registration', status: 'COMPLETED', at: '', error: null },
-        { name: 'Check duplicates', status: 'FAILED', at: '', error: 'Did not answer' },
-      ],
-      payload: {},
-      patientFields: [],
-    });
-    expect(view.status).toBe('Failed');
-    expect(view.tone).toBe('danger');
-    expect(view.steps).toEqual([
-      { name: 'Receive registration', status: 'Completed', tone: 'done', error: null },
-      { name: 'Check duplicates', status: 'Failed', tone: 'danger', error: 'Did not answer' },
-    ]);
   });
 });

@@ -26,6 +26,7 @@ export const MY_TASKS_ROUTE_PROVIDERS = [
 ];
 
 export const runMonitorPage = () => import('./feature-run-monitor').then((m) => m.RunMonitor);
+export const runDetailPage = () => import('./feature-run-monitor').then((m) => m.RunDetailPage);
 export const myTasksPage = () => import('./feature-my-tasks').then((m) => m.MyTasks);
 
 /** Pipelines (CORE-016) only when the runtime config lists "pipelines" in liveApis (WEB-008). */

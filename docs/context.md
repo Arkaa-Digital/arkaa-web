@@ -418,3 +418,11 @@ status chips with counts, columns Name, Area, Steps, Last run and Status. Areas 
 (`workflows-view.ts`: PUBLISHED reads "Active"); `WorkflowSummary.steps` is optional and filled by the
 in-memory adapter. The pipeline editor keeps its route but has no entry on the library until its design
 (arkaa-docs#50) is approved. Visual baselines: `e2e/workflows.spec.ts-snapshots`.
+
+WEB-008 workflow editor (DOC-007 08b/08c): `/admin/workflows/:id` is rebuilt with libs/ui. The text pane
+shows line numbers and checks as you type (`validateWorkflow`); the side panel describes each step in
+words (`editor-view.ts`, no role or event codes). "Test with sample data" stores nothing: unsaved or
+live text is checked as a preview, a saved draft without edits is tested in place. Publish needs a
+TESTED version or text whose preview passed, and a confirmation; only then is the text stored as a
+draft, tested and published. Live wiring of the test to the CORE-016 dry run and runs to CORE-028 follows those stories.
+The libs/ui Tabs selected label uses primary-dark for 4.5:1 contrast on the page background.
