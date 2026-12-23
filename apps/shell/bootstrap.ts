@@ -15,6 +15,7 @@ import { AdminOverview, Home, Layout, NotReady } from './src/app/core/layout';
 import {
   PATIENTS_ROUTE_PROVIDERS,
   patientDetailsPage,
+  patientSelectorGalleryPage,
   patientsPage,
 } from './src/app/features/patients';
 import {
@@ -104,6 +105,11 @@ bootstrapApplication(Shell, {
           {
             path: '',
             loadComponent: () => import('../../libs/ui/ui-catalog').then((ui) => ui.UiCatalog),
+          },
+          {
+            path: 'patient-selector',
+            providers: PATIENTS_ROUTE_PROVIDERS,
+            loadComponent: patientSelectorGalleryPage,
           },
         ],
       },

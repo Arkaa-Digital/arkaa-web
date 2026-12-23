@@ -46,6 +46,8 @@ export interface TablePage<T> {
   nextCursor: string | null;
 }
 
+let nextTableId = 0;
+
 export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
 
 /**
@@ -166,7 +168,9 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
       }
       <ng-template #headRow>
         <tr>
-          @if (!plain() && selectable()) {
+          @if (selectable() && single()) {
+            <th class="w-10 p-2"><span class="sr-only">Choose</span></th>
+          } @else if (!plain() && selectable()) {
             <th class="w-10 p-2">
               <input
                 type="checkbox"
@@ -233,8 +237,21 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           (keydown)="onRowKey($event, i, row)"
           (focus)="active.set(i)"
           (dblclick)="open.emit(row)"
+          (click)="single() && selectable() && choose(row)"
         >
-          @if (!plain() && selectable()) {
+          @if (selectable() && single()) {
+            <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
+              <input
+                type="radio"
+                class="size-4 accent-primary"
+                tabindex="-1"
+                [name]="radioName"
+                [attr.aria-label]="'Select ' + view.label"
+                [checked]="view.selected"
+                (change)="choose(row)"
+              />
+            </td>
+          } @else if (!plain() && selectable()) {
             <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
               <input
                 type="checkbox"
@@ -427,6 +444,9 @@ export class DataTable<T extends object> {
   readonly rowActions = input<MenuItem[]>([]);
   /** Rows can be selected (checkbox column); off for lists with no bulk action (DOC-007 12). */
   readonly selectable = input(true);
+  /** One row at a time, chosen with a radio button or by clicking the row (DOC-007 12e). */
+  readonly single = input(false);
+  protected readonly radioName = `arkaa-table-choice-${nextTableId++}`;
   /** One-row toolbar (DOC-007 12): field selector, search box, then the projected [table-toolbar] content. */
   readonly inlineSearch = input(false);
   /** Shows the sort icon on every sortable header, as in DOC-007 12d. */
@@ -457,7 +477,7 @@ export class DataTable<T extends object> {
   protected readonly skeleton = [1, 2, 3, 4, 5];
   protected readonly span = computed(() =>
     rowSpan(this.shown().length, {
-      selection: !this.plain() && this.selectable(),
+      selection: this.selectable() && (this.single() || !this.plain()),
       actions: this.rowActions().length > 0,
     }),
   );
@@ -606,7 +626,12 @@ export class DataTable<T extends object> {
     this.densityChoice.set(this.compact() ? 'comfortable' : 'compact');
   }
 
+  protected choose(row: T) {
+    this.setSelection(new Set([this.rowKey()(row)]));
+  }
+
   protected toggle(row: T) {
+    if (this.single()) return this.choose(row);
     const next = new Set(this.selected());
     const key = this.rowKey()(row);
     if (!next.delete(key)) next.add(key);
