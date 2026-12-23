@@ -87,4 +87,21 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
     expect((await dir.get(first.id))?.uhid).toBe(first.uhid);
     expect(await dir.get('p-restricted')).toBeNull();
   });
+
+  it('keeps the emergency and allergy flags of a new patient', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const created = await dir.register(input({ emergency: true, allergies: 'Penicillin' }));
+    expect(created).toMatchObject({ emergency: true, allergy: true, restricted: false });
+    expect((await dir.list()).map((p) => p.uhid)).toContain(created.uhid);
+  });
+
+  it('restricts a VIP or medico-legal patient: never listed, not opened from the list', async () => {
+    for (const flag of [{ vip: true }, { medicoLegal: true }]) {
+      const dir = new InMemoryPatientDirectory(now);
+      const created = await dir.register(input(flag));
+      expect(created.restricted).toBe(true);
+      expect((await dir.list()).map((p) => p.uhid)).not.toContain(created.uhid);
+      expect(await dir.get(created.id)).toBeNull();
+    }
+  });
 });

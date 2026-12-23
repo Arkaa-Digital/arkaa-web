@@ -38,6 +38,9 @@ const form = {
   motherTongue: '',
   occupation: '',
   allergies: '',
+  emergency: false,
+  medicoLegal: false,
+  vip: false,
 };
 
 describe('Register patient drawer (DOC-007 12b)', () => {
@@ -63,6 +66,9 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       motherTongue: null,
       occupation: null,
       allergies: null,
+      emergency: false,
+      medicoLegal: false,
+      vip: false,
       allowDuplicate: false,
     });
   });
@@ -132,6 +138,19 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       motherTongue: 'Marathi',
       occupation: 'Teacher',
       allergies: 'Penicillin',
+    });
+  });
+
+  it('carries the clinical flags exactly as ticked, none by default', () => {
+    expect(toRegistration({ ...form, emergency: true }, false)).toMatchObject({
+      emergency: true,
+      medicoLegal: false,
+      vip: false,
+    });
+    expect(toRegistration({ ...form, medicoLegal: true, vip: true }, false)).toMatchObject({
+      emergency: false,
+      medicoLegal: true,
+      vip: true,
     });
   });
 

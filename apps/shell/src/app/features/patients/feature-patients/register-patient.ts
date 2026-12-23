@@ -38,6 +38,9 @@ export interface RegisterPatientForm {
   motherTongue: string;
   occupation: string;
   allergies: string;
+  emergency: boolean;
+  medicoLegal: boolean;
+  vip: boolean;
 }
 
 const GROUPS: BloodGroup[] = [
@@ -138,6 +141,25 @@ export const RELATION_OPTIONS: { value: RelationType | ''; label: string }[] = [
   { value: 'C_O', label: 'C/O' },
 ];
 
+/** Clinical flags of design 12b, in its order and words; none is ticked by default. */
+export const CLINICAL_FLAGS: {
+  control: 'emergency' | 'medicoLegal' | 'vip';
+  label: string;
+  hint: string | null;
+}[] = [
+  { control: 'emergency', label: 'Emergency', hint: null },
+  {
+    control: 'medicoLegal',
+    label: 'Medico-legal case',
+    hint: 'Restricted record: hidden from lists and opened by UHID by authorised staff',
+  },
+  {
+    control: 'vip',
+    label: 'VIP',
+    hint: 'Hidden from lists; opened by UHID by staff with the restricted-records permission',
+  },
+];
+
 function toAddress(f: RegisterPatientForm): PatientAddress | null {
   const address = {
     line: text(f.addressLine),
@@ -178,6 +200,9 @@ export function toRegistration(
     motherTongue: text(f.motherTongue),
     occupation: text(f.occupation),
     allergies: text(f.allergies),
+    emergency: f.emergency,
+    medicoLegal: f.medicoLegal,
+    vip: f.vip,
     allowDuplicate,
   };
 }

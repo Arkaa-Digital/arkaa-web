@@ -36,6 +36,7 @@ import {
 } from './patients-view';
 import {
   BLOOD_GROUP_OPTIONS,
+  CLINICAL_FLAGS,
   MARITAL_STATUS_OPTIONS,
   RELATION_OPTIONS,
   STATE_OPTIONS,
@@ -248,8 +249,29 @@ import {
         </fieldset>
         <fieldset class="m-0 grid gap-4 border-0 border-t border-border p-0 pt-4">
           <legend class="mb-3 text-section font-semibold">Clinical flags</legend>
+          @for (flag of clinicalFlags; track flag.control) {
+            <label class="flex items-start gap-3">
+              <input
+                type="checkbox"
+                class="mt-1 size-4 accent-primary"
+                [formControlName]="flag.control"
+                [attr.aria-describedby]="flag.hint ? 'flag-' + flag.control + '-hint' : null"
+              />
+              <span class="grid gap-0.5">
+                <span class="text-body font-semibold">{{ flag.label }}</span>
+                @if (flag.hint) {
+                  <span
+                    [id]="'flag-' + flag.control + '-hint'"
+                    class="text-caption text-text-muted"
+                  >
+                    {{ flag.hint }}
+                  </span>
+                }
+              </span>
+            </label>
+          }
           <arkaa-field label="Allergies" hint="Starts the allergy list in the clinical record">
-            <input arkaaInput formControlName="allergies" autocomplete="off" />
+            <textarea arkaaInput rows="3" formControlName="allergies"></textarea>
           </arkaa-field>
         </fieldset>
         @if (error()) {
@@ -288,6 +310,7 @@ export class PatientsPage {
   protected readonly maritalStatuses = MARITAL_STATUS_OPTIONS;
   protected readonly relations = RELATION_OPTIONS;
   protected readonly states = STATE_OPTIONS;
+  protected readonly clinicalFlags = CLINICAL_FLAGS;
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly registering = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -311,6 +334,9 @@ export class PatientsPage {
     motherTongue: [''],
     occupation: [''],
     allergies: [''],
+    emergency: [false],
+    medicoLegal: [false],
+    vip: [false],
     title: [''],
     middleName: [''],
     maritalStatus: [''],

@@ -57,6 +57,10 @@ export interface PatientRegistration {
   occupation?: string | null;
   /** Free text that starts the allergy list in the clinical record. */
   allergies?: string | null;
+  /** Clinical flags of design 12b; VIP and medico-legal make the record restricted. */
+  emergency?: boolean;
+  medicoLegal?: boolean;
+  vip?: boolean;
   /** Set after the user saw the possible-duplicate notice and chose to register a new patient. */
   allowDuplicate?: boolean;
 }
@@ -172,6 +176,8 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
       throw new PatientDirectoryError('possible-duplicate', existing.restricted ? null : existing);
     const fields = { ...input };
     delete fields.allowDuplicate;
+    delete fields.vip;
+    delete fields.medicoLegal;
     const uhid = String(Math.max(...this.records.map((p) => Number(p.uhid))) + 1);
     const created: PatientSummary = {
       ...fields,
@@ -180,9 +186,10 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
       uhid,
       registeredAt: this.now.toISOString(),
       active: true,
-      restricted: false,
-      allergy: false,
-      emergency: false,
+      // Owner-delegated decision (CORE-019): VIP and medico-legal records are never listed.
+      restricted: Boolean(input.vip || input.medicoLegal),
+      allergy: Boolean(input.allergies?.trim()),
+      emergency: Boolean(input.emergency),
     };
     this.records.push(created);
     return created;
