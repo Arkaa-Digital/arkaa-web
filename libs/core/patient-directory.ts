@@ -52,6 +52,11 @@ export interface PatientRegistration {
   secondaryMobile?: string | null;
   guardianName?: string | null;
   address?: PatientAddress | null;
+  nationality?: string | null;
+  motherTongue?: string | null;
+  occupation?: string | null;
+  /** Free text that starts the allergy list in the clinical record. */
+  allergies?: string | null;
   /** Set after the user saw the possible-duplicate notice and chose to register a new patient. */
   allowDuplicate?: boolean;
 }

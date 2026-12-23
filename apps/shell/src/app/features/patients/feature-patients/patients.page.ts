@@ -236,6 +236,21 @@ import {
               }
             </select>
           </arkaa-field>
+          <arkaa-field label="Nationality">
+            <input arkaaInput formControlName="nationality" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="Mother tongue">
+            <input arkaaInput formControlName="motherTongue" autocomplete="off" />
+          </arkaa-field>
+          <arkaa-field label="Occupation">
+            <input arkaaInput formControlName="occupation" autocomplete="off" />
+          </arkaa-field>
+        </fieldset>
+        <fieldset class="m-0 grid gap-4 border-0 border-t border-border p-0 pt-4">
+          <legend class="mb-3 text-section font-semibold">Clinical flags</legend>
+          <arkaa-field label="Allergies" hint="Starts the allergy list in the clinical record">
+            <input arkaaInput formControlName="allergies" autocomplete="off" />
+          </arkaa-field>
         </fieldset>
         @if (error()) {
           <p role="alert" class="m-0 text-caption text-error">{{ error() }}</p>
@@ -292,6 +307,10 @@ export class PatientsPage {
     primaryMobile: ['', [Validators.required, Validators.pattern(/^\s*\d{5}\s?\d{5}\s*$/)]],
     email: ['', Validators.email],
     bloodGroup: [''],
+    nationality: [''],
+    motherTongue: [''],
+    occupation: [''],
+    allergies: [''],
     title: [''],
     middleName: [''],
     maritalStatus: [''],

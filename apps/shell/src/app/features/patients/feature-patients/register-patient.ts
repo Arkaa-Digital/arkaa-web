@@ -34,6 +34,10 @@ export interface RegisterPatientForm {
   district: string;
   state: string;
   pincode: string;
+  nationality: string;
+  motherTongue: string;
+  occupation: string;
+  allergies: string;
 }
 
 const GROUPS: BloodGroup[] = [
@@ -170,6 +174,10 @@ export function toRegistration(
     secondaryMobile: text(f.secondaryMobile.replace(/\D/g, '')),
     guardianName: text(f.guardianName),
     address: toAddress(f),
+    nationality: text(f.nationality),
+    motherTongue: text(f.motherTongue),
+    occupation: text(f.occupation),
+    allergies: text(f.allergies),
     allowDuplicate,
   };
 }

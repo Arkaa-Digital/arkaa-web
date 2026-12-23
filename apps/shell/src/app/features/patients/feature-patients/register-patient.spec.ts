@@ -34,6 +34,10 @@ const form = {
   district: '',
   state: '',
   pincode: '',
+  nationality: '',
+  motherTongue: '',
+  occupation: '',
+  allergies: '',
 };
 
 describe('Register patient drawer (DOC-007 12b)', () => {
@@ -55,6 +59,10 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       secondaryMobile: null,
       guardianName: null,
       address: null,
+      nationality: null,
+      motherTongue: null,
+      occupation: null,
+      allergies: null,
       allowDuplicate: false,
     });
   });
@@ -106,6 +114,25 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       pincode: '411038',
     });
     expect(STATE_OPTIONS[0]).toEqual({ value: '', label: 'Select' });
+  });
+
+  it('carries demographics and the allergies that start the clinical allergy list', () => {
+    const r = toRegistration(
+      {
+        ...form,
+        nationality: ' Indian ',
+        motherTongue: 'Marathi',
+        occupation: 'Teacher',
+        allergies: ' Penicillin ',
+      },
+      false,
+    );
+    expect(r).toMatchObject({
+      nationality: 'Indian',
+      motherTongue: 'Marathi',
+      occupation: 'Teacher',
+      allergies: 'Penicillin',
+    });
   });
 
   it('offers titles, marital status and relation in words, never as codes', () => {
