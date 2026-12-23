@@ -70,27 +70,55 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
     <div class="grid gap-3">
       @if (!plain()) {
         <div class="flex flex-wrap items-end gap-2" role="search">
-          <label class="grid gap-1 text-caption font-medium">
-            Search by
+          @if (inlineSearch()) {
             <select
               class="min-h-10 rounded border border-border bg-surface px-2"
+              aria-label="Search by"
               (change)="searchType.set($any($event.target).value)"
             >
               @for (type of searchTypes(); track type.code) {
                 <option [value]="type.code">{{ type.label }}</option>
               }
             </select>
-          </label>
-          <label class="grid gap-1 text-caption font-medium">
-            Search
-            <input
-              #search
-              type="search"
-              class="min-h-10 rounded border border-border bg-surface px-2"
-              placeholder="Press / to search"
-              (input)="typed($any($event.target).value)"
-            />
-          </label>
+            <span class="relative inline-flex min-w-64 items-center">
+              <arkaa-icon
+                name="search"
+                [size]="16"
+                class="pointer-events-none absolute left-2 text-text-muted"
+              />
+              <input
+                #search
+                type="search"
+                class="min-h-10 w-full rounded border border-border bg-surface pr-2 pl-8"
+                [attr.aria-label]="'Search ' + label()"
+                [placeholder]="searchPlaceholder()"
+                (input)="typed($any($event.target).value)"
+              />
+            </span>
+            <ng-content select="[table-toolbar]" />
+          } @else {
+            <label class="grid gap-1 text-caption font-medium">
+              Search by
+              <select
+                class="min-h-10 rounded border border-border bg-surface px-2"
+                (change)="searchType.set($any($event.target).value)"
+              >
+                @for (type of searchTypes(); track type.code) {
+                  <option [value]="type.code">{{ type.label }}</option>
+                }
+              </select>
+            </label>
+            <label class="grid gap-1 text-caption font-medium">
+              Search
+              <input
+                #search
+                type="search"
+                class="min-h-10 rounded border border-border bg-surface px-2"
+                placeholder="Press / to search"
+                (input)="typed($any($event.target).value)"
+              />
+            </label>
+          }
           @for (filter of filters(); track filter.key) {
             <label class="grid gap-1 text-caption font-medium">
               {{ filter.label }}
@@ -137,7 +165,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
       }
       <ng-template #headRow>
         <tr>
-          @if (!plain()) {
+          @if (!plain() && selectable()) {
             <th class="w-10 p-2">
               <input
                 type="checkbox"
@@ -168,6 +196,8 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                     [size]="14"
                     [class.rotate-180]="column.ariaSort === 'ascending'"
                   />
+                } @else if (inlineSearch()) {
+                  <arkaa-icon name="sort" [size]="14" class="text-text-muted" />
                 }
               </button>
             </th>
@@ -189,7 +219,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           (focus)="active.set(i)"
           (dblclick)="open.emit(row)"
         >
-          @if (!plain()) {
+          @if (!plain() && selectable()) {
             <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
               <input
                 type="checkbox"
@@ -373,6 +403,11 @@ export class DataTable<T extends object> {
   readonly plain = input(false);
   /** Actions offered per row in a menu at the end of the row. */
   readonly rowActions = input<MenuItem[]>([]);
+  /** Rows can be selected (checkbox column); off for lists with no bulk action (DOC-007 12). */
+  readonly selectable = input(true);
+  /** One-row toolbar (DOC-007 12): field selector, search box, then the projected [table-toolbar] content. */
+  readonly inlineSearch = input(false);
+  readonly searchPlaceholder = input('Search');
   readonly rowAction = output<{ action: string; row: T }>();
   readonly open = output<T>();
   readonly selectionChange = output<T[]>();

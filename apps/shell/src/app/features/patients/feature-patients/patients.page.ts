@@ -87,26 +87,30 @@ import {
       }
     </arkaa-page-header>
     <section class="rounded-card border border-border bg-surface">
-      <div class="border-b border-border px-4 py-3">
-        <arkaa-filter-chips
-          label="Patients"
-          [chips]="chips()"
-          [selected]="chip()"
-          (selectedChange)="filter($event)"
-        />
-      </div>
       <arkaa-data-table
+        class="block px-4 pt-3"
         label="Patients"
         [columns]="columns"
         [source]="source"
         [rowKey]="key"
         [rowLabel]="name"
+        [selectable]="false"
+        [inlineSearch]="true"
+        searchPlaceholder="Search by name, UHID or mobile"
         [searchTypes]="searchTypes"
         [rowActions]="rowActions"
         maxHeight="none"
         (open)="open($event.id)"
         (rowAction)="open($event.row.id)"
-      />
+      >
+        <arkaa-filter-chips
+          table-toolbar
+          label="Patients"
+          [chips]="chips()"
+          [selected]="chip()"
+          (selectedChange)="filter($event)"
+        />
+      </arkaa-data-table>
       <p class="m-0 border-t border-border px-4 py-3 text-caption text-text-muted">
         Mobile numbers are shown masked. Patients marked restricted are not listed; they are found
         by UHID by staff with the restricted-records permission.
