@@ -89,6 +89,8 @@ export abstract class PatientDirectoryApi {
   /** One listable patient, or null (restricted records are not returned here). */
   abstract get(id: string): Promise<PatientSummary | null>;
   abstract register(input: PatientRegistration): Promise<PatientSummary>;
+  /** Registration fee of the facility in rupees from billing settings, or null when not set. */
+  abstract registrationFee(): Promise<number | null>;
 }
 
 const days = (now: Date, n: number) => new Date(now.getTime() - n * 86_400_000).toISOString();
@@ -149,6 +151,11 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
   constructor(private readonly now = new Date()) {
     super();
     this.records = seed(now);
+  }
+
+  /** Demo billing setting until the billing settings service is wired. */
+  async registrationFee(): Promise<number | null> {
+    return 200;
   }
 
   async list(): Promise<PatientSummary[]> {

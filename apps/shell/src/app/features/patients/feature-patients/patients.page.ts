@@ -44,6 +44,7 @@ import {
   duplicateKey,
   duplicateNotice,
   GENDER_OPTIONS,
+  registrationFeeLines,
   registrationMessage,
   toRegistration,
 } from './register-patient';
@@ -274,6 +275,21 @@ import {
             <textarea arkaaInput rows="3" formControlName="allergies"></textarea>
           </arkaa-field>
         </fieldset>
+        <fieldset class="m-0 grid gap-4 border-0 border-t border-border p-0 pt-4 sm:grid-cols-2">
+          <legend class="mb-3 text-section font-semibold">Registration fee</legend>
+          <arkaa-field label="Registration fee" hint="From Settings, Billing">
+            <input arkaaInput readonly [value]="fee().fee" />
+          </arkaa-field>
+          <arkaa-field
+            label="Discount"
+            hint="A discount needs a reason and a billing officer's approval"
+          >
+            <input arkaaInput readonly [value]="fee().discount" />
+          </arkaa-field>
+          <arkaa-field label="Net payable" hint="Collected at the billing counter">
+            <input arkaaInput readonly [value]="fee().netPayable" />
+          </arkaa-field>
+        </fieldset>
         @if (error()) {
           <p role="alert" class="m-0 text-caption text-error">{{ error() }}</p>
         }
@@ -311,6 +327,7 @@ export class PatientsPage {
   protected readonly relations = RELATION_OPTIONS;
   protected readonly states = STATE_OPTIONS;
   protected readonly clinicalFlags = CLINICAL_FLAGS;
+  protected readonly fee = computed(() => registrationFeeLines(this.store.registrationFee()));
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly registering = signal(false);
   protected readonly error = signal<string | null>(null);

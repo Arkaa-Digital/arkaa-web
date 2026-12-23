@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import { patchState, signalStore, withMethods } from '@ngrx/signals';
+import { patchState, signalStore, withMethods, withState } from '@ngrx/signals';
 import { setAllEntities, withEntities } from '@ngrx/signals/entities';
 import { PatientDirectoryApi, type PatientRegistration, type PatientSummary } from '@arkaa/core';
 
@@ -9,9 +9,11 @@ import { PatientDirectoryApi, type PatientRegistration, type PatientSummary } fr
  */
 export const PatientDirectoryStore = signalStore(
   withEntities<PatientSummary>(),
+  withState({ registrationFee: null as number | null }),
   withMethods((store, api = inject(PatientDirectoryApi)) => {
     const load = async () => {
-      patchState(store, setAllEntities(await api.list()));
+      const [patients, registrationFee] = await Promise.all([api.list(), api.registrationFee()]);
+      patchState(store, setAllEntities(patients), { registrationFee });
     };
     return {
       load,

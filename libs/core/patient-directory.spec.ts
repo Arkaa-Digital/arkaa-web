@@ -104,4 +104,8 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
       expect(await dir.get(created.id)).toBeNull();
     }
   });
+
+  it('reads the registration fee of the facility from billing settings', async () => {
+    expect(await new InMemoryPatientDirectory(now).registrationFee()).toBe(200);
+  });
 });

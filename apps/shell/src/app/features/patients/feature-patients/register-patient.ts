@@ -230,3 +230,19 @@ export function duplicateNotice(existing: PatientSummary | null, now = new Date(
 export function duplicateKey(f: Pick<RegisterPatientForm, 'firstName' | 'primaryMobile'>): string {
   return `${f.firstName.trim().toLowerCase()}|${f.primaryMobile.replace(/\D/g, '')}`;
 }
+
+const rupees = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 });
+
+/**
+ * Registration fee lines of design 12b, read-only (owner-delegated decision, WEB-007): the fee
+ * comes from billing settings, a discount needs a billing officer's approval and no payment is
+ * recorded from the drawer.
+ */
+export function registrationFeeLines(fee: number | null): {
+  fee: string;
+  discount: string;
+  netPayable: string;
+} {
+  const amount = fee === null ? 'Not set' : `₹ ${rupees.format(fee)}`;
+  return { fee: amount, discount: '₹ 0', netPayable: amount };
+}

@@ -4,6 +4,7 @@ import {
   BLOOD_GROUP_OPTIONS,
   duplicateKey,
   duplicateNotice,
+  registrationFeeLines,
   registrationMessage,
   toRegistration,
   TITLE_OPTIONS,
@@ -151,6 +152,20 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       emergency: false,
       medicoLegal: true,
       vip: true,
+    });
+  });
+
+  it('shows the registration fee from settings with no discount and nothing collected here', () => {
+    expect(registrationFeeLines(200)).toEqual({
+      fee: '₹ 200',
+      discount: '₹ 0',
+      netPayable: '₹ 200',
+    });
+    expect(registrationFeeLines(1500).fee).toBe('₹ 1,500');
+    expect(registrationFeeLines(null)).toEqual({
+      fee: 'Not set',
+      discount: '₹ 0',
+      netPayable: 'Not set',
     });
   });
 
