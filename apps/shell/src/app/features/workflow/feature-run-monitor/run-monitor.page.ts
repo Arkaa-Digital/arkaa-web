@@ -119,7 +119,8 @@ export class RunMonitor {
   /** Entity state comes from the workflow domain store, never held here. */
   protected readonly runs = this.store.entities;
   protected readonly selected = this.store.selected;
-  protected readonly chip = signal('');
+  /** DOC-007 08d opens on today's runs; selecting the chip again shows every run. */
+  protected readonly chip = signal('TODAY');
   protected readonly chips = computed(() => runChips(this.runs()));
   protected readonly drawerOpen = signal(false);
   protected readonly message = signal('');

@@ -13,8 +13,9 @@ test('filters runs, opens a failed run with masked patient data and starts it ag
   await expect(page.getByRole('heading', { name: 'Workflows', level: 1 })).toBeVisible();
   const table = page.getByRole('table', { name: 'Workflow runs' });
   const rows = table.locator('tbody tr');
-  await expect(rows).toHaveCount(5);
+  await expect(rows).toHaveCount(4);
   await expect(rows.first()).toContainText('Billing officer approves');
+  await expect(rows.first()).toContainText('Today, 10:12');
   await expect(rows.first()).toContainText('Waiting');
   await expect(table).not.toContainText('WAITING');
   await expect(table).not.toContainText('run-');
@@ -46,7 +47,7 @@ for (const [width, height] of [
     await openAdmin(page, 'Workflows', 'Runs');
     await expect(
       page.getByRole('table', { name: 'Workflow runs' }).locator('tbody tr'),
-    ).toHaveCount(5);
+    ).toHaveCount(4);
     await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`workflow-runs-${width}.png`, shot(page));
     await expectAccessible(page);

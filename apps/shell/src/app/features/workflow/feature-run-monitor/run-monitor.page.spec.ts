@@ -35,6 +35,13 @@ async function open() {
 describe('Run monitor (HUB-S03)', () => {
   it('lists runs newest first in words and filters by chip and search', async () => {
     const { screen } = await open();
+    expect((await screen.run.rows()).rows.map((r) => r.id)).toEqual([
+      'run-5',
+      'run-4',
+      'run-3',
+      'run-2',
+    ]);
+    screen.run.filter('TODAY');
     const { rows } = await screen.run.rows();
     expect(rows.map((r) => r.id)).toEqual(['run-5', 'run-4', 'run-3', 'run-2', 'run-1']);
     expect(rows[0]).toMatchObject({
@@ -47,6 +54,7 @@ describe('Run monitor (HUB-S03)', () => {
     expect((await screen.run.rows()).rows.map((r) => r.id)).toEqual(['run-4', 'run-2']);
     screen.run.filter('FAILED');
     expect((await screen.run.rows()).rows).toHaveLength(5);
+    expect(rows[0]?.started).toBe('Today, 10:12');
     expect((await screen.run.search('bill 2041')).rows.map((r) => r.id)).toEqual(['run-5']);
   });
 

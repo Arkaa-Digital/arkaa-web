@@ -116,6 +116,15 @@ const summary = (run: RunDetail): RunSummary => ({
   currentStep: run.currentStep,
 });
 
+/** ISO time of today (or days before) at a local clock time, so the demo always shows fresh runs. */
+function at(time: string, daysAgo = 0): string {
+  const [h, m] = time.split(':').map(Number);
+  const d = new Date();
+  d.setDate(d.getDate() - daysAgo);
+  d.setHours(h!, m!, 0, 0);
+  return d.toISOString();
+}
+
 /** Synthetic runs only, kept per adapter instance. */
 @Injectable()
 export class InMemoryRunMonitorApi extends RunMonitorApi {
@@ -125,39 +134,25 @@ export class InMemoryRunMonitorApi extends RunMonitorApi {
       'Bill discount approval',
       'Bill 2041, Synthetic Patient A',
       'WAITING',
-      '2026-12-07T10:12:00Z',
+      at('10:12'),
       [
         ['Request discount', 'COMPLETED', null],
         ['Billing officer approves', 'WAITING', null],
       ],
     ),
-    seed(
-      'run-4',
-      'Patient registration approval',
-      'Synthetic Patient B',
-      'FAILED',
-      '2026-12-07T10:05:00Z',
-      [
-        ['Receive registration', 'COMPLETED', null],
-        ['Check duplicates', 'FAILED', 'Duplicate check did not answer'],
-      ],
-    ),
-    seed(
-      'run-3',
-      'Admission to bed allocation',
-      'Synthetic Patient C',
-      'RUNNING',
-      '2026-12-07T09:58:00Z',
-      [
-        ['Admission request', 'COMPLETED', null],
-        ['Assign bed', 'RUNNING', null],
-      ],
-    ),
-    seed('run-2', 'Discharge summary export', null, 'FAILED', '2026-12-07T09:00:00Z', [
+    seed('run-4', 'Patient registration approval', 'Synthetic Patient B', 'FAILED', at('10:05'), [
+      ['Receive registration', 'COMPLETED', null],
+      ['Check duplicates', 'FAILED', 'Duplicate check did not answer'],
+    ]),
+    seed('run-3', 'Admission to bed allocation', 'Synthetic Patient C', 'RUNNING', at('09:58'), [
+      ['Admission request', 'COMPLETED', null],
+      ['Assign bed', 'RUNNING', null],
+    ]),
+    seed('run-2', 'Discharge summary export', null, 'FAILED', at('09:31'), [
       ['Build document', 'COMPLETED', null],
       ['Send to archive', 'FAILED', 'Archive endpoint did not answer'],
     ]),
-    seed('run-1', 'Invoice reminder', null, 'COMPLETED', '2026-12-07T08:00:00Z', [
+    seed('run-1', 'Invoice reminder', null, 'COMPLETED', at('09:12', 1), [
       ['Select invoices', 'COMPLETED', null],
       ['Send reminder', 'COMPLETED', null],
     ]),
