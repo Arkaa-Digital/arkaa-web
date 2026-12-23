@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
+  type AccountAction,
   ROLE_CODES,
   ShellSession,
   UserError,
@@ -17,6 +18,7 @@ import {
 import {
   Button,
   type Column,
+  ConfirmDialog,
   DataTable,
   Drawer,
   Field,
@@ -25,11 +27,36 @@ import {
   Icon,
   type MenuItem,
   PageHeader,
+  StatusChip,
   type TableQuery,
   Toasts,
 } from '@arkaa/ui';
 import { UsersStore } from '../data-access';
-import { roleLabel, statusChips, type UserRow, userRow, userTone } from './users-view';
+import {
+  type AccountItem,
+  accountItems,
+  confirmation,
+  lockNotice,
+  roleLabel,
+  statusChips,
+  type UserRow,
+  userRow,
+  userStatus,
+  userTone,
+} from './users-view';
+
+/** Changes an account (CORE-035); without it the drawer is read-only. */
+const IDENTITY_MANAGE = 'ADMIN.IDENTITY.MANAGE';
+
+/** What the toast says after each account action; never a password or a link. */
+const DONE: Record<AccountAction, (user: UserSummary) => string> = {
+  unlock: (u) => `${u.name} unlocked`,
+  'send-reset': (u) => `Password reset link sent to ${u.email}`,
+  disable: (u) => `${u.name} disabled`,
+  enable: (u) => `${u.name} enabled`,
+  'resend-invitation': (u) => `Invitation sent again to ${u.email}`,
+  'cancel-invitation': (u) => `Invitation to ${u.name} cancelled`,
+};
 
 const ERRORS: Record<UserErrorCode, string> = {
   'not-found': 'This user no longer exists',
@@ -40,6 +67,7 @@ const ERRORS: Record<UserErrorCode, string> = {
   'duplicate-email': 'A user with this email already exists',
   'duplicate-login': 'A user with this sign-in name already exists',
   'no-name': 'Enter a name',
+  'not-allowed': 'This action is not available for the user right now',
 };
 
 /** The form field that an invite error belongs to. */
@@ -52,12 +80,16 @@ const ERROR_FIELD: Partial<Record<UserErrorCode, 'name' | 'email' | 'role' | 'fa
   'no-facility': 'facilityId',
 };
 
-/** IAM-S01 users per DOC-007 04 and 04b: search, status chips, invite, disable and enable. */
+/**
+ * IAM-S01 users per DOC-007 04, 04b, 04c and 04d: search, status chips, invite, and the user drawer
+ * with the account actions of the user's status (ADMIN.IDENTITY.MANAGE only).
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-users',
   imports: [
     Button,
+    ConfirmDialog,
     DataTable,
     Drawer,
     Field,
@@ -66,6 +98,7 @@ const ERROR_FIELD: Partial<Record<UserErrorCode, 'name' | 'email' | 'role' | 'fa
     Icon,
     PageHeader,
     ReactiveFormsModule,
+    StatusChip,
   ],
   template: `
     <arkaa-page-header
@@ -92,11 +125,87 @@ const ERROR_FIELD: Partial<Record<UserErrorCode, 'name' | 'email' | 'role' | 'fa
         [rowKey]="rowKey"
         [rowLabel]="rowName"
         [searchTypes]="searchTypes"
-        [rowActions]="rowActions"
+        [rowActions]="canManage() ? rowActions : []"
         maxHeight="none"
         (rowAction)="act($event.action, $event.row.user)"
+        (open)="show($event.user)"
       />
     </section>
+
+    <arkaa-drawer [title]="shown()?.name ?? 'User'" [(open)]="showing">
+      @if (shown(); as user) {
+        <dl class="m-0 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-body">
+          <dt class="text-text-muted">Work email</dt>
+          <dd class="m-0">{{ user.email }}</dd>
+          <dt class="text-text-muted">Role</dt>
+          <dd class="m-0">{{ shownRow()?.role }}</dd>
+          <dt class="text-text-muted">Facility</dt>
+          <dd class="m-0">{{ shownRow()?.facility }}</dd>
+          <dt class="text-text-muted">Status</dt>
+          <dd class="m-0">
+            <arkaa-status-chip [tone]="shownTone()">{{ shownStatus() }}</arkaa-status-chip>
+          </dd>
+        </dl>
+        @if (shownLock(); as notice) {
+          <p
+            role="status"
+            class="mt-4 mb-0 flex gap-2 rounded-card bg-flag-clinical px-4 py-3 text-body text-error"
+          >
+            <arkaa-icon name="lock" [size]="18" />{{ notice }}
+          </p>
+        }
+        @if (canManage()) {
+          <h3 class="mt-6 mb-2 text-section font-semibold">Account</h3>
+          <ul class="m-0 list-none p-0" aria-label="Account actions">
+            @for (item of shownItems(); track item.action) {
+              <li class="flex items-center gap-4 border-b border-border py-4">
+                <div class="flex-1">
+                  <p class="m-0 font-semibold">{{ item.title }}</p>
+                  <p class="m-0 text-caption text-text-muted">{{ item.text }}</p>
+                </div>
+                <button
+                  arkaaButton
+                  variant="secondary"
+                  type="button"
+                  [class.text-error]="item.danger"
+                  [class.border-error]="item.danger"
+                  (click)="choose(user, item)"
+                >
+                  {{ item.button }}
+                </button>
+              </li>
+            }
+          </ul>
+          <p class="mt-4 mb-0 text-caption text-text-muted">
+            Password actions apply to staff who sign in with a password. Every action is recorded in
+            the audit log.
+          </p>
+        } @else {
+          <p class="mt-6 mb-0 text-caption text-text-muted">
+            You can view this account. Changing it needs the identity management permission.
+          </p>
+        }
+      }
+      <button
+        drawer-actions
+        arkaaButton
+        variant="secondary"
+        type="button"
+        (click)="showing.set(false)"
+      >
+        Close
+      </button>
+    </arkaa-drawer>
+
+    <arkaa-confirm-dialog
+      [title]="confirming()?.text?.title ?? ''"
+      [message]="confirming()?.text?.message ?? ''"
+      [confirmLabel]="confirming()?.text?.confirmLabel ?? 'Confirm'"
+      [destructive]="confirming()?.item?.danger ?? false"
+      [open]="!!confirming()"
+      (openChange)="$event || confirming.set(null)"
+      (confirmed)="confirmed()"
+    />
 
     <arkaa-drawer title="Invite user" [(open)]="inviting">
       <form id="invite" class="grid gap-3.5" [formGroup]="invite" (ngSubmit)="send()">
@@ -152,6 +261,39 @@ export class Users {
   protected readonly roles = ROLE_CODES.map((code) => ({ code, label: roleLabel(code) }));
   protected readonly users = this.store.entities;
   protected readonly status = signal('');
+  protected readonly canManage = computed(() =>
+    this.session.permissions().includes(IDENTITY_MANAGE),
+  );
+  protected readonly showing = signal(false);
+  private readonly shownId = signal<string | null>(null);
+  /** The user in the drawer, kept current as the list refreshes. */
+  protected readonly shown = computed(
+    () => this.users().find((u) => u.id === this.shownId()) ?? null,
+  );
+  protected readonly shownRow = computed(() => {
+    const user = this.shown();
+    const facilities = new Map(this.session.facilities.available().map((f) => [f.id, f.name]));
+    return user ? userRow(user, facilities) : null;
+  });
+  protected readonly confirming = signal<{
+    user: UserSummary;
+    item: AccountItem;
+    text: ReturnType<typeof confirmation>;
+  } | null>(null);
+  protected readonly items = accountItems;
+  protected readonly shownStatus = computed(() => {
+    const user = this.shown();
+    return user ? userStatus(user) : '';
+  });
+  protected readonly shownTone = computed(() => userTone(this.shownStatus()));
+  protected readonly shownLock = computed(() => {
+    const user = this.shown();
+    return user ? lockNotice(user) : null;
+  });
+  protected readonly shownItems = computed(() => {
+    const user = this.shown();
+    return user ? accountItems(user) : [];
+  });
   protected readonly inviting = signal(false);
   protected readonly error = signal('');
   protected readonly chips = computed(() => statusChips(this.users()));
@@ -229,22 +371,50 @@ export class Users {
     }
   }
 
-  protected async act(action: string, user: UserSummary) {
-    if (action === 'disable') {
-      if (user.status === 'DISABLED') {
-        this.toasts.show('info', `${user.name} is already disabled`);
-        return;
-      }
-      await this.store.disable(user.id);
-      this.toasts.show('success', `${user.name} disabled`);
-    } else {
-      if (user.status !== 'DISABLED') {
-        this.toasts.show('info', `${user.name} is already enabled`);
-        return;
-      }
-      await this.store.enable(user.id);
-      this.toasts.show('success', `${user.name} enabled`);
+  protected show(user: UserSummary) {
+    this.shownId.set(user.id);
+    this.showing.set(true);
+  }
+
+  /** Runs a safe action at once; one that ends or restores sign-in asks first (04d). */
+  protected choose(user: UserSummary, item: AccountItem) {
+    if (item.confirm) {
+      this.confirming.set({ user, item, text: confirmation(item.action, user) });
+      return;
+    }
+    void this.perform(user, item.action);
+  }
+
+  protected async confirmed() {
+    const pending = this.confirming();
+    this.confirming.set(null);
+    if (pending) await this.perform(pending.user, pending.item.action);
+  }
+
+  private async perform(user: UserSummary, action: AccountAction) {
+    if (!this.canManage()) return;
+    try {
+      await this.store.account(user.id, action);
+      this.toasts.show('success', DONE[action](user));
+    } catch (e) {
+      const code = e instanceof UserError ? e.code : null;
+      this.toasts.show('error', code ? ERRORS[code] : 'Could not change this account; try again');
     }
     this.table()?.reload();
+  }
+
+  protected async act(action: string, user: UserSummary) {
+    if (action === 'disable' && user.status === 'DISABLED') {
+      this.toasts.show('info', `${user.name} is already disabled`);
+      return;
+    }
+    if (action === 'enable' && user.status !== 'DISABLED') {
+      this.toasts.show('info', `${user.name} is already enabled`);
+      return;
+    }
+    // An invited user has no account to disable yet: the invitation is cancelled instead.
+    const run: AccountAction =
+      action === 'enable' ? 'enable' : user.status === 'INVITED' ? 'cancel-invitation' : 'disable';
+    await this.perform(user, run);
   }
 }
