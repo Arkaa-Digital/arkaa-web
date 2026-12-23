@@ -13,13 +13,16 @@ import {
   Button,
   type Column,
   DataTable,
+  type DocumentRow,
   Drawer,
+  FileRepeater,
   Field,
   FieldInput,
   FilterChips,
   Icon,
   type MenuItem,
   PageHeader,
+  PhotoCapture,
   type TableQuery,
   Toasts,
 } from '@arkaa/ui';
@@ -37,6 +40,8 @@ import {
 import {
   BLOOD_GROUP_OPTIONS,
   CLINICAL_FLAGS,
+  MEDICO_LEGAL_DOCUMENT_TYPES,
+  medicoLegalEvidence,
   MARITAL_STATUS_OPTIONS,
   RELATION_OPTIONS,
   STATE_OPTIONS,
@@ -62,9 +67,11 @@ import {
     Drawer,
     Field,
     FieldInput,
+    FileRepeater,
     FilterChips,
     Icon,
     PageHeader,
+    PhotoCapture,
     ReactiveFormsModule,
   ],
   template: `
@@ -288,6 +295,14 @@ import {
               </span>
             </label>
           }
+          @if (form.controls.medicoLegal.value) {
+            <arkaa-photo-capture formControlName="photo" [required]="true" />
+            <arkaa-file-repeater
+              formControlName="medicoLegalDocuments"
+              label="Medico-legal document"
+              [types]="medicoLegalTypes"
+            />
+          }
           <arkaa-field label="Allergies" hint="Starts the allergy list in the clinical record">
             <textarea arkaaInput rows="3" formControlName="allergies"></textarea>
           </arkaa-field>
@@ -344,6 +359,7 @@ export class PatientsPage {
   protected readonly relations = RELATION_OPTIONS;
   protected readonly states = STATE_OPTIONS;
   protected readonly clinicalFlags = CLINICAL_FLAGS;
+  protected readonly medicoLegalTypes = MEDICO_LEGAL_DOCUMENT_TYPES;
   protected readonly fee = computed(() => registrationFeeLines(this.store.registrationFee()));
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly registering = signal(false);
@@ -372,6 +388,8 @@ export class PatientsPage {
     medicoLegal: [false],
     vip: [false],
     permanentAddressSameAsPresent: [true],
+    photo: [null as File | null],
+    medicoLegalDocuments: [[] as DocumentRow[]],
     title: [''],
     middleName: [''],
     maritalStatus: [''],
@@ -441,9 +459,10 @@ export class PatientsPage {
       const value = this.form.getRawValue();
       // The confirmation holds only for the name and mobile the notice was shown for.
       const key = duplicateKey(value);
-      const created = await this.store.register(
-        toRegistration(value, this.duplicate()?.key === key),
-      );
+      const created = await this.store.register({
+        ...toRegistration(value, this.duplicate()?.key === key),
+        ...medicoLegalEvidence(value.photo, value.medicoLegalDocuments),
+      });
       this.registering.set(false);
       this.toasts.show('success', `${created.firstName} registered with UHID ${created.uhid}`);
       this.table()?.reload();

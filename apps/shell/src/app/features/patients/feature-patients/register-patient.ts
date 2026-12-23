@@ -250,3 +250,19 @@ export function registrationFeeLines(fee: number | null): {
   const amount = fee === null ? 'Not set' : `₹ ${rupees.format(fee)}`;
   return { fee: amount, discount: '₹ 0', netPayable: amount };
 }
+
+/** Document type offered for the medico-legal case document. */
+export const MEDICO_LEGAL_DOCUMENT_TYPES = [
+  { code: 'MEDICO_LEGAL', label: 'Medico-legal document' },
+];
+
+/** What a medico-legal registration has attached: the photo and at least one document file. */
+export function medicoLegalEvidence(
+  photo: File | null,
+  documents: { file: File | null }[] | null,
+): { photoAttached: boolean; medicoLegalDocumentAttached: boolean } {
+  return {
+    photoAttached: photo !== null,
+    medicoLegalDocumentAttached: (documents ?? []).some((d) => d.file !== null),
+  };
+}

@@ -4,6 +4,7 @@ import {
   BLOOD_GROUP_OPTIONS,
   duplicateKey,
   duplicateNotice,
+  medicoLegalEvidence,
   registrationFeeLines,
   registrationMessage,
   toRegistration,
@@ -174,6 +175,23 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       fee: 'Not set',
       discount: '₹ 0',
       netPayable: 'Not set',
+    });
+  });
+
+  it('counts a medico-legal document only when a file is attached', () => {
+    const file = new File(['x'], 'mlc.pdf');
+    const row = { documentName: 'MLC', documentType: 'MEDICO_LEGAL', documentNumber: '' };
+    expect(medicoLegalEvidence(null, [])).toEqual({
+      photoAttached: false,
+      medicoLegalDocumentAttached: false,
+    });
+    expect(medicoLegalEvidence(file, [{ ...row, file: null }])).toEqual({
+      photoAttached: true,
+      medicoLegalDocumentAttached: false,
+    });
+    expect(medicoLegalEvidence(file, [{ ...row, file }])).toEqual({
+      photoAttached: true,
+      medicoLegalDocumentAttached: true,
     });
   });
 
