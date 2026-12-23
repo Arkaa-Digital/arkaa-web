@@ -63,7 +63,8 @@ const TEMPLATES: WorkflowTemplate[] = [
 
 const summary = ({ versions, ...rest }: StoredWorkflow): WorkflowSummary => {
   const latest = versions.at(-1)!;
-  return { ...rest, status: latest.status, version: latest.version };
+  const steps = latest.text.match(/^\s*- id:/gm)?.length ?? 0;
+  return { ...rest, status: latest.status, version: latest.version, steps };
 };
 
 @Injectable()

@@ -8,6 +8,8 @@ export interface WorkflowSummary {
   /** Status and number of the latest version. */
   status: WorkflowStatus;
   version: number;
+  /** Steps in the latest version, when known. */
+  steps?: number;
   lastRun: string | null;
 }
 

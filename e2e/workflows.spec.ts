@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
+import { expectAccessible, readyForBaseline, shot } from './visual';
 
 test('opens a workflow, reports a validation error by line and saves a new draft', async ({
   page,
@@ -12,9 +13,14 @@ test('opens a workflow, reports a validation error by line and saves a new draft
 
   const rows = page.getByRole('table', { name: 'Workflows' }).locator('tbody tr');
   await expect(rows).toHaveCount(3);
-  await page.getByLabel('Status').selectOption('TESTED');
+  await expect(rows.filter({ hasText: 'Discount approval' })).toContainText('Billing');
+  await expect(rows.filter({ hasText: 'Discount approval' })).toContainText('Active');
+  await expect(page.getByRole('table', { name: 'Workflows' })).not.toContainText('BIL');
+  const status = page.getByRole('group', { name: 'Status' });
+  await status.getByRole('button', { name: /^Tested/ }).click();
   await expect(rows).toHaveCount(1);
-  await page.getByLabel('Status').selectOption('');
+  await status.getByRole('button', { name: /^All/ }).click();
+  await expect(rows).toHaveCount(3);
   await rows.filter({ hasText: 'Discount approval' }).dblclick();
 
   await expect(page.getByRole('heading', { name: 'Discount approval' })).toBeVisible();
@@ -57,12 +63,12 @@ test('publishes a tested version only while the text is saved', async ({ page })
   await expect(page.getByText('Version 1 · PUBLISHED')).toBeVisible();
 });
 
-test('clones a template into a new draft', async ({ page }) => {
+test('starts a new workflow from a template as a draft', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
   await page.goto('/admin/workflows');
   await page.getByRole('button', { name: 'Main Hospital' }).click();
-  await page.getByRole('button', { name: 'Clone a template' }).click();
-  await page.getByRole('button', { name: 'Clone Discharge clearance' }).click();
+  await page.getByRole('button', { name: 'New workflow' }).click();
+  await page.getByRole('button', { name: 'Use Discharge clearance' }).click();
   await expect(page.getByRole('heading', { name: 'Discharge clearance' })).toBeVisible();
   await expect(page.getByText('Version 1 · DRAFT')).toBeVisible();
 });
@@ -73,3 +79,20 @@ test('workflows are not reachable without the workflow permission', async ({ pag
   await page.getByRole('button', { name: 'Main Hospital' }).click();
   await expect(page.getByRole('heading', { name: 'Not available yet' })).toBeVisible();
 });
+
+for (const [width, height] of [
+  [1440, 900],
+  [768, 900],
+  [390, 844],
+] as const) {
+  test(`workflow library visual baseline at ${width} px (DOC-007 08)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockKeycloak(page, 'tenant-admin');
+    await page.goto('/admin/workflows');
+    await page.getByRole('button', { name: 'Main Hospital' }).click();
+    await expect(page.getByRole('table', { name: 'Workflows' }).locator('tbody tr')).toHaveCount(3);
+    await readyForBaseline(page);
+    await expect(page).toHaveScreenshot(`workflows-${width}.png`, shot(page));
+    await expectAccessible(page);
+  });
+}
