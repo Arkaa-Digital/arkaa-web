@@ -32,6 +32,8 @@ export interface PatientRegistration {
   primaryMobile: string;
   email: string | null;
   bloodGroup: BloodGroup | null;
+  /** Set after the user saw the possible-duplicate notice and chose to register a new patient. */
+  allowDuplicate?: boolean;
 }
 
 export type PatientDirectoryErrorCode =
@@ -42,7 +44,11 @@ export type PatientDirectoryErrorCode =
   | 'possible-duplicate';
 
 export class PatientDirectoryError extends Error {
-  constructor(readonly code: PatientDirectoryErrorCode) {
+  constructor(
+    readonly code: PatientDirectoryErrorCode,
+    /** For possible-duplicate: the listable patient with the same mobile number and first name. */
+    readonly existing: PatientSummary | null = null,
+  ) {
     super(code);
   }
 }
@@ -133,15 +139,16 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
       throw new PatientDirectoryError('age-required');
     if (input.dateOfBirth && new Date(input.dateOfBirth).getTime() > this.now.getTime())
       throw new PatientDirectoryError('date-of-birth-future');
-    if (
-      this.records.some(
-        (p) => p.primaryMobile === input.primaryMobile && sameName(p.firstName, input.firstName),
-      )
-    )
-      throw new PatientDirectoryError('possible-duplicate');
+    const existing = this.records.find(
+      (p) => p.primaryMobile === input.primaryMobile && sameName(p.firstName, input.firstName),
+    );
+    if (existing && !input.allowDuplicate)
+      // A restricted record is never revealed through the notice.
+      throw new PatientDirectoryError('possible-duplicate', existing.restricted ? null : existing);
+    const { allowDuplicate: _allow, ...fields } = input;
     const uhid = String(Math.max(...this.records.map((p) => Number(p.uhid))) + 1);
     const created: PatientSummary = {
-      ...input,
+      ...fields,
       firstName: input.firstName.trim(),
       id: `p-${uhid}`,
       uhid,

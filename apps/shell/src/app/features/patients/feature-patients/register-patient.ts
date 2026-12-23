@@ -1,0 +1,84 @@
+import type {
+  BloodGroup,
+  PatientDirectoryErrorCode,
+  PatientGender,
+  PatientRegistration,
+  PatientSummary,
+} from '@arkaa/core';
+import { ageSexText, bloodGroupText } from './patients-view';
+
+/** Raw values of the Register patient form (DOC-007 12b); everything is text until submitted. */
+export interface RegisterPatientForm {
+  firstName: string;
+  lastName: string;
+  gender: string;
+  dateOfBirth: string;
+  ageYears: string;
+  primaryMobile: string;
+  email: string;
+  bloodGroup: string;
+}
+
+const GROUPS: BloodGroup[] = [
+  'A_POS',
+  'A_NEG',
+  'B_POS',
+  'B_NEG',
+  'AB_POS',
+  'AB_NEG',
+  'O_POS',
+  'O_NEG',
+];
+
+export const BLOOD_GROUP_OPTIONS: { value: BloodGroup | ''; label: string }[] = [
+  { value: '', label: 'Not recorded' },
+  ...GROUPS.map((g) => ({ value: g, label: bloodGroupText(g) })),
+];
+
+/** No default gender: the user chooses one (design 12b, "No default: choose one"). */
+export const GENDER_OPTIONS: { value: PatientGender; label: string }[] = [
+  { value: 'MALE', label: 'Male' },
+  { value: 'FEMALE', label: 'Female' },
+  { value: 'OTHER', label: 'Other' },
+];
+
+const text = (v: string) => v.trim() || null;
+
+/** The registration sent to the patient master; the date of birth wins over the age. */
+export function toRegistration(
+  f: RegisterPatientForm,
+  allowDuplicate: boolean,
+): PatientRegistration {
+  const dateOfBirth = text(f.dateOfBirth);
+  const age = text(f.ageYears);
+  return {
+    firstName: f.firstName.trim(),
+    lastName: text(f.lastName),
+    gender: f.gender as PatientGender,
+    dateOfBirth,
+    ageYears: dateOfBirth || age === null ? null : Number(age),
+    primaryMobile: f.primaryMobile.replace(/\D/g, ''),
+    email: text(f.email),
+    bloodGroup: (text(f.bloodGroup) as BloodGroup | null) ?? null,
+    allowDuplicate,
+  };
+}
+
+const MESSAGES: Record<PatientDirectoryErrorCode, string> = {
+  'first-name-required': 'Enter the first name',
+  'mobile-invalid': 'Enter a 10 digit mobile number',
+  'age-required': 'Enter the date of birth or the age in years',
+  'date-of-birth-future': 'The date of birth cannot be in the future',
+  'possible-duplicate': 'This may be an existing patient: check the record or register anyway',
+};
+
+export function registrationMessage(code: PatientDirectoryErrorCode): string {
+  return MESSAGES[code];
+}
+
+/** "UHID 100322, Imran Shaikh, 58 Y / M has the same mobile number." */
+export function duplicateNotice(existing: PatientSummary | null, now = new Date()): string {
+  if (!existing) return 'A patient with the same mobile number and name exists.';
+  const name = [existing.firstName, existing.lastName].filter(Boolean).join(' ');
+  return `UHID ${existing.uhid}, ${name}, ${ageSexText(existing, now)} has the same mobile number.`;
+}
