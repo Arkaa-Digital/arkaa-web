@@ -3,17 +3,15 @@ import {
   IDENTITY_DEFAULTS,
   IdentitySettingsApi,
   IdentitySettingsError,
-  validateIdentitySettings,
-  type IdentityField,
   type IdentitySettings,
   type IdentitySettingsDetail,
 } from './identity-settings';
 
 /**
- * Security screen on the CORE-035 identity settings of the auth service. Single sign-on and the
- * password policy are saved through PUT /v1/identity/settings; the provider shown is the first
- * enabled provider of the tenant (no client secret is ever read). Provider details are not
- * changed from this screen: a changed name or address is refused and the stored one is kept.
+ * Security screen on the CORE-035 identity settings of the auth service. Only single sign-on is
+ * saved through PUT /v1/identity/settings; the password policy is shown read-only with the values
+ * in force and sent back as read. The provider shown is the first enabled provider of the tenant
+ * (no client secret is ever read); a changed name or address is refused and the stored one kept.
  * The service keeps no change history per field, so none is shown.
  */
 type Body = Record<string, unknown>;
@@ -21,6 +19,12 @@ type Body = Record<string, unknown>;
 const NOT_ALLOWED = 'You do not have permission to change sign-in settings.';
 const NO_SIGN_IN =
   'That change would leave staff without a working way to sign in. The stored setting is kept.';
+const POLICY_FIXED = 'The password policy is shown read-only here. The stored policy is kept.';
+const POLICY_FIELDS = [
+  'passwordMinLength',
+  'lockAfterFailedAttempts',
+  'passwordMaxAgeDays',
+] as const;
 const PROVIDER_FIXED =
   'The sign-in provider cannot be changed from this screen. The stored provider is kept.';
 
@@ -81,25 +85,14 @@ export class HttpIdentitySettingsApi extends IdentitySettingsApi {
         null,
         'Someone else changed these settings. Reload and try again.',
       );
-    const errors = validateIdentitySettings(settings);
-    const first = Object.entries(errors)[0];
-    if (first) throw new IdentitySettingsError(first[0] as IdentityField, first[1]);
     for (const field of ['providerName', 'signInAddress'] as const)
       if (settings[field].trim() !== this.shown[field].trim())
         throw new IdentitySettingsError(field, PROVIDER_FIXED);
-    const policy = (this.stored['passwordPolicy'] ?? {}) as Body;
-    const body: Body = {
-      ssoEnabled: settings.ssoEnabled,
-      localLoginEnabled: this.stored['localLoginEnabled'] !== false,
-      passwordPolicy: {
-        ...policy,
-        minLength: settings.passwordMinLength,
-        lockoutThreshold: settings.lockAfterFailedAttempts,
-        maxAgeDays: settings.passwordMaxAgeDays,
-      },
-    };
-    if (typeof this.stored['sessionIdleTimeoutMinutes'] === 'number')
-      body['sessionIdleTimeoutMinutes'] = this.stored['sessionIdleTimeoutMinutes'];
+    for (const field of POLICY_FIELDS)
+      if (settings[field] !== this.shown[field])
+        throw new IdentitySettingsError(field, POLICY_FIXED);
+    // Only single sign-on is changed here; every other stored value is sent back as read.
+    const body: Body = { ...this.stored, ssoEnabled: settings.ssoEnabled };
     await this.call({ method: 'PUT', url: this.url('settings'), body });
     return this.get();
   }

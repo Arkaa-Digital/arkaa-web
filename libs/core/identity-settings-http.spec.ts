@@ -71,24 +71,33 @@ describe('HttpIdentitySettingsApi', () => {
     });
   });
 
-  it('saves single sign-on and the policy, keeping the fields this screen does not edit', async () => {
+  it('saves single sign-on only and sends every other stored value back as read', async () => {
     const { api, calls } = fake([...loaded(), { status: 200, body: SETTINGS }, ...loaded()]);
     const detail = await api.get();
-    const saved = await api.save(
-      { ...detail.settings, ssoEnabled: false, passwordMinLength: 16 },
-      detail.version,
-    );
+    const saved = await api.save({ ...detail.settings, ssoEnabled: false }, detail.version);
     expect(calls[2]).toEqual({
       method: 'PUT',
       url: '/api/v1/identity/settings',
-      body: {
-        ssoEnabled: false,
-        localLoginEnabled: true,
-        sessionIdleTimeoutMinutes: 30,
-        passwordPolicy: { minLength: 16, requireDigit: true, lockoutThreshold: 4, maxAgeDays: 60 },
-      },
+      body: { ...SETTINGS, ssoEnabled: false },
     });
     expect(saved.version).toBe(detail.version + 1);
+  });
+
+  it('keeps a stored policy outside the screen limits and still saves single sign-on', async () => {
+    const strict = {
+      ...SETTINGS,
+      passwordPolicy: { minLength: 20, lockoutThreshold: 10, maxAgeDays: 0 },
+    };
+    const { api, calls } = fake([
+      { status: 200, body: strict },
+      { status: 200, body: PROVIDERS },
+      { status: 200, body: strict },
+      { status: 200, body: strict },
+      { status: 200, body: PROVIDERS },
+    ]);
+    const detail = await api.get();
+    await api.save({ ...detail.settings, ssoEnabled: false }, detail.version);
+    expect(calls[2]!.body).toEqual({ ...strict, ssoEnabled: false });
   });
 
   it('refuses a changed provider name or address and sends nothing', async () => {
@@ -100,14 +109,14 @@ describe('HttpIdentitySettingsApi', () => {
     expect(calls).toHaveLength(2);
   });
 
-  it('refuses a stale version and a weaker policy before calling the service', async () => {
+  it('refuses a stale version and any policy change before calling the service', async () => {
     const { api, calls } = fake(loaded());
     const detail = await api.get();
     await expect(api.save(detail.settings, detail.version - 1)).rejects.toBeInstanceOf(
       IdentitySettingsError,
     );
     await expect(
-      api.save({ ...detail.settings, passwordMinLength: 8 }, detail.version),
+      api.save({ ...detail.settings, passwordMinLength: 16 }, detail.version),
     ).rejects.toMatchObject({ field: 'passwordMinLength' });
     expect(calls).toHaveLength(2);
   });
