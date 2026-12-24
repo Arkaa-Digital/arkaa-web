@@ -451,3 +451,11 @@ never read, and nothing is imported without the explicit confirmation. The patie
 UHID and mobile match in full only, names from two letters, restricted and inactive records are never listed, mobile
 numbers are masked and dues show only when the host passes the billing view permission. Until its
 first host screen exists it is shown in the component gallery at `/ui/patient-selector`. The HTTP adapter for CORE-019 replaces the in-memory directory when that story merges.
+
+WEB-029: with `"patients"` in `liveApis` the Patients screens use the patient service: list from
+`POST /api/v1/patients/search` (visible patients only, so a new registration is not listed until it is
+classified), details from `GET /api/v1/patients/{id}` (the registrar can open an unclassified
+registration) and registration with `POST /api/v1/patients`. Registration sends first and last name,
+gender, mobile and date of birth only; any other filled field is refused with a message rather than
+dropped, and an age without a date of birth is refused. Mobile numbers arrive masked. Import and the
+registration fee are not offered on the live service yet.

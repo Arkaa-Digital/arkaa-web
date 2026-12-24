@@ -1,0 +1,204 @@
+import type { HttpCall, HttpSend } from './organisation-http';
+import {
+  PatientDirectoryApi,
+  PatientDirectoryError,
+  type PatientGender,
+  type PatientRegistration,
+  type PatientSummary,
+} from './patient-directory';
+import { PatientImportFileError, type ImportPreview } from './patient-import';
+
+/**
+ * PAT-S01, PAT-S05 and PAT-S06 on the patient service (CORE-019, CORE-037, CORE-038). The list
+ * shows only patients visible at the facility; a new registration is not listed until it is
+ * classified, but its registrar can open it. Mobile numbers arrive masked. Registration sends only
+ * the fields the service keeps and refuses anything else rather than dropping it.
+ */
+const PAGE_SIZE = 100;
+const MAX_PAGES = 10;
+
+/** Fields of the drawer the service keeps (CORE-037). */
+const KEPT = new Set([
+  'firstName',
+  'lastName',
+  'gender',
+  'dateOfBirth',
+  'ageYears',
+  'primaryMobile',
+]);
+
+type Body = Record<string, unknown>;
+
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+function splitName(name: string): { firstName: string; lastName: string | null } {
+  const [first, ...rest] = name.trim().split(/\s+/);
+  return { firstName: first ?? '', lastName: rest.length ? rest.join(' ') : null };
+}
+
+const GENDERS: readonly PatientGender[] = ['MALE', 'FEMALE', 'OTHER'];
+const gender = (value: unknown): PatientGender =>
+  GENDERS.includes(value as PatientGender) ? (value as PatientGender) : 'OTHER';
+
+function base(
+  id: string,
+  uhid: string,
+  name: string,
+  mobile: string,
+  registeredAt: string,
+): PatientSummary {
+  return {
+    id,
+    uhid,
+    ...splitName(name),
+    email: null,
+    dateOfBirth: null,
+    ageYears: null,
+    gender: 'OTHER',
+    primaryMobile: mobile,
+    bloodGroup: null,
+    registeredAt,
+    active: true,
+    restricted: false,
+    allergy: false,
+    emergency: false,
+  };
+}
+
+function fromRow(row: Body): PatientSummary {
+  return {
+    ...base(
+      text(row['id']),
+      text(row['uhid']),
+      text(row['name']),
+      text(row['mobile']),
+      text(row['registered']),
+    ),
+    ageYears: typeof row['age'] === 'number' ? row['age'] : null,
+    gender: gender(row['gender']),
+    bloodGroup: (text(row['bloodGroup']) || null) as PatientSummary['bloodGroup'],
+    active: row['status'] === 'ACTIVE',
+    emergency: row['emergency'] === true,
+  };
+}
+
+function fromDetails(body: Body): PatientSummary {
+  return {
+    ...base(
+      text(body['id']),
+      text(body['uhid']),
+      text(body['name']),
+      text(body['mobile']),
+      text(body['registeredAt']),
+    ),
+    dateOfBirth: text(body['dateOfBirth']) || null,
+    ageYears: typeof body['ageYears'] === 'number' ? body['ageYears'] : null,
+    gender: gender(body['gender']),
+    active: body['status'] === 'ACTIVE',
+    emergency: body['emergency'] === true,
+  };
+}
+
+/** True when a field the service does not keep holds something the user entered. */
+function filled(key: string, value: unknown): boolean {
+  // The duplicate confirmation is a step of the drawer, not patient data.
+  if (key === 'allowDuplicate') return false;
+  if (key === 'permanentAddressSameAsPresent') return value === false;
+  return value !== null && value !== undefined && value !== false && value !== '';
+}
+
+export class HttpPatientDirectory extends PatientDirectoryApi {
+  constructor(
+    private readonly send: HttpSend,
+    private readonly apiBaseUrl: string,
+  ) {
+    super();
+  }
+
+  private url(path = ''): string {
+    return `${this.apiBaseUrl}v1/patients${path}`;
+  }
+
+  private async call(call: HttpCall): Promise<{ status: number; body: Body }> {
+    const reply = await this.send(call);
+    const body = (reply.body ?? {}) as Body;
+    if (reply.status >= 200 && reply.status < 300) return { status: reply.status, body };
+    if (reply.status === 404 && call.method === 'GET') return { status: 404, body };
+    if (reply.status === 403) throw new PatientDirectoryError('not-allowed');
+    if (reply.status === 422 && body['code'] === 'UHID_SERIES_MISSING')
+      throw new PatientDirectoryError('no-uhid-series');
+    if (reply.status === 409) throw new PatientDirectoryError('not-registered');
+    throw new Error(`Patient service answered ${reply.status} for ${call.method} ${call.url}`);
+  }
+
+  async list(): Promise<PatientSummary[]> {
+    const patients: PatientSummary[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const { body } = await this.call({
+        method: 'POST',
+        url: this.url('/search'),
+        headers: { 'Idempotency-Key': crypto.randomUUID() },
+        body: { searchType: 'ALL', limit: PAGE_SIZE, cursor },
+      });
+      const items = Array.isArray(body['items']) ? (body['items'] as Body[]) : [];
+      patients.push(...items.map(fromRow));
+      cursor = typeof body['nextCursor'] === 'string' ? body['nextCursor'] : null;
+      if (!cursor) break;
+    }
+    return patients;
+  }
+
+  async get(id: string): Promise<PatientSummary | null> {
+    const { status, body } = await this.call({
+      method: 'GET',
+      url: this.url(`/${encodeURIComponent(id)}`),
+    });
+    return status === 404 ? null : fromDetails(body);
+  }
+
+  async register(input: PatientRegistration): Promise<PatientSummary> {
+    for (const [key, value] of Object.entries(input)) {
+      if (!KEPT.has(key) && filled(key, value)) throw new PatientDirectoryError('field-not-kept');
+    }
+    if (!input.dateOfBirth) throw new PatientDirectoryError('date-of-birth-required');
+    const firstName = input.firstName.trim();
+    const { body } = await this.call({
+      method: 'POST',
+      url: this.url(),
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      body: {
+        firstName,
+        lastName: input.lastName?.trim() || null,
+        gender: input.gender,
+        mobile: input.primaryMobile,
+        dateOfBirth: input.dateOfBirth,
+      },
+    });
+    return {
+      ...base(
+        text(body['id']),
+        text(body['uhid']),
+        firstName,
+        text(body['mobile']),
+        new Date().toISOString(),
+      ),
+      lastName: input.lastName?.trim() || null,
+      dateOfBirth: input.dateOfBirth,
+      gender: input.gender,
+    };
+  }
+
+  /** Billing settings are not wired yet; the drawer shows no fee. */
+  async registrationFee(): Promise<number | null> {
+    return null;
+  }
+
+  async previewImport(): Promise<ImportPreview> {
+    throw new PatientImportFileError('Importing from a file is not available yet.');
+  }
+
+  async importPatients(): Promise<never> {
+    throw new PatientImportFileError('Importing from a file is not available yet.');
+  }
+}

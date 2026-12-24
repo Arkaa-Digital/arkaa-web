@@ -41,6 +41,7 @@ describe('patient list wording (DOC-007 12)', () => {
   it('masks the mobile number, keeping the first two and last two digits', () => {
     expect(maskMobile('9812345621')).toBe('98XXXXXX21');
     expect(maskMobile('')).toBe('Not recorded');
+    expect(maskMobile('98XXXXXX21')).toBe('98XXXXXX21');
   });
 
   it('shows age and sex as "61 Y / M"', () => {

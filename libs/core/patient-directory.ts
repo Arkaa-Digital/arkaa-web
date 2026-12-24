@@ -86,7 +86,13 @@ export type PatientDirectoryErrorCode =
   | 'age-required'
   | 'date-of-birth-future'
   | 'possible-duplicate'
-  | 'medico-legal-evidence-required';
+  | 'medico-legal-evidence-required'
+  /** Live patient service (WEB-029): data it does not keep yet is refused, never dropped. */
+  | 'field-not-kept'
+  | 'date-of-birth-required'
+  | 'no-uhid-series'
+  | 'not-allowed'
+  | 'not-registered';
 
 export class PatientDirectoryError extends Error {
   constructor(
