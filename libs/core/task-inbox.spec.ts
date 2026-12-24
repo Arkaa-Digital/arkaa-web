@@ -77,6 +77,13 @@ describe('InMemoryTaskInboxApi (HUB-S04)', () => {
     await rejects(api.act(task!.id, 'REJECT', me, '   '), 'comment-required');
   });
 
+  it('a comment is at most 1000 characters, as the task inbox accepts', async () => {
+    const api = new InMemoryTaskInboxApi();
+    const [task] = await api.myTasks(me);
+    await rejects(api.act(task!.id, 'REJECT', me, 'x'.repeat(1001)), 'comment-too-long');
+    expect((await api.act(task!.id, 'REJECT', me, 'x'.repeat(1000))).status).toBe('REJECTED');
+  });
+
   it('refuses unknown, closed and foreign tasks', async () => {
     const api = new InMemoryTaskInboxApi();
     const [task] = await api.myTasks(me);

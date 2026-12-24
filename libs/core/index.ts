@@ -272,6 +272,7 @@ export {
   type TaskStatus,
   type WorkflowTask,
 } from './task-inbox';
+export { HttpTaskInboxApi } from './task-inbox-http';
 export * from './organisation-structure';
 export * from './organisation-http';
 export * from './global-indicators-http';

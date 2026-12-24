@@ -4,6 +4,7 @@ import {
   API_BASE_URL,
   HttpPipelineApi,
   HttpRunMonitorApi,
+  HttpTaskInboxApi,
   httpClientSend,
   InMemoryRunMonitorApi,
   InMemoryTaskInboxApi,
@@ -27,8 +28,14 @@ export const RUN_MONITOR_ROUTE_PROVIDERS = [
   RunMonitorStore,
 ];
 
+/** My Tasks on the CORE-039 task inbox when the runtime config lists "workflow-tasks". */
+export function taskInboxApi(): TaskInboxApi {
+  if (!isLiveApi('workflow-tasks')) return new InMemoryTaskInboxApi();
+  return new HttpTaskInboxApi(httpClientSend(inject(HttpClient)), inject(API_BASE_URL));
+}
+
 export const MY_TASKS_ROUTE_PROVIDERS = [
-  { provide: TaskInboxApi, useClass: InMemoryTaskInboxApi },
+  { provide: TaskInboxApi, useFactory: taskInboxApi },
   TaskInboxStore,
 ];
 

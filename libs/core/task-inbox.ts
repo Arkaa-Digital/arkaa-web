@@ -31,7 +31,8 @@ export interface TaskActor {
   roles: string[];
 }
 
-export type TaskInboxErrorCode = 'not-found' | 'not-allowed' | 'comment-required';
+export type TaskInboxErrorCode =
+  'not-found' | 'not-allowed' | 'comment-required' | 'comment-too-long';
 
 export class TaskInboxError extends Error {
   constructor(readonly code: TaskInboxErrorCode) {
@@ -208,6 +209,7 @@ export class InMemoryTaskInboxApi extends TaskInboxApi {
     if (task.status !== 'OPEN' || !mine(task, actor)) throw new TaskInboxError('not-allowed');
     const text = comment?.trim() ?? '';
     if (action === 'REJECT' && !text) throw new TaskInboxError('comment-required');
+    if (text.length > 1000) throw new TaskInboxError('comment-too-long');
     task.status = RESULT[action];
     task.comment = text || null;
     task.closedAt = new Date().toISOString();
