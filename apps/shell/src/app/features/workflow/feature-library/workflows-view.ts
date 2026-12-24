@@ -1,4 +1,4 @@
-import type { WorkflowStatus, WorkflowSummary } from '@arkaa/core';
+import type { PipelineSummary, WorkflowStatus, WorkflowSummary } from '@arkaa/core';
 import type { FilterChip, StatusTone } from '@arkaa/ui';
 
 /** Readable areas for the workflow list (DOC-007 08); module codes are never shown. */
@@ -10,7 +10,24 @@ const AREAS: Record<string, string> = {
   LAB: 'Laboratory',
   PHR: 'Pharmacy',
   INV: 'Purchasing and stock',
+  PIPELINE: 'Data pipelines',
 };
+
+/** Library entries for live pipelines (CORE-041) carry this module and id prefix. */
+export const PIPELINE_MODULE = 'PIPELINE';
+export const PIPELINE_ID = 'pipeline:';
+
+/** A live pipeline as a library entry: name in words; Active once a version is published. */
+export function pipelineSummary(p: PipelineSummary): WorkflowSummary {
+  return {
+    id: `${PIPELINE_ID}${p.code}`,
+    name: areaLabel(p.code),
+    module: PIPELINE_MODULE,
+    status: p.publishedVersion ? 'PUBLISHED' : 'DRAFT',
+    version: p.latestVersion,
+    lastRun: null,
+  };
+}
 
 export function areaLabel(code: string): string {
   const known = AREAS[code];
@@ -71,7 +88,8 @@ export function workflowRow(w: WorkflowSummary, now = new Date()): WorkflowRow {
     name: w.name,
     area: areaLabel(w.module),
     steps: w.steps ?? '',
-    lastRun: lastRunText(w.lastRun, now),
+    // The pipeline list carries no run times; runs are on the Runs screen.
+    lastRun: w.module === PIPELINE_MODULE ? '' : lastRunText(w.lastRun, now),
     status: STATUS_TEXT[w.status],
   };
 }

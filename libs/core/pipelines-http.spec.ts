@@ -25,6 +25,60 @@ const DEFINITION = {
 };
 
 describe('HttpPipelineApi', () => {
+  it('lists the tenant pipelines page by page without definitions', async () => {
+    const { api, calls } = fake([
+      {
+        status: 200,
+        body: {
+          items: [
+            {
+              code: 'lab-results-import',
+              latestVersion: 3,
+              publishedVersion: 2,
+              updatedAt: '2026-12-24T08:00:00Z',
+            },
+          ],
+          nextCursor: 'bGFi',
+        },
+      },
+      {
+        status: 200,
+        body: {
+          items: [{ code: 'stock-export', latestVersion: 1, updatedAt: '2026-12-23T08:00:00Z' }],
+        },
+      },
+    ]);
+    const pipelines = await api.list();
+    expect(pipelines).toEqual([
+      {
+        code: 'lab-results-import',
+        latestVersion: 3,
+        publishedVersion: 2,
+        updatedAt: '2026-12-24T08:00:00Z',
+      },
+      {
+        code: 'stock-export',
+        latestVersion: 1,
+        publishedVersion: null,
+        updatedAt: '2026-12-23T08:00:00Z',
+      },
+    ]);
+    expect(calls.map((c) => c.url)).toEqual([
+      '/api/workflow/v1/pipelines?limit=100',
+      '/api/workflow/v1/pipelines?limit=100&cursor=bGFi',
+    ]);
+    expect(calls.every((c) => c.method === 'GET')).toBe(true);
+  });
+
+  it('stops after five pages and maps a refusal to forbidden', async () => {
+    const page = { status: 200, body: { items: [], nextCursor: 'more' } };
+    const paged = fake([page, page, page, page, page, page]);
+    await paged.api.list();
+    expect(paged.calls).toHaveLength(5);
+    const refused = fake([{ status: 403, body: null }]);
+    await expect(refused.api.list()).rejects.toMatchObject({ code: 'forbidden' });
+  });
+
   it('uploads the definition text and returns the new version', async () => {
     const { api, calls } = fake([
       { status: 201, body: { code: 'lab-results-import', version: 2 } },
