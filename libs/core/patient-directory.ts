@@ -161,6 +161,13 @@ export interface PatientImportResult {
 
 const days = (now: Date, n: number) => new Date(now.getTime() - n * 86_400_000).toISOString();
 
+/** A calendar date of birth that makes the patient `age` years old today, born a month ago. */
+const bornYearsAgo = (now: Date, age: number) => {
+  const d = new Date(now.getFullYear() - age, now.getMonth() - 1, 1);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
 function seed(now: Date): PatientSummary[] {
   const p = (
     uhid: string,
@@ -199,6 +206,7 @@ function seed(now: Date): PatientSummary[] {
     }),
     p('100340', 'Sunita', 'Pawar', null, 29, 'FEMALE', '9700000008', 'O_POS', 2, { allergy: true }),
     p('100322', 'Imran', 'Shaikh', 'imran.s@mail.example', 58, 'MALE', '9900000043', 'A_NEG', 4, {
+      dateOfBirth: bornYearsAgo(now, 58),
       relationType: 'S_O',
       relationName: 'Yusuf Shaikh',
       lastVisitAt: days(now, 4),

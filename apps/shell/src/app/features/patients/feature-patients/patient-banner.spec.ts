@@ -35,6 +35,14 @@ describe('Patient banner (PAT-S02, DOC-007 12f)', () => {
     expect(JSON.stringify(b)).not.toContain('9700000008');
   });
 
+  it('shows the age without the estimate mark when a date of birth is recorded', () => {
+    const withDob = { ...sunita, dateOfBirth: '1992-03-14', ageYears: null };
+    expect(patientBanner(withDob, {}, now).items[0]).toEqual({
+      label: 'Age / Sex',
+      value: '34 Y / F',
+    });
+  });
+
   it('adds the encounter number and payer when the screen has them', () => {
     const b = patientBanner(sunita, { encounter: 'OP-2026-004512', payer: 'Self pay' }, now);
     expect(b.items.slice(3)).toEqual([

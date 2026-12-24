@@ -37,10 +37,21 @@ function ageYears(p: PatientSummary, now: Date): number | null {
   return age;
 }
 
+/** "61 Y", or "34 Y (est.)" when given as an age without a date of birth (AC-PAT1-08). */
+export function ageText(p: PatientSummary, now = new Date(), markEstimated = false): string {
+  const age = ageYears(p, now);
+  if (age === null) return 'Age not recorded';
+  return markEstimated && !p.dateOfBirth ? `${age} Y (est.)` : `${age} Y`;
+}
+
+/** "M", "F" or "O". */
+export function sexText(p: PatientSummary): string {
+  return SEX[p.gender];
+}
+
 /** "61 Y / M". */
 export function ageSexText(p: PatientSummary, now = new Date()): string {
-  const age = ageYears(p, now);
-  return `${age === null ? 'Age not recorded' : `${age} Y`} / ${SEX[p.gender]}`;
+  return `${ageText(p, now)} / ${sexText(p)}`;
 }
 
 /** "B positive", "AB negative" or "Not recorded". */

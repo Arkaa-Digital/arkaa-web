@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { PatientSummary } from '@arkaa/core';
 import { Avatar, StatusChip, type StatusTone } from '@arkaa/ui';
 import { patientName } from './patient-details';
-import { ageSexText, bloodGroupText, maskMobile } from './patients-view';
+import { ageText, bloodGroupText, maskMobile, sexText } from './patients-view';
 
 export interface BannerItem {
   label: string;
@@ -37,10 +37,8 @@ export function patientBanner(
   context: BannerContext = {},
   now = new Date(),
 ): PatientBannerView {
-  const [age, sex] = ageSexText(p, now).split(' / ');
-  const estimated = p.dateOfBirth === null && p.ageYears !== null ? ' (est.)' : '';
   const items: BannerItem[] = [
-    { label: 'Age / Sex', value: `${age}${estimated} / ${sex}` },
+    { label: 'Age / Sex', value: `${ageText(p, now, true)} / ${sexText(p)}` },
     { label: 'Mobile', value: maskMobile(p.primaryMobile) },
     { label: 'Blood group', value: bloodGroupText(p.bloodGroup) },
   ];
