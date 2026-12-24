@@ -257,7 +257,7 @@ export class IdentityProviders {
   }
 
   protected act(action: string, provider: IdentityProvider) {
-    if (!this.canManage()) return;
+    if (!this.canManage() || this.busy()) return;
     if (action === 'edit') this.edit(provider);
     else if (action === 'test') void this.test(provider);
     else if (action === 'delete') {
@@ -338,8 +338,9 @@ export class IdentityProviders {
       if (inDrawer) this.result.set({ passed: false, message });
       else this.toasts.show('error', message);
     } finally {
-      this.busy.set(false);
+      // Busy until the list shows the stored state, so a switch cannot ask twice meanwhile.
       await this.load();
+      this.busy.set(false);
     }
   }
 
@@ -360,8 +361,9 @@ export class IdentityProviders {
     } catch (error) {
       this.toasts.show('error', error instanceof IdentityProviderError ? error.message : FAILED);
     } finally {
-      this.busy.set(false);
+      // Busy until the list shows the stored state, so a switch cannot ask twice meanwhile.
       await this.load();
+      this.busy.set(false);
     }
   }
 

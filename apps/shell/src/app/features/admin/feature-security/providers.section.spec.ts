@@ -167,6 +167,24 @@ describe('IdentityProviders (DOC-007 09b-09e)', () => {
     );
   });
 
+  it('stays busy until the list is reloaded, so a second flip sends nothing', async () => {
+    const { section, api } = await setup();
+    const enable = vi.spyOn(api, 'enable');
+    const stored = await api.list();
+    let release: () => void = () => undefined;
+    const list = vi
+      .spyOn(api, 'list')
+      .mockImplementationOnce(() => new Promise((done) => (release = () => done(stored))));
+    const first = section.run.toggle(byName(section, 'City Care staff account'), false);
+    await vi.waitFor(() => expect(list).toHaveBeenCalled());
+    expect(section.run.busy()).toBe(true);
+    await section.run.toggle(byName(section, 'City Care staff account'), true);
+    expect(enable).not.toHaveBeenCalled();
+    release();
+    await first;
+    expect(section.run.busy()).toBe(false);
+  });
+
   it('sends one change at a time and forgets a typed secret when the drawer closes', async () => {
     const { section, api } = await setup();
     const disable = vi.spyOn(api, 'disable');
