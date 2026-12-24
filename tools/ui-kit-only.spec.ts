@@ -13,7 +13,6 @@ export const RAW_MARKUP_BASELINE = [
   'apps/shell/src/app/features/admin/feature-roles/roles.page.ts',
   'apps/shell/src/app/features/organisation/feature-departments/departments.page.ts',
   'apps/shell/src/app/features/organisation/feature-wards/ward-setup.page.ts',
-  'apps/shell/src/app/features/workflow/feature-library/pipeline.page.ts',
 ];
 
 /** Raw markup a screen must take from libs/ui instead. */
