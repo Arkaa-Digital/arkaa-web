@@ -210,4 +210,44 @@ describe('HttpPatientDirectory', () => {
     await expect(api.previewImport('a', 'b.csv')).rejects.toBeInstanceOf(PatientImportFileError);
     await expect(api.importPatients({} as never)).rejects.toBeInstanceOf(PatientImportFileError);
   });
+
+  describe('search (WEB-030)', () => {
+    it('sends text, search type, status and dates, and reads only the page asked for', async () => {
+      const { api, calls } = fake([{ status: 200, body: { items: [ROW], nextCursor: 'c2' } }]);
+      const page = await api.search(
+        {
+          text: ' OPD00000007 ',
+          searchType: 'UHID',
+          status: 'ACTIVE',
+          from: '2026-12-01T00:00:00Z',
+          to: '2026-12-25T00:00:00Z',
+        },
+        null,
+        25,
+      );
+      expect(calls).toHaveLength(1);
+      expect(calls[0]).toMatchObject({
+        method: 'POST',
+        url: '/api/v1/patients/search',
+        body: {
+          searchType: 'UHID',
+          limit: 25,
+          query: 'OPD00000007',
+          status: 'ACTIVE',
+          from: '2026-12-01T00:00:00Z',
+          to: '2026-12-25T00:00:00Z',
+        },
+      });
+      expect(calls[0]!.headers?.['Idempotency-Key']).toBeTruthy();
+      expect(page.items.map((p) => p.uhid)).toEqual(['OPD00000007']);
+      expect(page.nextCursor).toBe('c2');
+    });
+
+    it('follows the cursor only when the next page is asked for, and sends no empty filters', async () => {
+      const { api, calls } = fake([{ status: 200, body: { items: [] } }]);
+      const page = await api.search({ text: '  ' }, 'c2', 500);
+      expect(calls[0]!.body).toEqual({ searchType: 'ALL', limit: 100, cursor: 'c2' });
+      expect(page).toEqual({ items: [], nextCursor: null });
+    });
+  });
 });

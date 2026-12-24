@@ -106,8 +106,37 @@ export class PatientDirectoryError extends Error {
   }
 }
 
+/** One search of the Patients list (WEB-030), sent to the service as is. */
+export interface PatientSearch {
+  /** Name, UHID or mobile for ALL; a full UHID or mobile for the other types. */
+  text?: string;
+  searchType?: 'ALL' | 'UHID' | 'MOBILE';
+  status?: 'ACTIVE' | 'INACTIVE';
+  /** Registered at or after, ISO date-time. */
+  from?: string;
+  /** Registered before (exclusive), ISO date-time. */
+  to?: string;
+}
+
+/** One page of listable patients, newest registration first. */
+export interface PatientPage {
+  items: PatientSummary[];
+  nextCursor: string | null;
+}
+
+export const PATIENT_PAGE_SIZE = 25;
+
 /** Port for the Patients screens; the HTTP adapter follows CORE-019. */
 export abstract class PatientDirectoryApi {
+  /**
+   * One page of listable patients matching the search; restricted records excluded. Only the
+   * page asked for is read, so the service audits only rows the user is shown.
+   */
+  abstract search(
+    query: PatientSearch,
+    cursor?: string | null,
+    limit?: number,
+  ): Promise<PatientPage>;
   /** Listable patients of the facility, newest registration first; restricted records excluded. */
   abstract list(): Promise<PatientSummary[]>;
   /** One listable patient, or null (restricted records are not returned here). */
@@ -228,6 +257,32 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
 
   /** Demo audit trail of imports: file name and row counts only. */
   readonly imports: { fileName: string; imported: number; at: string }[] = [];
+
+  async search(
+    query: PatientSearch,
+    cursor: string | null = null,
+    limit = PATIENT_PAGE_SIZE,
+  ): Promise<PatientPage> {
+    const term = query.text?.trim().toLowerCase() ?? '';
+    const type = query.searchType ?? 'ALL';
+    const found = (await this.list()).filter((p) => {
+      if (query.status === 'ACTIVE' && !p.active) return false;
+      if (query.status === 'INACTIVE' && p.active) return false;
+      if (query.from && p.registeredAt < query.from) return false;
+      if (query.to && p.registeredAt >= query.to) return false;
+      if (!term) return true;
+      if (type === 'UHID') return p.uhid.toLowerCase() === term;
+      if (type === 'MOBILE') return p.primaryMobile === term;
+      const name = [p.firstName, p.lastName].filter(Boolean).join(' ').toLowerCase();
+      return name.includes(term) || p.uhid.toLowerCase() === term || p.primaryMobile === term;
+    });
+    const start = cursor ? Number(cursor) : 0;
+    const end = start + limit;
+    return {
+      items: found.slice(start, end).map((p) => ({ ...p })),
+      nextCursor: end < found.length ? String(end) : null,
+    };
+  }
 
   async list(): Promise<PatientSummary[]> {
     return this.records

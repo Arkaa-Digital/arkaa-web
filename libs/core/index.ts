@@ -301,7 +301,10 @@ export {
 export {
   type BloodGroup,
   InMemoryPatientDirectory,
+  PATIENT_PAGE_SIZE,
   PatientDirectoryApi,
+  type PatientPage,
+  type PatientSearch,
   PatientDirectoryError,
   type PatientDirectoryErrorCode,
   type PatientGender,
