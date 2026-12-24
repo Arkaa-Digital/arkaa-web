@@ -1,16 +1,15 @@
 import { Injectable } from '@angular/core';
 
 /**
- * Identity settings (CORE-035, GET/PUT /api/v1/identity/settings): single sign-on as a tenant
- * setting and the password policy. The login server is never shown; a client secret is never
- * part of this model.
+ * Identity settings (CORE-035, GET/PUT /api/v1/identity/settings): single sign-on and password
+ * sign-in as tenant settings, and the password policy. Providers are kept apart (see
+ * identity-providers); a client secret is never part of this model.
  */
 export interface IdentitySettings {
+  /** Staff may sign in with each enabled provider. */
   ssoEnabled: boolean;
-  /** Name shown on the sign-in button, e.g. "City Care staff account". */
-  providerName: string;
-  /** Issuer or discovery address of the organisation's sign-in service. */
-  signInAddress: string;
+  /** Staff may sign in with a password; keep on while any administrator has no provider account. */
+  passwordSignIn: boolean;
   passwordMinLength: number;
   lockAfterFailedAttempts: number;
   passwordMaxAgeDays: number;
@@ -33,8 +32,7 @@ export interface IdentitySettingsDetail {
 /** Secure login defaults (DEP-016). The policy may only be made stricter than these. */
 export const IDENTITY_DEFAULTS: IdentitySettings = {
   ssoEnabled: false,
-  providerName: '',
-  signInAddress: '',
+  passwordSignIn: true,
   passwordMinLength: 12,
   lockAfterFailedAttempts: 5,
   passwordMaxAgeDays: 90,
@@ -49,16 +47,21 @@ export const PASSWORD_LIMITS = {
 
 export type IdentityErrors = Partial<Record<IdentityField, string>>;
 
-/** Plain-language checks before a save; an empty result means the settings can be sent. */
-export function validateIdentitySettings(settings: IdentitySettings): IdentityErrors {
+export const NO_SIGN_IN =
+  'That change would leave staff without a working way to sign in. The stored setting is kept.';
+
+/**
+ * Plain-language checks before a save; an empty result means the settings can be sent. Single
+ * sign-on needs an enabled provider; with neither way on, nobody could sign in.
+ */
+export function validateIdentitySettings(
+  settings: IdentitySettings,
+  enabledProviders = 1,
+): IdentityErrors {
   const errors: IdentityErrors = {};
-  if (settings.ssoEnabled) {
-    if (!settings.providerName.trim()) errors.providerName = 'Enter the name staff will see';
-    const address = settings.signInAddress.trim();
-    if (!address) errors.signInAddress = 'Enter the sign-in address';
-    else if (!/^https:\/\/[^\s/]+\.[^\s]+$/i.test(address))
-      errors.signInAddress = 'Enter a secure address that starts with https://';
-  }
+  if (settings.ssoEnabled && enabledProviders < 1)
+    errors.ssoEnabled = 'Enable a tested provider below first';
+  else if (!settings.passwordSignIn && !settings.ssoEnabled) errors.passwordSignIn = NO_SIGN_IN;
   for (const [field, range] of Object.entries(PASSWORD_LIMITS) as [
     keyof typeof PASSWORD_LIMITS,
     { min: number; max: number },
@@ -92,22 +95,26 @@ export abstract class IdentitySettingsApi {
 
 const CHANGED: IdentityChange = { by: 'Asha Sharma', at: '2026-12-10T16:02:00+05:30' };
 
-/** Synthetic data only, until CORE-035 merges. Addresses on `.invalid` fail the connection test. */
+/** Synthetic data only, for screens without the live service. */
 @Injectable()
 export class InMemoryIdentitySettingsApi extends IdentitySettingsApi {
   private detail: IdentitySettingsDetail = {
-    settings: {
-      ...IDENTITY_DEFAULTS,
-      ssoEnabled: true,
-      providerName: 'City Care staff account',
-      signInAddress: 'https://login.citycare.example',
-    },
-    changes: { ssoEnabled: CHANGED, providerName: CHANGED, signInAddress: CHANGED },
+    settings: { ...IDENTITY_DEFAULTS, ssoEnabled: true },
+    changes: { ssoEnabled: CHANGED, passwordMaxAgeDays: CHANGED },
     version: 1,
   };
 
   /** Name recorded on changes made through this adapter. */
   user = 'You';
+
+  /** Enabled providers, for the rule that single sign-on needs one (set by the screen's wiring). */
+  enabledProviders: () => number = () => 1;
+
+  /** Current switches, for the in-memory providers' sign-in rule. */
+  readonly switches = {
+    passwordSignIn: () => this.detail.settings.passwordSignIn,
+    ssoEnabled: () => this.detail.settings.ssoEnabled,
+  };
 
   async get(): Promise<IdentitySettingsDetail> {
     return structuredClone(this.detail);
@@ -119,14 +126,9 @@ export class InMemoryIdentitySettingsApi extends IdentitySettingsApi {
         null,
         'Someone else changed these settings. Reload and try again.',
       );
-    const errors = validateIdentitySettings(settings);
+    const errors = validateIdentitySettings(settings, this.enabledProviders());
     const first = Object.entries(errors)[0];
     if (first) throw new IdentitySettingsError(first[0] as IdentityField, first[1]);
-    if (settings.ssoEnabled && new URL(settings.signInAddress).hostname.endsWith('.invalid'))
-      throw new IdentitySettingsError(
-        'signInAddress',
-        'The sign-in address did not answer. Check it with your IT team; the stored setting is kept.',
-      );
     const at = new Date().toISOString();
     const changes = { ...this.detail.changes };
     for (const field of Object.keys(settings) as IdentityField[])

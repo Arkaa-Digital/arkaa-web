@@ -293,6 +293,7 @@ export {
   IdentitySettingsApi,
   IdentitySettingsError,
   InMemoryIdentitySettingsApi,
+  NO_SIGN_IN,
   PASSWORD_LIMITS,
   validateIdentitySettings,
   type IdentityChange,
