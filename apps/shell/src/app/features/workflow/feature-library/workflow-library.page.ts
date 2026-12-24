@@ -160,11 +160,13 @@ export class WorkflowLibrary {
   private async entries(): Promise<WorkflowSummary[]> {
     if (!this.pipelines) return this.api.list();
     const pipelines = this.pipelines;
-    this.live ??= pipelines.list().then((list) => list.map(pipelineSummary));
+    const request = (this.live ??= pipelines.list().then((list) => list.map(pipelineSummary)));
     try {
-      return await this.live;
+      const found = await request;
+      this.refused.set(false);
+      return found;
     } catch (error) {
-      this.live = null;
+      if (this.live === request) this.live = null;
       if (error instanceof PipelineError && error.code === 'forbidden') {
         this.refused.set(true);
         return [];

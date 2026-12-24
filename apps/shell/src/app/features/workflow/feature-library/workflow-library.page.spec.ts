@@ -88,6 +88,14 @@ describe('WorkflowLibrary (HUB-S01)', () => {
     expect(page['refused']()).toBe(true);
   });
 
+  it('fails a server error without a notice and asks again next time', async () => {
+    const { page, calls } = library(true, 500);
+    await expect(page['source'](query)).rejects.toThrow();
+    expect(page['refused']()).toBe(false);
+    await expect(page['source'](query)).rejects.toThrow();
+    expect(calls).toHaveLength(2);
+  });
+
   it('keeps the synthetic processes and templates without the live service', async () => {
     const { page, calls, routes } = library(false);
     const { rows } = await page['source'](query);
