@@ -22,6 +22,18 @@ describe('RunMonitorStore', () => {
       RunMonitorStore,
     ]);
 
+  it('offers cancel only when the service can cancel', () => {
+    expect(store().canCancel()).toBe(true);
+    class NoCancel extends InMemoryRunMonitorApi {
+      override readonly canCancel = false;
+    }
+    const live = inject(RunMonitorStore, [
+      { provide: RunMonitorApi, useValue: new NoCancel() },
+      RunMonitorStore,
+    ]);
+    expect(live.canCancel()).toBe(false);
+  });
+
   it('keeps the status filter in the store and reloads with it', async () => {
     const s = store();
     await s.load();

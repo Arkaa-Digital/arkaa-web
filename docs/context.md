@@ -362,8 +362,16 @@ pointer; 403/404/409 become `forbidden`/`not-found`/`conflict`. The pipeline edi
 `/admin/workflows/pipelines` (button "Pipeline editor" on the library) and works only when
 `/assets/config.json` lists `"pipelines"` in `liveApis` and the user has tenant-wide
 `HUB.EDITOR.EDIT` (`HUB.PIPELINE.PUBLISH` to publish); otherwise it says so. CORE-016 has no list
-endpoint yet, so the library still lists the in-memory processes; processes, the run monitor and
-My Tasks move to the platform with CORE-017 and CORE-028.
+endpoint yet, so the library still lists the in-memory processes; processes and My Tasks move to
+the platform with CORE-017.
+
+The run monitor (`/admin/workflow-runs`) uses `HttpRunMonitorApi` (`libs/core/run-monitor-http.ts`)
+on the CORE-028 pipeline runs when `/assets/config.json` lists `"pipeline-runs"` in `liveApis`;
+otherwise it keeps the synthetic in-memory runs. It lists the caller's own runs in the current
+facility (up to five pages of 100), shows the pipeline code in words and steps as "Step n", maps
+queued runs to Running, and retries a failed run from its failed step. The service keeps no
+payload in a run, so the detail shows none; it has no cancel, so cancel is refused without a call.
+404 is `not-found`, 403 and 409 are `not-allowed`.
 
 WEB-026 makes `@arkaa/ui` the only component kit (frontend standard section 11) and removes
 PrimeNG. Primitives in `libs/ui/primitives`: `button[arkaaButton]` (primary, secondary, ghost,

@@ -70,6 +70,8 @@ export function maskPayload(
 
 /** Port for HUB-S03; WEB-008 provides the HTTP adapter from CORE-017. */
 export abstract class RunMonitorApi {
+  /** False when the service has no cancel; the Cancel run action is then not shown. */
+  readonly canCancel: boolean = true;
   abstract runs(filter?: { status?: RunStatus }): Promise<RunSummary[]>;
   abstract run(id: string): Promise<RunDetail>;
   /** BR-HUB-03: same run, same trigger event id; only failed runs. */

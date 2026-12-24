@@ -23,6 +23,8 @@ export const RunMonitorStore = signalStore(
       return load().then(() => run);
     };
     return {
+      /** Whether the service can cancel a run; the Cancel run action is hidden otherwise. */
+      canCancel: () => api.canCancel,
       load,
       async filter(status: RunStatus | ''): Promise<void> {
         patchState(store, { status });
