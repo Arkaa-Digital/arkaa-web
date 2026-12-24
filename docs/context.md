@@ -484,3 +484,20 @@ adapter sends exactly that page to `POST /api/v1/patients/search` (at most 100 r
 filters), so the service audits only rows read; the in-memory directory pages by offset. The Patients
 list reads page by page through it ("Load more" follows the cursor): the Active and Inactive chips
 send the status, "Registered: last 7 days" sends `from`. Chip counts still come from the loaded list.
+
+WEB-031 part 1 (DOC-007 09b-09e) puts the identity providers on Security and sign-in. The single
+sign-on section has two switches, "Sign in with your organisation account" (`ssoEnabled`) and "Sign
+in with a password" (`localLoginEnabled`); single sign-on needs an enabled provider, and one of the
+two must stay on (the service refuses the rest with 422). `IdentityProvidersApi`
+(`libs/core/identity-providers.ts`) lists, adds, updates, tests, enables, disables and deletes
+providers; `HttpIdentityProvidersApi` calls `/api/v1/identity/providers`. The client secret is
+write-only: sent only when typed (a new provider needs one), never read back; the list shows
+"secret stored". A new provider is saved disabled and untested; "Test connection" saves pending
+changes first and tests only the saved provider; the Enable switch stays locked until a test passed;
+a changed type, issuer, client or secret clears the test. Accounts at first sign-in stay off by
+default. Without ADMIN.IDENTITY.MANAGE the list is read-only (no add, no row menu, switches locked).
+The service keeps no test date, so the chip reads "Test passed" without one. Kit additions: a switch
+column in `arkaa-data-table` (`Column.toggle`, `toggled` output; the switch keeps the row's value
+until the rows are reloaded), a sub-line under status chips, `arkaa-notice` tones (`success`,
+`error`) and a narrow `arkaa-drawer` (`width="narrow"`, 440 px). The live user account actions
+(WEB-031 part 2) follow CORE-042.

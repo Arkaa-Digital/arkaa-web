@@ -10,16 +10,6 @@ const SETTINGS = {
   sessionIdleTimeoutMinutes: 30,
   passwordPolicy: { minLength: 14, requireDigit: true, lockoutThreshold: 4, maxAgeDays: 60 },
 };
-const PROVIDERS = [
-  { id: 'p1', displayName: 'Old account', issuer: 'https://old.example', enabled: false },
-  {
-    id: 'p2',
-    displayName: 'City Care staff',
-    issuer: 'https://login.citycare.example',
-    enabled: true,
-  },
-];
-
 function fake(replies: HttpReply[]) {
   const calls: HttpCall[] = [];
   const send = async (call: HttpCall): Promise<HttpReply> => {
@@ -31,23 +21,16 @@ function fake(replies: HttpReply[]) {
   return { calls, api: new HttpIdentitySettingsApi(send, BASE) };
 }
 
-const loaded = () => [
-  { status: 200, body: SETTINGS },
-  { status: 200, body: PROVIDERS },
-];
+const loaded = () => [{ status: 200, body: SETTINGS }];
 
 describe('HttpIdentitySettingsApi', () => {
-  it('reads the settings and shows the enabled provider without any secret', async () => {
+  it('reads the settings without any secret', async () => {
     const { api, calls } = fake(loaded());
     const detail = await api.get();
-    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
-      'GET /api/v1/identity/settings',
-      'GET /api/v1/identity/providers',
-    ]);
+    expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual(['GET /api/v1/identity/settings']);
     expect(detail.settings).toEqual({
       ssoEnabled: true,
-      providerName: 'City Care staff',
-      signInAddress: 'https://login.citycare.example',
+      passwordSignIn: true,
       passwordMinLength: 14,
       lockAfterFailedAttempts: 4,
       passwordMaxAgeDays: 60,
@@ -56,29 +39,29 @@ describe('HttpIdentitySettingsApi', () => {
     expect(JSON.stringify(detail)).not.toContain('secret');
   });
 
-  it('uses the secure defaults when the service returns no policy or provider', async () => {
-    const { api } = fake([
-      { status: 200, body: { ssoEnabled: false, localLoginEnabled: true } },
-      { status: 200, body: [] },
-    ]);
+  it('uses the secure defaults when the service returns no policy', async () => {
+    const { api } = fake([{ status: 200, body: { ssoEnabled: false } }]);
     const { settings } = await api.get();
     expect(settings).toMatchObject({
       ssoEnabled: false,
-      providerName: '',
+      passwordSignIn: true,
       passwordMinLength: 12,
       lockAfterFailedAttempts: 5,
       passwordMaxAgeDays: 90,
     });
   });
 
-  it('saves single sign-on only and sends every other stored value back as read', async () => {
+  it('saves the two sign-in switches and sends every other stored value back as read', async () => {
     const { api, calls } = fake([...loaded(), { status: 200, body: SETTINGS }, ...loaded()]);
     const detail = await api.get();
-    const saved = await api.save({ ...detail.settings, ssoEnabled: false }, detail.version);
-    expect(calls[2]).toEqual({
+    const saved = await api.save(
+      { ...detail.settings, ssoEnabled: true, passwordSignIn: false },
+      detail.version,
+    );
+    expect(calls[1]).toEqual({
       method: 'PUT',
       url: '/api/v1/identity/settings',
-      body: { ...SETTINGS, ssoEnabled: false },
+      body: { ...SETTINGS, ssoEnabled: true, localLoginEnabled: false },
     });
     expect(saved.version).toBe(detail.version + 1);
   });
@@ -90,23 +73,12 @@ describe('HttpIdentitySettingsApi', () => {
     };
     const { api, calls } = fake([
       { status: 200, body: strict },
-      { status: 200, body: PROVIDERS },
       { status: 200, body: strict },
       { status: 200, body: strict },
-      { status: 200, body: PROVIDERS },
     ]);
     const detail = await api.get();
     await api.save({ ...detail.settings, ssoEnabled: false }, detail.version);
-    expect(calls[2]!.body).toEqual({ ...strict, ssoEnabled: false });
-  });
-
-  it('refuses a changed provider name or address and sends nothing', async () => {
-    const { api, calls } = fake(loaded());
-    const detail = await api.get();
-    await expect(
-      api.save({ ...detail.settings, signInAddress: 'https://other.example' }, detail.version),
-    ).rejects.toMatchObject({ field: 'signInAddress' });
-    expect(calls).toHaveLength(2);
+    expect(calls[1]!.body).toEqual({ ...strict, ssoEnabled: false, localLoginEnabled: true });
   });
 
   it('refuses a stale version and any policy change before calling the service', async () => {
@@ -118,15 +90,18 @@ describe('HttpIdentitySettingsApi', () => {
     await expect(
       api.save({ ...detail.settings, passwordMinLength: 16 }, detail.version),
     ).rejects.toMatchObject({ field: 'passwordMinLength' });
-    expect(calls).toHaveLength(2);
+    expect(calls).toHaveLength(1);
   });
 
   it('explains a refusal that would leave no way to sign in, and a missing permission', async () => {
-    const { api } = fake([...loaded(), { status: 422, body: {} }]);
+    const { api } = fake([...loaded(), { status: 422, body: {} }, { status: 422, body: {} }]);
     const detail = await api.get();
     await expect(api.save(detail.settings, detail.version)).rejects.toMatchObject({
       field: 'ssoEnabled',
     });
+    await expect(
+      api.save({ ...detail.settings, passwordSignIn: false }, detail.version),
+    ).rejects.toMatchObject({ field: 'passwordSignIn' });
     const denied = fake([{ status: 403, body: {} }]);
     await expect(denied.api.get()).rejects.toMatchObject({
       field: null,

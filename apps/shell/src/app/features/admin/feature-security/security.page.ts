@@ -11,16 +11,8 @@ import {
   ShellSession,
   validateIdentitySettings,
 } from '@arkaa/core';
-import {
-  Button,
-  Field,
-  FieldInput,
-  type HasUnsavedChanges,
-  PageHeader,
-  SaveBar,
-  Switch,
-  Toasts,
-} from '@arkaa/ui';
+import { Button, type HasUnsavedChanges, PageHeader, SaveBar, Switch, Toasts } from '@arkaa/ui';
+import { IdentityProviders } from './providers.section';
 
 /** Permission that allows changes; without it the screen is read-only. */
 export const IDENTITY_MANAGE = 'ADMIN.IDENTITY.MANAGE';
@@ -70,11 +62,35 @@ export function changeText(change: IdentityChange | undefined): string {
   return `Changed by ${change.by}, ${STAMP.format(new Date(change.at)).replace(',', '')}`;
 }
 
-/** SEC-S01 Security and sign-in per DOC-007 09: single sign-on and the password policy. */
+const SIGN_IN: {
+  field: 'ssoEnabled' | 'passwordSignIn';
+  name: string;
+  description: string;
+  label: string;
+}[] = [
+  {
+    field: 'ssoEnabled',
+    name: 'Sign in with your organisation account',
+    description:
+      'Staff use their existing work account. Shown on the sign-in page for each enabled provider.',
+    label: 'Single sign-on',
+  },
+  {
+    field: 'passwordSignIn',
+    name: 'Sign in with a password',
+    description: 'Keep on while any administrator has no provider account.',
+    label: 'Sign in with a password',
+  },
+];
+
+/**
+ * SEC-S01 Security and sign-in per DOC-007 09 and 09b: the two ways to sign in, the identity
+ * providers and the password policy (read-only).
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-security-settings',
-  imports: [Button, Field, FieldInput, PageHeader, SaveBar, Switch],
+  imports: [Button, IdentityProviders, PageHeader, SaveBar, Switch],
   template: `
     <arkaa-page-header
       title="Security and sign-in"
@@ -110,56 +126,32 @@ export function changeText(change: IdentityChange | undefined): string {
         >
           Single sign-on
         </h2>
-        <div
-          class="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 border-b border-border px-4 py-3.5"
-        >
-          <div class="min-w-0">
-            <p class="m-0 font-semibold">Sign in with your organisation account</p>
-            <p class="m-0 text-dense text-text-muted">
-              Staff use their existing work account instead of a separate password.
-            </p>
-          </div>
-          <arkaa-switch
-            label="Single sign-on"
-            [checked]="d.ssoEnabled"
-            [disabled]="!canManage()"
-            (checkedChange)="set('ssoEnabled', $event)"
-          />
-          <p class="col-span-2 m-0 text-caption text-text-muted">{{ metas().ssoEnabled }}</p>
-          @if (errors()['ssoEnabled']; as error) {
-            <p role="alert" class="col-span-2 m-0 text-caption text-error">{{ error }}</p>
-          }
-        </div>
-        @if (d.ssoEnabled) {
-          <div class="grid grid-cols-2 gap-4 px-4 py-4 max-[640px]:grid-cols-1">
-            <arkaa-field label="Provider name shown on the sign-in page" [required]="true">
-              <input
-                arkaaInput
-                [value]="d.providerName"
-                [readOnly]="!canManage()"
-                [attr.aria-invalid]="!!errors()['providerName']"
-                (input)="set('providerName', $any($event.target).value)"
-              />
-              @if (errors()['providerName']; as error) {
-                <p role="alert" class="m-0 text-caption text-error">{{ error }}</p>
-              }
-            </arkaa-field>
-            <arkaa-field label="Sign-in address" hint="Given by your IT team" [required]="true">
-              <input
-                arkaaInput
-                type="url"
-                [value]="d.signInAddress"
-                [readOnly]="!canManage()"
-                [attr.aria-invalid]="!!errors()['signInAddress']"
-                (input)="set('signInAddress', $any($event.target).value)"
-              />
-              @if (errors()['signInAddress']; as error) {
-                <p role="alert" class="m-0 text-caption text-error">{{ error }}</p>
-              }
-            </arkaa-field>
+        @for (row of signIn; track row.field) {
+          <div
+            class="grid grid-cols-[1fr_auto] items-center gap-x-6 gap-y-1 border-b border-border px-4 py-3.5 last:border-b-0"
+          >
+            <div class="min-w-0">
+              <p class="m-0 font-semibold">{{ row.name }}</p>
+              <p class="m-0 text-dense text-text-muted">{{ row.description }}</p>
+            </div>
+            <arkaa-switch
+              [label]="row.label"
+              [checked]="d[row.field]"
+              [disabled]="!canManage()"
+              (checkedChange)="set(row.field, $event)"
+            />
+            <p class="col-span-2 m-0 text-caption text-text-muted">{{ metas()[row.field] }}</p>
+            @if (errors()[row.field]; as error) {
+              <p role="alert" class="col-span-2 m-0 text-caption text-error">{{ error }}</p>
+            }
           </div>
         }
       </section>
+
+      <arkaa-identity-providers
+        [canManage]="canManage()"
+        (enabledCount)="enabledProviders.set($event)"
+      />
 
       <section class="rounded-card border border-border bg-surface" aria-labelledby="pw-title">
         <h2 id="pw-title" class="m-0 border-b border-border px-4 py-3.5 text-section font-semibold">
@@ -216,6 +208,9 @@ export class SecuritySettings implements HasUnsavedChanges {
   private readonly api = inject(IdentitySettingsApi);
   private readonly toasts = inject(Toasts);
   protected readonly policy = POLICY;
+  protected readonly signIn = SIGN_IN;
+  /** Enabled providers, as last loaded by the providers section. */
+  protected readonly enabledProviders = signal(0);
   protected readonly limits = PASSWORD_LIMITS;
   protected readonly stored = signal<IdentitySettingsDetail | null>(null);
   protected readonly draft = signal<IdentitySettings | null>(null);
@@ -235,10 +230,9 @@ export class SecuritySettings implements HasUnsavedChanges {
   protected readonly metas = computed(() => {
     const changes = this.stored()?.changes ?? {};
     return Object.fromEntries(
-      (['ssoEnabled', ...POLICY.map((p) => p.field)] as IdentityField[]).map((f) => [
-        f,
-        changeText(changes[f]),
-      ]),
+      (['ssoEnabled', 'passwordSignIn', ...POLICY.map((p) => p.field)] as IdentityField[]).map(
+        (f) => [f, changeText(changes[f])],
+      ),
     ) as Record<IdentityField, string>;
   });
 
@@ -270,7 +264,7 @@ export class SecuritySettings implements HasUnsavedChanges {
     const draft = this.draft();
     const stored = this.stored();
     if (!draft || !stored || !this.canManage() || !this.dirty()) return;
-    const errors = validateIdentitySettings(draft);
+    const errors = validateIdentitySettings(draft, this.enabledProviders());
     if (Object.keys(errors).length) {
       this.errors.set(errors);
       return;

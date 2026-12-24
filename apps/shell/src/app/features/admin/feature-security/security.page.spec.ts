@@ -12,6 +12,7 @@ class Screen extends SecuritySettings {
     errors: this.errors,
     dirty: this.dirty,
     canManage: this.canManage,
+    enabledProviders: this.enabledProviders,
   };
   run = {
     set: this.set.bind(this),
@@ -41,7 +42,7 @@ describe('SecuritySettings (DOC-007 09)', () => {
     const { screen } = await setup();
     expect(screen.state.draft()).toMatchObject({
       ssoEnabled: true,
-      providerName: 'City Care staff account',
+      passwordSignIn: true,
       passwordMinLength: 12,
     });
     expect(changeText(screen.state.stored()!.changes.ssoEnabled)).toBe(
@@ -65,36 +66,41 @@ describe('SecuritySettings (DOC-007 09)', () => {
   it('never sends a changed password policy with a sign-in change', async () => {
     const { screen, api } = await setup();
     screen.run.set('passwordMinLength', 20);
-    screen.run.set('providerName', 'City Care sign-in');
+    screen.run.set('ssoEnabled', false);
     await screen.run.save();
     const stored = (await api.get()).settings;
-    expect(stored.providerName).toBe('City Care sign-in');
+    expect(stored.ssoEnabled).toBe(false);
     expect(stored.passwordMinLength).toBe(12);
   });
 
-  it('keeps single sign-on as stored and shows the error when the address does not answer', async () => {
+  it('keeps one way to sign in and needs an enabled provider for single sign-on', async () => {
     const { screen, api } = await setup();
-    screen.run.set('signInAddress', 'https://login.down.invalid');
+    screen.run.set('ssoEnabled', false);
+    screen.run.set('passwordSignIn', false);
     await screen.run.save();
-    expect(screen.state.errors().signInAddress).toMatch(/did not answer/);
-    expect((await api.get()).settings.signInAddress).toBe('https://login.citycare.example');
+    expect(screen.state.errors().passwordSignIn).toMatch(/without a working way to sign in/);
+    screen.run.cancel();
+    screen.state.enabledProviders.set(0);
+    screen.run.set('passwordSignIn', false);
+    await screen.run.save();
+    expect(screen.state.errors().ssoEnabled).toBe('Enable a tested provider below first');
+    expect((await api.get()).settings.passwordSignIn).toBe(true);
   });
 
-  it('needs a name and address before single sign-on is switched on', async () => {
-    const { screen } = await setup();
-    screen.run.set('ssoEnabled', false);
+  it('shows a refusal of the service under the switch it concerns', async () => {
+    const { screen, api } = await setup();
+    screen.state.enabledProviders.set(1);
+    api.enabledProviders = () => 0;
+    screen.run.set('passwordSignIn', false);
     await screen.run.save();
-    screen.run.set('ssoEnabled', true);
-    screen.run.set('providerName', '');
-    await screen.run.save();
-    expect(screen.state.errors().providerName).toBe('Enter the name staff will see');
+    expect(screen.state.errors().ssoEnabled).toBe('Enable a tested provider below first');
   });
 
   it('is read-only without the manage permission', async () => {
     const { screen, api } = await setup(['ADMIN.IDENTITY.READ']);
     const save = vi.spyOn(api, 'save');
     expect(screen.state.canManage()).toBe(false);
-    screen.run.set('providerName', 'Changed');
+    screen.run.set('ssoEnabled', false);
     await screen.run.save();
     expect(screen.state.dirty()).toBe(false);
     expect(save).not.toHaveBeenCalled();
@@ -102,8 +108,8 @@ describe('SecuritySettings (DOC-007 09)', () => {
 
   it('cancel returns to the stored values', async () => {
     const { screen } = await setup();
-    screen.run.set('providerName', 'Changed');
+    screen.run.set('ssoEnabled', false);
     screen.run.cancel();
-    expect(screen.state.draft()!.providerName).toBe('City Care staff account');
+    expect(screen.state.draft()!.ssoEnabled).toBe(true);
   });
 });
