@@ -21,6 +21,7 @@ describe('icon set', () => {
       'delete',
       'download',
       'filter',
+      'printer',
     ] as const) {
       expect(ICON_NAMES).toContain(name);
     }

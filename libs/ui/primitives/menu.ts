@@ -11,6 +11,7 @@ import {
 import { Button } from './button';
 import { Icon } from './icon';
 import { type MenuKeyItem, menuIndex, typeahead } from './menu-keys';
+import type { IconName } from './icons';
 import type { ButtonVariant } from './variants';
 
 export interface MenuItem extends MenuKeyItem {
@@ -18,6 +19,8 @@ export interface MenuItem extends MenuKeyItem {
   danger?: boolean;
   /** Set (true or false) to make the item a checkbox (menuitemcheckbox), e.g. a column chooser. */
   checked?: boolean;
+  /** Decorative icon before the label. */
+  icon?: IconName;
 }
 
 let nextId = 0;
@@ -89,6 +92,11 @@ let nextId = 0;
                   @if (item.checked) {
                     <arkaa-icon name="check" [size]="16" />
                   }
+                </span>
+              }
+              @if (item.icon) {
+                <span class="mr-2 inline-flex" aria-hidden="true">
+                  <arkaa-icon [name]="item.icon" [size]="16" />
                 </span>
               }
               {{ item.label }}

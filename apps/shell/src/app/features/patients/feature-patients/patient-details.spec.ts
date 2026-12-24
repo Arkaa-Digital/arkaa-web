@@ -78,4 +78,11 @@ describe('Patient record print actions (AC-PAT1-05)', () => {
     expect(printMenu(false).map((i) => i.disabled)).toEqual([false, false]);
     expect(printMenu(true).map((i) => i.disabled)).toEqual([true, true]);
   });
+
+  it('offers a reprint once a document was printed, with the printer icon (12f)', () => {
+    expect(printMenu(false).map((i) => i.label)).toEqual(['Print card', 'Print slip']);
+    const menu = printMenu(false, [{ documentType: 'PATIENT_CARD' }]);
+    expect(menu.map((i) => i.label)).toEqual(['Reprint card', 'Print slip']);
+    expect(menu.every((i) => i.icon === 'printer')).toBe(true);
+  });
 });
