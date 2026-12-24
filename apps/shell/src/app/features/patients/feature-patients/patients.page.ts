@@ -29,9 +29,8 @@ import {
 import { PatientDirectoryStore } from '../data-access';
 import { ImportPatientsDrawer } from './import-patients.drawer';
 import {
-  applyPatientChip,
   listablePatients,
-  matchesPatient,
+  patientSearch,
   patientChips,
   type PatientRow,
   patientRow,
@@ -452,13 +451,14 @@ export class PatientsPage {
   ];
   protected readonly searchTypes = [{ code: 'ALL', label: 'Name, UHID or mobile' }];
   protected readonly rowActions: MenuItem[] = [{ id: 'open', label: 'Open' }];
-  /** Rows for the current chip and search text, newest registration first. */
-  protected readonly source = async ({ text }: TableQuery) => {
+  /** One page for the current chip and search text, newest registration first (WEB-030). */
+  protected readonly source = async ({ text, cursor }: TableQuery) => {
     const now = new Date();
-    const rows = applyPatientChip(this.patients(), this.chip(), now)
-      .filter((p) => matchesPatient(p, text))
-      .map((p) => patientRow(p, now));
-    return { rows, nextCursor: null };
+    const page = await this.store.search(patientSearch(this.chip(), text, now), cursor);
+    return {
+      rows: listablePatients(page.items).map((p) => patientRow(p, now)),
+      nextCursor: page.nextCursor,
+    };
   };
 
   constructor() {

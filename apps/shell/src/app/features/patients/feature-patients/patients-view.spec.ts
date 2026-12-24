@@ -10,6 +10,7 @@ import {
   patientChips,
   patientFlags,
   patientRow,
+  patientSearch,
   patientTone,
   flagTone,
 } from './patients-view';
@@ -133,5 +134,15 @@ describe('patient list filters', () => {
     expect(matchesPatient(p, '98XX')).toBe(false);
     expect(matchesPatient(p, '  ')).toBe(true);
     expect(matchesPatient(p, 'shaikh')).toBe(false);
+  });
+});
+
+describe('patientSearch (WEB-030)', () => {
+  const now = new Date('2026-12-24T10:00:00Z');
+  it('sends the typed text and turns the chip into status or dates', () => {
+    expect(patientSearch('ALL', ' asha ', now)).toEqual({ searchType: 'ALL', text: 'asha' });
+    expect(patientSearch('ACTIVE', '', now)).toMatchObject({ status: 'ACTIVE' });
+    expect(patientSearch('INACTIVE', '', now)).toMatchObject({ status: 'INACTIVE' });
+    expect(patientSearch('RECENT', '', now)).toMatchObject({ from: '2026-12-17T10:00:00.000Z' });
   });
 });
