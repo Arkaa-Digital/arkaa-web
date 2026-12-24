@@ -17,10 +17,8 @@ import {
   type PatientDocumentRequest,
   type PatientDocumentType,
 } from '@arkaa/core';
-import { Button, Dialog, Field, FieldInput } from '@arkaa/ui';
+import { Button, Dialog, Field, FieldInput, RadioGroup } from '@arkaa/ui';
 import { documentErrorText, reprintPrompt } from './reprint-document';
-
-let nextId = 0;
 
 /**
  * Reprint of the registration card or slip (PAT-102, DOC-007 12h). A reason is required and Other
@@ -29,28 +27,18 @@ let nextId = 0;
 @Component({
   selector: 'arkaa-reprint-document-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Button, Dialog, Field, FieldInput],
+  imports: [Button, Dialog, Field, FieldInput, RadioGroup],
   template: `
     <arkaa-dialog size="narrow" [title]="prompt().title" [(open)]="open" (closed)="reset()">
       <div class="grid gap-4 p-4">
         <p class="m-0 text-body">{{ prompt().summary }}</p>
-        <fieldset class="m-0 grid gap-2 border-0 p-0">
-          <legend class="mb-1 p-0 text-caption font-medium text-text">
-            Reason <span aria-hidden="true" class="text-error">*</span>
-          </legend>
-          @for (code of reasons; track code) {
-            <label class="flex items-center gap-2 text-body">
-              <input
-                type="radio"
-                class="size-4 accent-primary"
-                [name]="radioName"
-                [checked]="reason() === code"
-                (change)="reason.set(code)"
-              />
-              {{ labels[code] }}
-            </label>
-          }
-        </fieldset>
+        <arkaa-radio-group
+          label="Reason"
+          [required]="true"
+          [options]="reasonOptions"
+          [value]="reason()"
+          (valueChange)="reason.set($any($event))"
+        />
         <arkaa-field
           label="Describe the reason"
           [required]="reason() === 'OTHER'"
@@ -92,10 +80,11 @@ export class ReprintDocumentDialog {
   readonly open = model(false);
   readonly confirmed = output<PatientDocumentRequest>();
 
-  protected readonly reasons: PatientDocumentReason[] = ['LOST', 'DAMAGED', 'OTHER'];
-  protected readonly labels = REASON_LABELS;
+  protected readonly reasonOptions = (['LOST', 'DAMAGED', 'OTHER'] as const).map((value) => ({
+    value,
+    label: REASON_LABELS[value],
+  }));
   protected readonly max = REASON_TEXT_MAX;
-  protected readonly radioName = `arkaa-reprint-reason-${nextId++}`;
   protected readonly reason = signal<PatientDocumentReason | null>(null);
   protected readonly text = signal('');
   private readonly checked = signal<PatientDocumentErrorCode | null>(null);

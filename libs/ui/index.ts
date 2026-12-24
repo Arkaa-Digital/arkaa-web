@@ -28,6 +28,7 @@ export { Toaster, Toasts } from './primitives/toaster';
 export type { ToastTone } from './primitives/toast-queue';
 export { ConfirmDialog } from './primitives/confirm-dialog';
 export { Menu, type MenuItem } from './primitives/menu';
+export { RadioGroup, type RadioOption } from './primitives/radio-group';
 export { Switch } from './primitives/switch';
 export { Field, FieldInput } from './form/field';
 export { SaveBar } from './form/save-bar';
