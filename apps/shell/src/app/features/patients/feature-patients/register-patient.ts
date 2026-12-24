@@ -217,6 +217,12 @@ const MESSAGES: Record<PatientDirectoryErrorCode, string> = {
   'possible-duplicate': 'This may be an existing patient: check the record or register anyway',
   'medico-legal-evidence-required':
     'A medico-legal case needs the patient photo and the medico-legal document',
+  'field-not-kept':
+    'Only name, gender, date of birth and mobile can be saved yet: clear the other fields to register',
+  'date-of-birth-required': 'Enter the date of birth',
+  'no-uhid-series': 'This facility has no UHID series yet; ask an administrator to set one up',
+  'not-allowed': 'You are not allowed to register patients at this facility',
+  'not-registered': 'The patient could not be registered; try again or check the patients list',
 };
 
 export function registrationMessage(code: PatientDirectoryErrorCode): string {

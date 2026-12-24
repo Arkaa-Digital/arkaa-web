@@ -22,6 +22,8 @@ const DAY = 86_400_000;
 
 /** "98XXXXXX21": mobile numbers are shown masked in lists. */
 export function maskMobile(mobile: string): string {
+  // The patient service sends numbers already masked in this form.
+  if (/^\d{2}X+\d{2}$/.test(mobile)) return mobile;
   const digits = mobile.replace(/\D/g, '');
   if (digits.length < 4) return 'Not recorded';
   return `${digits.slice(0, 2)}${'X'.repeat(digits.length - 4)}${digits.slice(-2)}`;

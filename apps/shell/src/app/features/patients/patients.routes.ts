@@ -1,9 +1,24 @@
-import { InMemoryPatientDirectory, PatientDirectoryApi } from '@arkaa/core';
+import { HttpClient } from '@angular/common/http';
+import { inject } from '@angular/core';
+import {
+  API_BASE_URL,
+  HttpPatientDirectory,
+  httpClientSend,
+  InMemoryPatientDirectory,
+  isLiveApi,
+  PatientDirectoryApi,
+} from '@arkaa/core';
 import { PatientDirectoryStore } from './data-access';
 
-/** PAT-S01 providers: in memory until CORE-019 merges (WEB-007); the store lives with the route. */
+/** The patient service when the runtime config lists "patients" (WEB-029), otherwise in memory. */
+export function patientDirectoryApi(): PatientDirectoryApi {
+  if (!isLiveApi('patients')) return new InMemoryPatientDirectory();
+  return new HttpPatientDirectory(httpClientSend(inject(HttpClient)), inject(API_BASE_URL));
+}
+
+/** PAT-S01 providers; the store lives with the route. */
 export const PATIENTS_ROUTE_PROVIDERS = [
-  { provide: PatientDirectoryApi, useFactory: () => new InMemoryPatientDirectory() },
+  { provide: PatientDirectoryApi, useFactory: patientDirectoryApi },
   PatientDirectoryStore,
 ];
 
