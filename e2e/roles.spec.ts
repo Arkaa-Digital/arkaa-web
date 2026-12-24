@@ -10,8 +10,8 @@ test('clones a default role, ticks a permission and saves', async ({ page }) => 
 
   await page.getByRole('button', { name: 'Front desk (template)' }).click();
   await expect(page.getByText('Default role: a read-only template.')).toBeVisible();
-  await expect(page.getByLabel('PAT.REG.CREATE')).toBeChecked();
-  await expect(page.getByLabel('PAT.REG.CREATE')).toBeDisabled();
+  await expect(page.getByLabel('PAT.PATIENT.CREATE')).toBeChecked();
+  await expect(page.getByLabel('PAT.PATIENT.CREATE')).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Save' })).toBeDisabled();
   await expect(page.getByText('Test Desk 01')).toBeVisible();
   await expect(page.getByLabel(/^SA\./)).toHaveCount(0);

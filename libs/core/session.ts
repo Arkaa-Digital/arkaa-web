@@ -67,9 +67,9 @@ const ADMIN = [
   'HUB.S04.VIEW',
 ];
 
-const FRONT_OFFICE = ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.REG.CREATE'];
+const FRONT_OFFICE = ['HUB.S04.VIEW', 'PAT.PATIENT.READ', 'PAT.PATIENT.CREATE'];
 /** Medical records imports patients from earlier systems (PAT-S07); it does not register at the desk. */
-const MEDICAL_RECORDS = ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.PATIENT.IMPORT'];
+const MEDICAL_RECORDS = ['HUB.S04.VIEW', 'PAT.PATIENT.READ', 'PAT.PATIENT.IMPORT'];
 
 /** Synthetic data only, until CORE-007 provides GET /session. */
 @Injectable()

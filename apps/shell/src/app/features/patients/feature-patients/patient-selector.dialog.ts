@@ -117,7 +117,7 @@ export class PatientSelectorDialog {
   readonly facility = input.required<string>();
   /** Staff who can view bills see dues (billing view permission). */
   readonly canViewDues = input(false);
-  /** Offers "Register new patient" (PAT.REG.CREATE). */
+  /** Offers "Register new patient" (PAT.PATIENT.CREATE). */
   readonly canRegister = input(false);
   /** Identifiers and name only; hosts read anything else under their own permissions. */
   readonly selected = output<SelectedPatient>();

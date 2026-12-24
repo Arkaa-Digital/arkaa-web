@@ -437,8 +437,8 @@ The libs/ui Tabs selected label uses primary-dark for 4.5:1 contrast on the page
 
 WEB-007 patients (DOC-007 12, 12b, 12c): `features/patients` holds the Patients list (PAT-S05), the
 Register patient drawer (PAT-S01) and Patient details (PAT-S06) on the in-memory patient directory
-(`libs/core/patient-directory.ts`, synthetic records only). Viewing needs `PAT.REG.VIEW`, registering
-`PAT.REG.CREATE`. Identity documents (Aadhaar, passport, PAN, ABHA) are not captured in the browser
+(`libs/core/patient-directory.ts`, synthetic records only). Viewing needs `PAT.PATIENT.READ`, registering
+`PAT.PATIENT.CREATE`. Identity documents (Aadhaar, passport, PAN, ABHA) are not captured in the browser
 until the patient service stores them encrypted and masked; the registration fee is read-only and no
 payment is recorded from the drawer; a medico-legal case needs the photo and the medico-legal
 document. Import patients (PAT-S07, DOC-007 12d) needs `PAT.PATIENT.IMPORT` (demo role

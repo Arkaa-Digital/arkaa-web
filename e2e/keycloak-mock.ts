@@ -142,9 +142,9 @@ export async function mockSession(page: Page, role: string): Promise<void> {
         permissions: admin
           ? ADMIN
           : role === 'front-office'
-            ? ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.REG.CREATE']
+            ? ['HUB.S04.VIEW', 'PAT.PATIENT.READ', 'PAT.PATIENT.CREATE']
             : role === 'medical-records'
-              ? ['HUB.S04.VIEW', 'PAT.REG.VIEW', 'PAT.PATIENT.IMPORT']
+              ? ['HUB.S04.VIEW', 'PAT.PATIENT.READ', 'PAT.PATIENT.IMPORT']
               : ['HUB.S04.VIEW'],
         licensedModules: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL', 'PAT'],
       },
