@@ -484,3 +484,13 @@ adapter sends exactly that page to `POST /api/v1/patients/search` (at most 100 r
 filters), so the service audits only rows read; the in-memory directory pages by offset. The Patients
 list reads page by page through it ("Load more" follows the cursor): the Active and Inactive chips
 send the status, "Registered: last 7 days" sends `from`. Chip counts still come from the loaded list.
+
+WEB-031 part 2 puts the Users screen on the CORE-042 user directory (`HttpUserApi`,
+`/api/v1/identity/users`) when "identity" is a live API. The list reads the tenant's users page by
+page (50 a page, at most 20 pages), with status ACTIVE, LOCKED or DISABLED from the account state;
+the live directory has no pending invitations. Unlock, send password reset, disable and enable call
+the account actions and read the user again. "Invite user" creates the account without facility or
+role (the service assigns access in a separate audited step) with the work e-mail's local part as
+sign-in name; the screen says the account has no access yet instead of dropping the chosen role
+silently. Live refusals have their own messages: own account, sessions not ended, setup not
+finished, directory unavailable, status filter too broad.

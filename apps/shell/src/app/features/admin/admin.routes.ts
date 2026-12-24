@@ -4,6 +4,7 @@ import {
   API_BASE_URL,
   HttpIdentitySettingsApi,
   HttpSettingsApi,
+  HttpUserApi,
   httpClientSend,
   InMemoryNumberSeriesApi,
   isLiveApi,
@@ -31,8 +32,16 @@ export const NUMBER_SERIES_ROUTE_PROVIDERS = [
 export const numberSeriesPage = () =>
   import('./feature-number-series').then((m) => m.NumberSeriesScreen);
 
-/** IAM-S01; WEB-005 swaps in the HTTP adapter. */
-export const USERS_ROUTE_PROVIDERS = [{ provide: UserApi, useClass: InMemoryUserApi }, UsersStore];
+/**
+ * IAM-S01 (WEB-031): the user directory of the auth service (CORE-042) when the runtime config lists
+ * "identity" in liveApis, otherwise the in-memory adapter with synthetic data.
+ */
+export function userApi(): UserApi {
+  if (!isLiveApi('identity')) return new InMemoryUserApi();
+  return new HttpUserApi(httpClientSend(inject(HttpClient)), inject(API_BASE_URL));
+}
+
+export const USERS_ROUTE_PROVIDERS = [{ provide: UserApi, useFactory: userApi }, UsersStore];
 
 export const usersPage = () => import('./feature-users').then((m) => m.Users);
 

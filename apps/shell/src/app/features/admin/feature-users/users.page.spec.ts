@@ -1,5 +1,5 @@
 import { Injector, runInInjectionContext, signal } from '@angular/core';
-import { InMemoryUserApi, ShellSession, type UserSummary, UserApi } from '@arkaa/core';
+import { InMemoryUserApi, ShellSession, UserError, type UserSummary, UserApi } from '@arkaa/core';
 import { Toasts } from '@arkaa/ui';
 import { describe, expect, it, vi } from 'vitest';
 import { UsersStore } from '../data-access';
@@ -40,7 +40,10 @@ const FACILITIES = [
   { id: '0190a000-0000-7000-8000-000000000002', name: 'City Clinic' },
 ];
 
-function screen(permissions = ['ADMIN.IDENTITY.READ', 'ADMIN.IDENTITY.MANAGE']) {
+function screen(
+  permissions = ['ADMIN.IDENTITY.READ', 'ADMIN.IDENTITY.MANAGE'],
+  api: UserApi = new InMemoryUserApi(),
+) {
   const session = {
     permissions: signal(permissions),
     facilities: { available: signal(FACILITIES), current: signal(FACILITIES[0]) },
@@ -48,7 +51,7 @@ function screen(permissions = ['ADMIN.IDENTITY.READ', 'ADMIN.IDENTITY.MANAGE']) 
   const toasts = { show: vi.fn() };
   const injector = Injector.create({
     providers: [
-      { provide: UserApi, useValue: new InMemoryUserApi() },
+      { provide: UserApi, useValue: api },
       { provide: ShellSession, useValue: session },
       { provide: Toasts, useValue: toasts },
       UsersStore,
@@ -94,6 +97,35 @@ describe('IAM-S01 users screen (DOC-007 04)', () => {
     expect(s.state.invite.controls.email.errors).toEqual({
       rule: 'A user with this email already exists',
     });
+  });
+
+  it('says when a live account was created without access, and explains live refusals', async () => {
+    const api = new InMemoryUserApi();
+    vi.spyOn(api, 'invite').mockImplementation(async ({ name, email }) => ({
+      id: 'u9',
+      name,
+      login: 'asha',
+      email,
+      status: 'ACTIVE',
+      roles: [],
+      facilityIds: [],
+      lastLogin: null,
+    }));
+    const { s, toasts } = screen(undefined, api);
+    s.run.start();
+    s.state.invite.patchValue({ name: 'Asha', email: 'asha@example.test', role: 'doctor' });
+    await s.run.send();
+    expect(toasts.show).toHaveBeenCalledWith(
+      'success',
+      'Account created and set-password e-mail sent to asha@example.test. Assign a role and facility before Asha can sign in.',
+    );
+    const [first] = (await s.run.source()).rows;
+    vi.spyOn(api, 'disable').mockRejectedValueOnce(new UserError('sessions-not-ended'));
+    await s.run.act('disable', first!.user);
+    expect(toasts.show).toHaveBeenCalledWith(
+      'error',
+      expect.stringMatching(/open sessions could not be ended/),
+    );
   });
 
   it('disables and enables from the row menu and skips a change that is already made', async () => {
