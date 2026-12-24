@@ -88,6 +88,40 @@ for (const [width, height] of [
     await expect(page).toHaveScreenshot(`patient-details-${width}.png`, shot(page));
     await expectAccessible(page);
   });
+
+  test(`reprint registration card at ${width} px (DOC-007 12h, AC-PAT1-04)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockKeycloak(page, 'front-office');
+    await page.goto('/patients/p-100322');
+    await page.getByRole('button', { name: 'Main Hospital' }).click();
+    // Prints carry a fixed date so the baseline does not change from day to day.
+    await page.clock.setFixedTime(new Date('2026-12-19T04:01:00Z'));
+    const print = async () => {
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: 'Print registration card' }).click();
+    };
+    await print();
+    await page.getByRole('tab', { name: 'Printed documents' }).click();
+    await expect(page.getByRole('cell', { name: 'Original' })).toBeVisible();
+    await print();
+    const dialog = page.getByRole('dialog', { name: 'Reprint registration card' });
+    await expect(dialog).toContainText('This will be reprint 1.');
+    await readyForBaseline(page);
+    await expect(page).toHaveScreenshot(`reprint-card-${width}.png`, shot(page));
+    await expectAccessible(page);
+    await dialog.getByRole('button', { name: 'Reprint card' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText('Choose a reason for the reprint.');
+    await dialog.getByRole('radio', { name: 'Other' }).check();
+    await dialog.getByRole('button', { name: 'Reprint card' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'Describe the reason in at least 5 characters.',
+    );
+    await dialog.getByRole('radio', { name: 'Lost' }).check();
+    await dialog.getByRole('button', { name: 'Reprint card' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('cell', { name: 'Reprint 1' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Lost' })).toBeVisible();
+  });
 }
 
 const IMPORT_FILE = {

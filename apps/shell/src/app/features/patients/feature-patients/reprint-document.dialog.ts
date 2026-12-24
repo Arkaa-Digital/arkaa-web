@@ -31,8 +31,8 @@ let nextId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Button, Dialog, Field, FieldInput],
   template: `
-    <arkaa-dialog [title]="prompt().title" [(open)]="open" (closed)="reset()">
-      <div class="grid max-w-[560px] gap-4 p-4">
+    <arkaa-dialog size="narrow" [title]="prompt().title" [(open)]="open" (closed)="reset()">
+      <div class="grid gap-4 p-4">
         <p class="m-0 text-body">{{ prompt().summary }}</p>
         <fieldset class="m-0 grid gap-2 border-0 p-0">
           <legend class="mb-1 p-0 text-caption font-medium text-text">
@@ -56,13 +56,13 @@ let nextId = 0;
           [required]="reason() === 'OTHER'"
           [hint]="'Required for Other; up to ' + max + ' characters'"
         >
-          <textarea
+          <input
             arkaaInput
-            rows="3"
+            type="text"
             [attr.maxlength]="max"
             [value]="text()"
             (input)="text.set($any($event.target).value)"
-          ></textarea>
+          />
         </arkaa-field>
         <p class="m-0 text-caption text-text-muted">{{ prompt().note }}</p>
         @if (error(); as message) {

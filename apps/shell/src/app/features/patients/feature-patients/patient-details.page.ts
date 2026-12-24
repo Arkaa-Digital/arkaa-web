@@ -49,17 +49,20 @@ import { ReprintDocumentDialog } from './reprint-document.dialog';
               Printed documents
             </h2>
             @if (rows().length) {
-              <arkaa-data-table
-                label="Printed documents"
-                [columns]="documentColumns"
-                [source]="documentSource()"
-                [rowKey]="rowKey"
-                [rowLabel]="rowLabel"
-                [plain]="true"
-                [flush]="true"
-                [selectable]="false"
-                maxHeight="none"
-              />
+              <!-- A new list after each print replaces the table; it does not watch its source. -->
+              @for (source of [documentSource()]; track source) {
+                <arkaa-data-table
+                  label="Printed documents"
+                  [columns]="documentColumns"
+                  [source]="source"
+                  [rowKey]="rowKey"
+                  [rowLabel]="rowLabel"
+                  [plain]="true"
+                  [flush]="true"
+                  [selectable]="false"
+                  maxHeight="none"
+                />
+              }
             } @else {
               <p class="m-0 p-4 text-body text-text-muted">Nothing has been printed yet.</p>
             }
