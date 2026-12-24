@@ -211,7 +211,7 @@ export function toRegistration(
 
 const MESSAGES: Record<PatientDirectoryErrorCode, string> = {
   'first-name-required': 'Enter the first name',
-  'mobile-invalid': 'Enter a 10 digit mobile number',
+  'mobile-invalid': 'Enter a 10 digit mobile number starting with 6, 7, 8 or 9',
   'age-required': 'Enter the date of birth or the age in years',
   'date-of-birth-future': 'The date of birth cannot be in the future',
   'possible-duplicate': 'This may be an existing patient: check the record or register anyway',
@@ -222,7 +222,12 @@ const MESSAGES: Record<PatientDirectoryErrorCode, string> = {
   'date-of-birth-required': 'Enter the date of birth',
   'no-uhid-series': 'This facility has no UHID series yet; ask an administrator to set one up',
   'not-allowed': 'You are not allowed to register patients at this facility',
-  'not-registered': 'The patient could not be registered; try again or check the patients list',
+  'not-registered':
+    'The patient may not have been registered; press Register again to retry safely',
+  'details-refused':
+    'Check the name, mobile and date of birth: the patient service did not accept them',
+  'already-registered':
+    'A patient with the same identity number is already registered; ask a supervisor',
 };
 
 export function registrationMessage(code: PatientDirectoryErrorCode): string {
