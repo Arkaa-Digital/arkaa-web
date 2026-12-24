@@ -108,14 +108,23 @@ export class PatientDirectoryError extends Error {
 
 /** One search of the Patients list (WEB-030), sent to the service as is. */
 export interface PatientSearch {
-  /** Name, UHID or mobile for ALL; a full UHID or mobile for the other types. */
+  /** Name, UHID or mobile for ALL; a full UHID, mobile or ABHA number for the other types. */
   text?: string;
-  searchType?: 'ALL' | 'UHID' | 'MOBILE';
+  searchType?: 'ALL' | 'UHID' | 'MOBILE' | 'ABHA_NUMBER';
   status?: 'ACTIVE' | 'INACTIVE';
   /** Registered at or after, ISO date-time. */
   from?: string;
   /** Registered before (exclusive), ISO date-time. */
   to?: string;
+}
+
+/**
+ * The 14 digits of a typed ABHA number, dashes and spaces ignored, or null when it is not 14 digits
+ * (PAT-102, AC-PAT1-09). Search is an exact match on all 14 digits; the number is never listed.
+ */
+export function abhaDigits(text: string): string | null {
+  const digits = text.replace(/[\s-]/g, '');
+  return /^\d{14}$/.test(digits) ? digits : null;
 }
 
 /** One page of listable patients, newest registration first. */
@@ -230,10 +239,14 @@ const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().t
 /** Demo adapter until CORE-019 merges; dated from the demo start (provided with useFactory). */
 export class InMemoryPatientDirectory extends PatientDirectoryApi {
   private readonly records: PatientSummary[];
+  /** Demo ABHA numbers by patient id: searched, never listed (PAT-102). */
+  private readonly abha = new Map<string, string>();
 
   constructor(private readonly now = new Date()) {
     super();
     this.records = seed(now);
+    const imran = this.records.find((p) => p.uhid === '100322');
+    if (imran) this.abha.set(imran.id, '91123456789012');
   }
 
   /** Demo billing setting until the billing settings service is wired. */
@@ -278,6 +291,10 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
       if (query.status === 'INACTIVE' && p.active) return false;
       if (query.from && p.registeredAt < query.from) return false;
       if (query.to && p.registeredAt >= query.to) return false;
+      if (type === 'ABHA_NUMBER') {
+        const digits = abhaDigits(term);
+        return digits !== null && this.abha.get(p.id) === digits;
+      }
       if (!term) return true;
       if (type === 'UHID') return p.uhid.toLowerCase() === term;
       if (type === 'MOBILE') return p.primaryMobile === term;

@@ -130,8 +130,14 @@ export function applyPatientChip(
 }
 
 /** The service search for a chip and the typed text (WEB-030): the chip becomes status or dates. */
-export function patientSearch(chip: string, text: string, now = new Date()): PatientSearch {
-  const query: PatientSearch = { searchType: 'ALL', text: text.trim() };
+export function patientSearch(
+  chip: string,
+  text: string,
+  now = new Date(),
+  searchType = 'ALL',
+): PatientSearch {
+  const type = searchType === 'ABHA_NUMBER' ? 'ABHA_NUMBER' : 'ALL';
+  const query: PatientSearch = { searchType: type, text: text.trim() };
   if (chip === 'ACTIVE' || chip === 'INACTIVE') query.status = chip;
   if (chip === 'RECENT') query.from = new Date(now.getTime() - 7 * DAY).toISOString();
   return query;

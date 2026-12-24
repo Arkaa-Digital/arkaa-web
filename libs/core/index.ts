@@ -300,6 +300,7 @@ export {
   type IdentitySettingsDetail,
 } from './identity-settings';
 export {
+  abhaDigits,
   type BloodGroup,
   InMemoryPatientDirectory,
   PATIENT_PAGE_SIZE,
