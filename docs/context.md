@@ -458,4 +458,6 @@ classified), details from `GET /api/v1/patients/{id}` (the registrar can open an
 registration) and registration with `POST /api/v1/patients`. Registration sends first and last name,
 gender, mobile and date of birth only; any other filled field is refused with a message rather than
 dropped, and an age without a date of birth is refused. Mobile numbers arrive masked. Import and the
-registration fee are not offered on the live service yet.
+registration fee are not offered on the live service yet. Every refusal of a registration is worded on
+screen, and a retry of the same input reuses its request key so it never registers twice. The live list
+loads at most 1,000 patients; search and filters on the service side are a follow-up.

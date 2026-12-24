@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HttpCall, HttpReply } from './organisation-http';
 import { PatientDirectoryError, type PatientRegistration } from './patient-directory';
-import { HttpPatientDirectory } from './patient-directory-http';
+import { HttpPatientDirectory, localDate } from './patient-directory-http';
 import { PatientImportFileError } from './patient-import';
 
 const BASE = '/api/';
@@ -139,17 +139,69 @@ describe('HttpPatientDirectory', () => {
     expect(calls).toEqual([]);
   });
 
-  it('turns service refusals into errors with words on screen', async () => {
+  it('turns every service refusal of a registration into words on screen', async () => {
     const { api } = fake([
       { status: 422, body: { code: 'UHID_SERIES_MISSING' } },
       { status: 403, body: {} },
       { status: 409, body: { code: 'PATIENT_DUPLICATE' } },
+      { status: 409, body: { code: 'PAT-REQUEST-REJECTED' } },
+      { status: 400, body: { code: 'PAT-REQUEST-REJECTED' } },
       { status: 500, body: {} },
     ]);
-    await expect(api.register(INPUT)).rejects.toEqual(new PatientDirectoryError('no-uhid-series'));
-    await expect(api.register(INPUT)).rejects.toEqual(new PatientDirectoryError('not-allowed'));
+    for (const code of [
+      'no-uhid-series',
+      'not-allowed',
+      'already-registered',
+      'not-registered',
+      'details-refused',
+      'not-registered',
+    ] as const) {
+      await expect(api.register(INPUT)).rejects.toEqual(new PatientDirectoryError(code));
+    }
+    const lost = new HttpPatientDirectory(async () => {
+      throw new Error('offline');
+    }, BASE);
+    await expect(lost.register(INPUT)).rejects.toEqual(new PatientDirectoryError('not-registered'));
+    await expect(lost.list()).rejects.toThrow('unreachable');
+  });
+
+  it('checks the input before sending and reuses the request key for a retry', async () => {
+    const { api, calls } = fake([
+      { status: 500, body: {} },
+      { status: 201, body: { id: ID, uhid: 'OPD00000007', mobile: '98XXXXXX10' } },
+      { status: 201, body: { id: 'c', uhid: 'OPD00000008', mobile: '98XXXXXX10' } },
+    ]);
+    for (const [change, code] of [
+      [{ firstName: '  ' }, 'first-name-required'],
+      [{ primaryMobile: '1234567890' }, 'mobile-invalid'],
+      [{ dateOfBirth: '2999-01-01' }, 'date-of-birth-future'],
+    ] as const) {
+      await expect(api.register({ ...INPUT, ...change })).rejects.toEqual(
+        new PatientDirectoryError(code),
+      );
+    }
+    expect(calls).toEqual([]);
+
     await expect(api.register(INPUT)).rejects.toEqual(new PatientDirectoryError('not-registered'));
-    await expect(api.register(INPUT)).rejects.toThrow('Patient service answered 500');
+    await api.register(INPUT);
+    await api.register({ ...INPUT, lastName: 'Rai' });
+
+    expect(calls[1].headers?.['Idempotency-Key']).toBe(calls[0].headers?.['Idempotency-Key']);
+    expect(calls[2].headers?.['Idempotency-Key']).not.toBe(calls[0].headers?.['Idempotency-Key']);
+  });
+
+  it('uses a new key after a registration succeeded and compares local dates', async () => {
+    const { api, calls } = fake([
+      { status: 201, body: { id: ID, uhid: 'OPD00000007', mobile: '98XXXXXX10' } },
+      { status: 201, body: { id: 'c', uhid: 'OPD00000008', mobile: '98XXXXXX10' } },
+    ]);
+    await api.register(INPUT);
+    await api.register(INPUT);
+    expect(calls[1].headers?.['Idempotency-Key']).not.toBe(calls[0].headers?.['Idempotency-Key']);
+    expect(localDate(new Date(2026, 11, 25, 0, 30))).toBe('2026-12-25');
+    // Today's local date is not in the future, so it is sent to the service.
+    await api.register({ ...INPUT, dateOfBirth: localDate(new Date()) }).catch(() => undefined);
+    expect(calls).toHaveLength(3);
   });
 
   it('keeps import and the fee off until the service offers them', async () => {
