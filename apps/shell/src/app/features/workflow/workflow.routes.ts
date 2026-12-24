@@ -3,6 +3,7 @@ import { inject } from '@angular/core';
 import {
   API_BASE_URL,
   HttpPipelineApi,
+  HttpRunMonitorApi,
   httpClientSend,
   InMemoryRunMonitorApi,
   InMemoryTaskInboxApi,
@@ -15,8 +16,14 @@ import {
 import { RunMonitorStore, TaskInboxStore } from './data-access';
 
 /** Workflow domain route providers; each store lives and dies with its route (standard §4). */
+/** Run monitor on the CORE-028 pipeline runs when the runtime config lists "pipeline-runs". */
+export function runMonitorApi(): RunMonitorApi {
+  if (!isLiveApi('pipeline-runs')) return new InMemoryRunMonitorApi();
+  return new HttpRunMonitorApi(httpClientSend(inject(HttpClient)), inject(API_BASE_URL));
+}
+
 export const RUN_MONITOR_ROUTE_PROVIDERS = [
-  { provide: RunMonitorApi, useClass: InMemoryRunMonitorApi },
+  { provide: RunMonitorApi, useFactory: runMonitorApi },
   RunMonitorStore,
 ];
 

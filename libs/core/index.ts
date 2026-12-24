@@ -276,6 +276,7 @@ export * from './organisation-structure';
 export * from './organisation-http';
 export * from './global-indicators-http';
 export * from './pipelines-http';
+export * from './run-monitor-http';
 export {
   type FacilitySelection,
   FacilitySelectionError,

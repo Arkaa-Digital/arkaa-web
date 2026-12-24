@@ -24,7 +24,7 @@ import { dataFacts, failureNotice, runSubtitle, type StepRow, stepRows } from '.
   imports: [Button, DataTable, Icon, PageHeader],
   template: `
     <arkaa-page-header [title]="run()?.workflow ?? 'Run'" [description]="subtitle()">
-      @if (run()?.status === 'RUNNING') {
+      @if (run()?.status === 'RUNNING' && store.canCancel()) {
         <button actions arkaaButton variant="secondary" type="button" (click)="cancel()">
           Cancel run
         </button>
