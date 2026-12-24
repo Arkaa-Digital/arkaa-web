@@ -43,8 +43,10 @@ test('opens a patient record with the mobile number masked', async ({ page }) =>
   await table.getByRole('row').filter({ hasText: 'Imran Shaikh' }).dblclick();
   await expect(page).toHaveURL(/\/patients\/p-100322$/);
   await expect(page.getByRole('heading', { name: 'Imran Shaikh', level: 1 })).toBeVisible();
-  await expect(page.getByText('UHID 100322 · 58 Y / M')).toBeVisible();
-  await expect(page.getByText('99XXXXXX43')).toBeVisible();
+  const banner = page.getByRole('region', { name: 'Patient Imran Shaikh' });
+  await expect(banner).toContainText('UHID 100322');
+  await expect(banner).toContainText('58 Y / M');
+  await expect(banner.getByText('99XXXXXX43')).toBeVisible();
   await expect(page.getByText('9900000043')).toHaveCount(0);
 });
 

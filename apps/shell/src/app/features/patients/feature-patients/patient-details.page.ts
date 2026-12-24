@@ -2,20 +2,24 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { ActivatedRoute } from '@angular/router';
 import { PatientDirectoryApi, type PatientSummary } from '@arkaa/core';
 import { PageHeader, Tabs } from '@arkaa/ui';
+import { PatientBanner } from './patient-banner';
 import { patientDetails } from './patient-details';
 
 /**
  * PAT-S01 patient details per DOC-007 12c: identity and contact with the mobile number masked, and
- * clinical flags. Restricted records are not returned and show as not found.
+ * clinical flags, under the shared patient banner (PAT-S02, 12f). Restricted records are not returned and show as not found.
  */
 @Component({
   selector: 'arkaa-patient-details',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeader, Tabs],
+  imports: [PageHeader, PatientBanner, Tabs],
   template: `
     @if (loaded()) {
       @if (details(); as d) {
-        <arkaa-page-header [title]="d.name" [description]="d.summary" [crumbs]="crumbs()" />
+        <arkaa-page-header [title]="d.name" [crumbs]="crumbs()" />
+        @if (patient(); as p) {
+          <arkaa-patient-banner [patient]="p" />
+        }
         <arkaa-tabs label="Patient record" [tabs]="tabs" selected="details" />
         <div class="mt-4 grid gap-4 lg:grid-cols-[2fr_1fr]">
           <section class="rounded-card border border-border bg-surface">
@@ -62,7 +66,7 @@ import { patientDetails } from './patient-details';
 export class PatientDetailsPage {
   private readonly api = inject(PatientDirectoryApi);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
-  private readonly patient = signal<PatientSummary | null>(null);
+  protected readonly patient = signal<PatientSummary | null>(null);
   protected readonly loaded = signal(false);
   protected readonly details = computed(() => {
     const p = this.patient();
