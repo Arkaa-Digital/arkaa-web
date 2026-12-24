@@ -281,6 +281,7 @@ export * from './run-monitor-http';
 export * from './patient-directory-http';
 export { HttpIdentitySettingsApi } from './identity-settings-http';
 export { HttpIdentityProvidersApi } from './identity-providers-http';
+export { HttpUserApi } from './users-http';
 export * from './identity-providers';
 export {
   type FacilitySelection,
