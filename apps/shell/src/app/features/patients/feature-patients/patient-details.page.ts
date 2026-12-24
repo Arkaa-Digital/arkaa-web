@@ -27,19 +27,26 @@ import { ReprintDocumentDialog } from './reprint-document.dialog';
   template: `
     @if (loaded()) {
       @if (details(); as d) {
-        <arkaa-page-header [title]="d.name" [crumbs]="crumbs()">
-          <arkaa-menu
-            actions
-            label="More actions"
-            align="end"
-            [items]="printActions"
-            (selected)="print($any($event))"
-          />
-        </arkaa-page-header>
+        <arkaa-page-header [title]="d.name" [crumbs]="crumbs()" />
         @if (patient(); as p) {
           <arkaa-patient-banner [patient]="p" />
         }
-        <arkaa-tabs label="Patient record" [tabs]="tabs" [(selected)]="tab" />
+        <!-- 12f/12h: the record's actions end the tab row; at phone width they sit below the tabs. -->
+        <div class="flex flex-wrap items-center gap-2">
+          <arkaa-tabs
+            class="w-full min-w-0 sm:w-auto sm:flex-1"
+            label="Patient record"
+            [tabs]="tabs"
+            [(selected)]="tab"
+          />
+          <arkaa-menu
+            label="More actions"
+            align="end"
+            [chevron]="true"
+            [items]="printActions"
+            (selected)="print($any($event))"
+          />
+        </div>
         @if (printError(); as message) {
           <p class="m-0 mt-4 text-caption text-error" role="alert">{{ message }}</p>
         }
