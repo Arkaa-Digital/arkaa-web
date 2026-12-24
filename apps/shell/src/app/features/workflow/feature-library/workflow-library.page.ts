@@ -9,6 +9,7 @@ import {
 import { Router } from '@angular/router';
 import {
   HttpPipelineApi,
+  PipelineError,
   WorkflowApi,
   type WorkflowSummary,
   type WorkflowTemplate,
@@ -21,6 +22,7 @@ import {
   FilterChips,
   Icon,
   type MenuItem,
+  Notice,
   PageHeader,
   type TableQuery,
 } from '@arkaa/ui';
@@ -43,7 +45,7 @@ import {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-workflow-library',
-  imports: [Button, DataTable, Drawer, FilterChips, Icon, PageHeader],
+  imports: [Button, DataTable, Drawer, FilterChips, Icon, Notice, PageHeader],
   template: `
     <arkaa-page-header
       title="Workflows"
@@ -53,6 +55,14 @@ import {
         <arkaa-icon name="add" [size]="18" />New workflow
       </button>
     </arkaa-page-header>
+    @if (refused()) {
+      <div class="mb-4">
+        <arkaa-notice title="Pipelines are not shown" role="status">
+          Listing pipelines needs permission to edit pipelines for the whole organisation. Ask an
+          administrator for it.
+        </arkaa-notice>
+      </div>
+    }
     <section class="rounded-card border border-border bg-surface">
       <div class="border-b border-border px-4 py-3">
         <arkaa-filter-chips
@@ -143,9 +153,24 @@ export class WorkflowLibrary {
     };
   };
 
+  /** The live list is read once per visit; search and status filter it here (CORE-041). */
+  private live: Promise<WorkflowSummary[]> | null = null;
+  protected readonly refused = signal(false);
+
   private async entries(): Promise<WorkflowSummary[]> {
-    if (this.pipelines) return (await this.pipelines.list()).map(pipelineSummary);
-    return this.api.list();
+    if (!this.pipelines) return this.api.list();
+    const pipelines = this.pipelines;
+    this.live ??= pipelines.list().then((list) => list.map(pipelineSummary));
+    try {
+      return await this.live;
+    } catch (error) {
+      this.live = null;
+      if (error instanceof PipelineError && error.code === 'forbidden') {
+        this.refused.set(true);
+        return [];
+      }
+      throw error;
+    }
   }
 
   protected filter(status: string): void {

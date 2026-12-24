@@ -22,12 +22,12 @@ const PIPELINES = {
   ],
 };
 
-function library(live: boolean) {
+function library(live: boolean, status = 200) {
   const calls: HttpCall[] = [];
   const routes: unknown[][] = [];
   const send = async (call: HttpCall): Promise<HttpReply> => {
     calls.push(call);
-    return { status: 200, body: PIPELINES };
+    return { status, body: status === 200 ? PIPELINES : null };
   };
   const router = { navigate: async (...args: unknown[]) => routes.push(args) };
   const injector = Injector.create({
@@ -68,6 +68,24 @@ describe('WorkflowLibrary (HUB-S01)', () => {
       [['/admin/workflows/pipelines']],
     ]);
     expect(page['choosing']()).toBe(false);
+  });
+
+  it('reads the live list once and filters it for search and status', async () => {
+    const { page, calls } = library(true);
+    await page['source'](query);
+    const found = await page['source']({ ...(query as object), text: 'stock' } as never);
+    page['status'].set('PUBLISHED');
+    const active = await page['source'](query);
+    expect(found.rows.map((r) => r.name)).toEqual(['Stock export']);
+    expect(active.rows.map((r) => r.name)).toEqual(['Lab results import']);
+    expect(calls).toHaveLength(1);
+  });
+
+  it('explains a refusal instead of failing the list', async () => {
+    const { page } = library(true, 403);
+    const { rows } = await page['source'](query);
+    expect(rows).toEqual([]);
+    expect(page['refused']()).toBe(true);
   });
 
   it('keeps the synthetic processes and templates without the live service', async () => {
