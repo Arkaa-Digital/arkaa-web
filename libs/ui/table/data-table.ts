@@ -189,11 +189,18 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
             >
               <button
                 type="button"
-                class="inline-flex items-center gap-1 rounded font-medium hover:text-text focus-visible:outline-2"
+                class="inline-flex items-center gap-1 rounded hover:text-text focus-visible:outline-2"
+                [class.font-medium]="!sortIcons()"
+                [class.font-semibold]="sortIcons()"
+                [class.text-dense]="sortIcons()"
                 (click)="sortBy(column.key)"
               >
                 {{ column.header }}
-                @if (column.ariaSort !== 'none') {
+                @if (sortIcons() && column.ariaSort !== 'none') {
+                  <arkaa-icon name="arrow-down" [size]="14" class="text-primary" />
+                } @else if (sortIcons()) {
+                  <arkaa-icon name="arrows-up-down" [size]="14" class="text-text-muted" />
+                } @else if (column.ariaSort !== 'none') {
                   <arkaa-icon
                     name="chevron-down"
                     [size]="14"

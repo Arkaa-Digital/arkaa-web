@@ -186,8 +186,12 @@ export class InMemoryPatientDirectory extends PatientDirectoryApi {
   async importPatients(preview: ImportPreview): Promise<PatientImportResult> {
     let imported = 0;
     for (const row of preview.ready) {
+      // Restricted records are never matched, so the skipped count never reveals them.
       const exists = this.records.some(
-        (p) => p.primaryMobile === row.primaryMobile && sameName(p.firstName, row.firstName),
+        (p) =>
+          !p.restricted &&
+          p.primaryMobile === row.primaryMobile &&
+          sameName(p.firstName, row.firstName),
       );
       if (exists) continue;
       await this.register(row);

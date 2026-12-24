@@ -146,7 +146,8 @@ const dupKey = (firstName: string, mobile: string) => `${firstName.trim().toLowe
 
 /**
  * Checks a CSV file against the template and the registration rules. Rows with errors or that
- * match an existing patient (restricted records included) are left out; the report names rows
+ * match a patient the user may see are left out (restricted records are never matched, as in
+ * registration, so the report never reveals them); the report names rows
  * and fields only.
  */
 export function previewImport(
@@ -176,7 +177,9 @@ export function previewImport(
       `The file does not match the template: the ${missing} column is missing.`,
     );
 
-  const known = new Set(existing.map((p) => dupKey(p.firstName, p.primaryMobile)));
+  const known = new Set(
+    existing.filter((p) => !p.restricted).map((p) => dupKey(p.firstName, p.primaryMobile)),
+  );
   const seen = new Map<string, number>();
   const today = localIso(now);
   const preview: ImportPreview = {

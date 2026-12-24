@@ -435,7 +435,7 @@ until the patient service stores them encrypted and masked; the registration fee
 payment is recorded from the drawer; a medico-legal case needs the photo and the medico-legal
 document. Import patients (PAT-S07, DOC-007 12d) needs `PAT.PATIENT.IMPORT` (demo role
 `medical-records`): template, upload, review and import for the selected facility; the CSV is read
-by `libs/core/patient-import.ts`, rows with errors or possible duplicates (restricted records
-included) are never imported, the report names rows and fields only, identity number columns are
+by `libs/core/patient-import.ts`, rows with errors or possible duplicates are never imported (restricted
+records are never matched, as in registration), the report names rows and fields only, identity number columns are
 never read, and nothing is imported without the explicit confirmation. The patient selector
 (PAT-S09) follows from design 12e. The HTTP adapter for CORE-019 replaces the in-memory directory when that story merges.

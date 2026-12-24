@@ -125,7 +125,7 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
     ).resolves.toMatchObject({ restricted: true });
   });
 
-  it('checks an import file against all records, restricted ones included', async () => {
+  it('checks an import file against listable records only, never revealing restricted ones', async () => {
     const dir = new InMemoryPatientDirectory(now);
     const text = [
       'First name,Gender,Primary mobile,Age',
@@ -133,8 +133,8 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
       'Kavya,Female,9876543210,30',
     ].join('\n');
     const preview = await dir.previewImport(text, 'legacy.csv');
-    expect(preview).toMatchObject({ fileName: 'legacy.csv', duplicates: 1 });
-    expect(preview.ready.map((r) => r.firstName)).toEqual(['Kavya']);
+    expect(preview).toMatchObject({ fileName: 'legacy.csv', duplicates: 0 });
+    expect(preview.ready.map((r) => r.firstName)).toEqual(['Restricted', 'Kavya']);
   });
 
   it('imports ready rows, checks duplicates again and records the file and counts', async () => {

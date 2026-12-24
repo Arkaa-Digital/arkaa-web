@@ -166,7 +166,7 @@ import {
         arkaaButton
         variant="secondary"
         type="button"
-        class="max-sm:flex-1 max-sm:basis-0"
+        class="max-sm:flex-1"
         (click)="open.set(false)"
       >
         {{ step() === 3 ? 'Done' : 'Cancel' }}
@@ -190,7 +190,7 @@ import {
           arkaaButton
           variant="secondary"
           type="button"
-          class="max-sm:flex-1 max-sm:basis-0"
+          class="max-sm:flex-1"
           (click)="report()"
         >
           Download report

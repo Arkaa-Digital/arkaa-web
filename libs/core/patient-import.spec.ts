@@ -162,15 +162,16 @@ describe('previewImport (PAT-S07, design 12d)', () => {
     expect(JSON.stringify(preview.problems)).not.toContain('100322');
   });
 
-  it('also checks restricted records, with the same words, so they are never imported twice', () => {
+  it('never matches restricted records, so the report never reveals them', () => {
     const preview = previewImport(
       file('Imran,Khan,Male,,30,9900000043,,,'),
       'f.csv',
       [existing({ restricted: true })],
       now,
     );
-    expect(preview.ready).toEqual([]);
-    expect(preview.problems[0]?.problem).toBe('Matches an existing patient; not imported');
+    expect(preview.ready).toHaveLength(1);
+    expect(preview.problems).toEqual([]);
+    expect(preview.duplicates).toBe(0);
   });
 
   it('leaves out a repeated patient within the same file', () => {
