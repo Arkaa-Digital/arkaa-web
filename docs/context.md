@@ -361,9 +361,13 @@ server re-runs them). 422 `HUB-PIPELINE-INVALID` errors become `{ path, message 
 pointer; 403/404/409 become `forbidden`/`not-found`/`conflict`. The pipeline editor is at
 `/admin/workflows/pipelines` (button "Pipeline editor" on the library) and works only when
 `/assets/config.json` lists `"pipelines"` in `liveApis` and the user has tenant-wide
-`HUB.EDITOR.EDIT` (`HUB.PIPELINE.PUBLISH` to publish); otherwise it says so. CORE-016 has no list
-endpoint yet, so the library still lists the in-memory processes; processes and My Tasks move to
-the platform with CORE-017.
+`HUB.EDITOR.EDIT` (`HUB.PIPELINE.PUBLISH` to publish); otherwise it says so. With `"pipelines"`
+live the library (`/admin/workflows`) lists only the tenant's pipelines from the CORE-041 list
+(`HttpPipelineApi.list`, up to five pages of 100): name in words, area "Data pipelines", Active
+once a version is published, no last run (the list has none). Opening one goes to the pipeline
+editor with `?code=&version=` (its latest version); "New workflow" opens the empty pipeline
+editor. Processes have no service API, so the synthetic processes and templates appear only
+without the live service and are never mixed with live data.
 
 The run monitor (`/admin/workflow-runs`) uses `HttpRunMonitorApi` (`libs/core/run-monitor-http.ts`)
 on the CORE-028 pipeline runs when `/assets/config.json` lists `"pipeline-runs"` in `liveApis`;

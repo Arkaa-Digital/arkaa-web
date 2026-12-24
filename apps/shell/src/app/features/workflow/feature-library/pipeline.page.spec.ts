@@ -1,18 +1,27 @@
 import { Injector, runInInjectionContext } from '@angular/core';
-import { describe, expect, it } from 'vitest';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { describe, expect, it, vi } from 'vitest';
 import { HttpPipelineApi, type HttpCall, type HttpReply } from '@arkaa/core';
 import { PipelineEditor } from './pipeline.page';
 
 const DEFINITION = { schemaVersion: 1, code: 'lab-import', steps: [{ kind: 'source' }] };
 
-function editor(replies: HttpReply[], live = true) {
+function editor(replies: HttpReply[], live = true, query: Record<string, string> = {}) {
   const calls: HttpCall[] = [];
   const send = async (call: HttpCall) => {
     calls.push(call);
     return replies.shift() ?? { status: 500, body: null };
   };
   const api = live ? new HttpPipelineApi(send, '/api/') : null;
-  const injector = Injector.create({ providers: [{ provide: HttpPipelineApi, useValue: api }] });
+  const injector = Injector.create({
+    providers: [
+      { provide: HttpPipelineApi, useValue: api },
+      {
+        provide: ActivatedRoute,
+        useValue: { snapshot: { queryParamMap: convertToParamMap(query) } },
+      },
+    ],
+  });
   return { calls, page: runInInjectionContext(injector, () => new PipelineEditor()) };
 }
 
@@ -20,6 +29,24 @@ describe('PipelineEditor (HUB-S02 pipelines)', () => {
   it('explains that pipelines need the live workflow service when it is off', () => {
     const { page } = editor([], false);
     expect(page['live']).toBe(false);
+  });
+
+  it('opens the version chosen in the library', async () => {
+    const { page, calls } = editor([{ status: 200, body: DEFINITION }], true, {
+      code: 'lab-import',
+      version: '3',
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(calls[0]?.url).toBe('/api/workflow/v1/pipelines/lab-import/versions/3');
+    expect(page['version']()).toBe(3);
+    await vi.waitFor(() => expect(JSON.parse(page['text']() || 'null')).toEqual(DEFINITION));
+  });
+
+  it('ignores a library link without a usable version', () => {
+    const { calls, page } = editor([], true, { code: 'lab-import', version: 'x' });
+    expect(calls).toHaveLength(0);
+    expect(page['code']()).toBe('');
   });
 
   it('opens a version and uploads the edited text as a new version', async () => {

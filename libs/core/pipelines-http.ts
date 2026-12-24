@@ -3,7 +3,8 @@ import type { HttpCall, HttpSend } from './organisation-http';
 /**
  * HUB-S02 for pipelines (kind PIPELINE) on the CORE-016 workflow service: upload a JSON
  * definition as a new version, read a version, dry-run it on sample rows and publish it.
- * Processes (kind PROCESS) stay on the in-memory WorkflowApi until CORE-017 is merged.
+ * The library lists the tenant's pipelines (CORE-041). Processes (kind PROCESS) have no service
+ * API yet and stay on the in-memory WorkflowApi.
  */
 export interface PipelineIssue {
   /** JSON pointer into the definition (or the request), empty when the server gives none. */
@@ -19,6 +20,18 @@ export interface PipelineVersion {
 }
 
 export type PipelineRow = Record<string, unknown>;
+
+/** One pipeline in the library (CORE-041): no definition, sample rows or payload. */
+export interface PipelineSummary {
+  code: string;
+  latestVersion: number;
+  /** The version in use, or null while none is published. */
+  publishedVersion: number | null;
+  updatedAt: string;
+}
+
+const PAGE_SIZE = 100;
+const MAX_PAGES = 5;
 
 export type PipelineErrorCode = 'invalid' | 'not-found' | 'forbidden' | 'conflict';
 
@@ -91,6 +104,35 @@ export class HttpPipelineApi {
     const code = ERRORS[reply.status];
     if (code) throw new PipelineError(code);
     throw new Error(`Workflow service answered ${reply.status} for ${call.method} ${call.url}`);
+  }
+
+  /** The tenant's pipelines in code order, up to five pages of 100. */
+  async list(): Promise<PipelineSummary[]> {
+    const pipelines: PipelineSummary[] = [];
+    let cursor: string | null = null;
+    for (let page = 0; page < MAX_PAGES; page++) {
+      const query: string =
+        `?limit=${PAGE_SIZE}` + (cursor ? `&cursor=${encodeURIComponent(cursor)}` : '');
+      const body = ((await this.call({ method: 'GET', url: this.url(query) })) ?? {}) as Record<
+        string,
+        unknown
+      >;
+      const items = Array.isArray(body['items'])
+        ? (body['items'] as Record<string, unknown>[])
+        : [];
+      pipelines.push(
+        ...items.map((item) => ({
+          code: String(item['code'] ?? ''),
+          latestVersion: Number(item['latestVersion'] ?? 0),
+          publishedVersion:
+            typeof item['publishedVersion'] === 'number' ? item['publishedVersion'] : null,
+          updatedAt: String(item['updatedAt'] ?? ''),
+        })),
+      );
+      cursor = typeof body['nextCursor'] === 'string' ? body['nextCursor'] : null;
+      if (!cursor) break;
+    }
+    return pipelines;
   }
 
   /** Uploads the editor text as a new version; existing versions never change. */

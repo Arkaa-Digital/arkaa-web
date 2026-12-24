@@ -7,7 +7,12 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { WorkflowApi, type WorkflowSummary, type WorkflowTemplate } from '@arkaa/core';
+import {
+  HttpPipelineApi,
+  WorkflowApi,
+  type WorkflowSummary,
+  type WorkflowTemplate,
+} from '@arkaa/core';
 import {
   Button,
   type Column,
@@ -21,13 +26,20 @@ import {
 } from '@arkaa/ui';
 import {
   areaLabel,
+  PIPELINE_ID,
+  pipelineSummary,
   statusChips,
   type WorkflowRow,
   workflowRow,
   workflowTone,
 } from './workflows-view';
 
-/** HUB-S01 Workflow library per DOC-007 08: search, status chips, new workflow from a template. */
+/**
+ * HUB-S01 Workflow library per DOC-007 08: search, status chips, new workflow from a template.
+ * With "pipelines" in liveApis it lists only the tenant's pipelines from the workflow service
+ * (CORE-041) and "New workflow" opens the pipeline editor: processes have no service API yet, so
+ * synthetic processes and templates are never mixed with live data.
+ */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-workflow-library',
@@ -99,6 +111,7 @@ import {
 })
 export class WorkflowLibrary {
   private readonly api = inject(WorkflowApi);
+  private readonly pipelines = inject(HttpPipelineApi, { optional: true });
   private readonly router = inject(Router);
   private readonly table = viewChild(DataTable);
 
@@ -120,7 +133,7 @@ export class WorkflowLibrary {
   protected readonly rowActions: MenuItem[] = [{ id: 'open', label: 'Open' }];
   protected readonly source = async ({ text }: TableQuery) => {
     const term = text.trim().toLowerCase();
-    const found = (await this.api.list()).filter((w) => w.name.toLowerCase().includes(term));
+    const found = (await this.entries()).filter((w) => w.name.toLowerCase().includes(term));
     this.all.set(found);
     const status = this.status();
     const now = new Date();
@@ -130,12 +143,21 @@ export class WorkflowLibrary {
     };
   };
 
+  private async entries(): Promise<WorkflowSummary[]> {
+    if (this.pipelines) return (await this.pipelines.list()).map(pipelineSummary);
+    return this.api.list();
+  }
+
   protected filter(status: string): void {
     this.status.set(status);
     this.table()?.reload();
   }
 
   protected async openTemplates(): Promise<void> {
+    if (this.pipelines) {
+      await this.router.navigate(['/admin/workflows/pipelines']);
+      return;
+    }
     this.templates.set(
       (await this.api.templates()).map((t) => ({ ...t, area: areaLabel(t.module) })),
     );
@@ -149,6 +171,13 @@ export class WorkflowLibrary {
   }
 
   protected async edit(id: string): Promise<void> {
+    if (id.startsWith(PIPELINE_ID)) {
+      const entry = this.all().find((w) => w.id === id);
+      await this.router.navigate(['/admin/workflows/pipelines'], {
+        queryParams: { code: id.slice(PIPELINE_ID.length), version: entry?.version ?? 1 },
+      });
+      return;
+    }
     await this.router.navigate(['/admin/workflows', id]);
   }
 }

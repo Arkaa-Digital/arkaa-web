@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { HttpPipelineApi, PipelineError, type PipelineIssue, type PipelineRow } from '@arkaa/core';
 
 const button = 'min-h-10 rounded border border-border px-3 disabled:opacity-50';
@@ -92,6 +93,18 @@ export class PipelineEditor {
   protected readonly output = signal('');
   protected readonly issues = signal<PipelineIssue[]>([]);
   protected readonly message = signal('');
+
+  constructor() {
+    // Opened from the library (CORE-041): ?code=...&version=... opens that version.
+    const query = inject(ActivatedRoute, { optional: true })?.snapshot.queryParamMap;
+    const code = query?.get('code')?.trim() ?? '';
+    const version = Number(query?.get('version'));
+    if (code && Number.isInteger(version) && version > 0) {
+      this.code.set(code);
+      this.version.set(version);
+      void this.open();
+    }
+  }
 
   protected open(): Promise<void> {
     return this.run(async (api) => {

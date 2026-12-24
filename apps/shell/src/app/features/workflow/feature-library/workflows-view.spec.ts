@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { WorkflowSummary } from '@arkaa/core';
-import { areaLabel, lastRunText, statusChips, workflowRow, workflowTone } from './workflows-view';
+import {
+  areaLabel,
+  lastRunText,
+  pipelineSummary,
+  statusChips,
+  workflowRow,
+  workflowTone,
+} from './workflows-view';
 
 const wf = (status: WorkflowSummary['status'], lastRun: string | null = null): WorkflowSummary => ({
   id: `wf-${status}`,
@@ -13,6 +20,37 @@ const wf = (status: WorkflowSummary['status'], lastRun: string | null = null): W
 });
 
 describe('workflow library view (DOC-007 08)', () => {
+  it('lists a live pipeline in words, Active once published, without a made-up last run', () => {
+    const draft = pipelineSummary({
+      code: 'lab-results-import',
+      latestVersion: 2,
+      publishedVersion: null,
+      updatedAt: '2026-12-24T08:00:00Z',
+    });
+    expect(draft).toEqual({
+      id: 'pipeline:lab-results-import',
+      name: 'Lab results import',
+      module: 'PIPELINE',
+      status: 'DRAFT',
+      version: 2,
+      lastRun: null,
+    });
+    const active = pipelineSummary({
+      code: 'stock-export',
+      latestVersion: 3,
+      publishedVersion: 2,
+      updatedAt: '2026-12-24T08:00:00Z',
+    });
+    expect(workflowRow(active)).toEqual({
+      id: 'pipeline:stock-export',
+      name: 'Stock export',
+      area: 'Data pipelines',
+      steps: '',
+      lastRun: '',
+      status: 'Active',
+    });
+  });
+
   it('shows areas and statuses as words, never codes', () => {
     expect(areaLabel('BIL')).toBe('Billing');
     expect(areaLabel('IPD')).toBe('Admissions and beds');
