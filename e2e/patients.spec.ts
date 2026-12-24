@@ -159,8 +159,6 @@ for (const [width, height] of [
     await page.setViewportSize({ width, height });
     await openImportReview(page);
     await readyForBaseline(page);
-    if (process.env.CI && width === 768)
-      console.log(`SHOT:${(await page.screenshot({ animations: 'disabled' })).toString('base64')}`);
     await expect(page).toHaveScreenshot(`import-patients-${width}.png`, shot(page));
     await expectAccessible(page);
   });
