@@ -4,18 +4,37 @@ import { checkPermission, InMemoryRoleApi, RoleError } from './roles';
 describe('checkPermission (BR-IAM-01, BR-IAM-02)', () => {
   it('accepts catalogue permissions with standard and module-specific actions', async () => {
     const catalogue = await new InMemoryRoleApi().catalogue();
-    expect(checkPermission('PAT.REG.CREATE', catalogue)).toBeNull();
+    expect(checkPermission('PAT.PATIENT.CREATE', catalogue)).toBeNull();
     expect(checkPermission('BIL.INVOICE.REFUND', catalogue)).toBeNull();
     expect(checkPermission('OPD.NOTE.SIGN', catalogue)).toBeNull();
   });
 
   it('rejects malformed, unknown and platform permissions', async () => {
     const catalogue = await new InMemoryRoleApi().catalogue();
-    expect(checkPermission('pat.reg.create', catalogue)).toBe('invalid-permission');
-    expect(checkPermission('PAT.REG', catalogue)).toBe('invalid-permission');
-    expect(checkPermission('PAT.REG.SIGN', catalogue)).toBe('invalid-permission');
+    expect(checkPermission('pat.patient.create', catalogue)).toBe('invalid-permission');
+    expect(checkPermission('PAT.PATIENT', catalogue)).toBe('invalid-permission');
+    expect(checkPermission('PAT.PATIENT.SIGN', catalogue)).toBe('invalid-permission');
     expect(checkPermission('LAB.RESULT.VIEW', catalogue)).toBe('invalid-permission');
     expect(checkPermission('SA.TENANT.VIEW', catalogue)).toBe('platform-permission');
+  });
+
+  it('uses the patient codes of the Phase 1 spec and no longer the PAT.REG codes', async () => {
+    const catalogue = await new InMemoryRoleApi().catalogue();
+    for (const code of [
+      'PAT.PATIENT.READ',
+      'PAT.PATIENT.CREATE',
+      'PAT.PATIENT.EDIT',
+      'PAT.PATIENT.IMPORT',
+      'PAT.CARD.PRINT',
+    ]) {
+      expect(checkPermission(code, catalogue)).toBeNull();
+    }
+    expect(checkPermission('PAT.REG.VIEW', catalogue)).toBe('invalid-permission');
+  });
+
+  it('grants no patient permission to the tenant admin template', async () => {
+    const admin = await new InMemoryRoleApi().get('TENANT_ADMIN');
+    expect(admin.permissions.some((p) => p.startsWith('PAT.'))).toBe(false);
   });
 
   it('never lists platform permissions in the catalogue', async () => {
@@ -62,7 +81,7 @@ describe('InMemoryRoleApi', () => {
 
   it('keeps default roles read-only (BR-IAM-02)', async () => {
     const api = new InMemoryRoleApi();
-    await expect(api.setPermissions('DOCTOR', ['PAT.REG.VIEW'], false)).rejects.toEqual(
+    await expect(api.setPermissions('DOCTOR', ['PAT.PATIENT.READ'], false)).rejects.toEqual(
       new RoleError('template-read-only'),
     );
   });

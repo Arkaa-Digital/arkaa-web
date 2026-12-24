@@ -81,7 +81,8 @@ export const holdsAdmin = (permissions: readonly string[], catalogue: readonly P
 const CATALOGUE: PermissionEntry[] = [
   { module: 'IAM', screen: 'USER', actions: ['VIEW', 'CREATE', 'EDIT'], admin: true },
   { module: 'IAM', screen: 'ROLE', actions: ['VIEW', 'CREATE', 'EDIT'], admin: true },
-  { module: 'PAT', screen: 'REG', actions: ['VIEW', 'CREATE', 'EDIT', 'PRINT'] },
+  { module: 'PAT', screen: 'PATIENT', actions: ['READ', 'CREATE', 'EDIT', 'IMPORT'] },
+  { module: 'PAT', screen: 'CARD', actions: ['PRINT'] },
   {
     module: 'BIL',
     screen: 'INVOICE',
@@ -121,14 +122,14 @@ function seed(): StoredRole[] {
       'DOCTOR',
       'Doctor',
       false,
-      ['PAT.REG.VIEW', 'OPD.NOTE.VIEW', 'OPD.NOTE.CREATE', 'OPD.NOTE.SIGN'],
+      ['PAT.PATIENT.READ', 'OPD.NOTE.VIEW', 'OPD.NOTE.CREATE', 'OPD.NOTE.SIGN'],
       ['Test Doctor 01', 'Test Doctor 02'],
     ),
     role(
       'FRONT_DESK',
       'Front desk',
       false,
-      ['PAT.REG.VIEW', 'PAT.REG.CREATE', 'PAT.REG.EDIT', 'PAT.REG.PRINT'],
+      ['PAT.PATIENT.READ', 'PAT.PATIENT.CREATE', 'PAT.PATIENT.EDIT', 'PAT.CARD.PRINT'],
       ['Test Desk 01'],
     ),
   ];

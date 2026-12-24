@@ -15,7 +15,7 @@ export const HOSPITAL_MENU: readonly NavItem[] = [
   {
     label: 'Patients',
     route: '/patients',
-    permission: 'PAT.REG.VIEW',
+    permission: 'PAT.PATIENT.READ',
     module: 'PAT',
     icon: 'patients',
   },

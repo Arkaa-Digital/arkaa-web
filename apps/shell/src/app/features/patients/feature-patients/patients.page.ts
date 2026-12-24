@@ -366,9 +366,9 @@ export class PatientsPage {
   private readonly toasts = inject(Toasts);
   private readonly session = inject(ShellSession);
   private readonly router = inject(Router, { optional: true });
-  /** Registering needs PAT.REG.CREATE; without it the list is read-only. */
+  /** Registering needs PAT.PATIENT.CREATE; without it the list is read-only. */
   protected readonly canRegister = computed(() =>
-    this.session.permissions().includes('PAT.REG.CREATE'),
+    this.session.permissions().includes('PAT.PATIENT.CREATE'),
   );
 
   /** Importing needs PAT.PATIENT.IMPORT (CORE-019); it is not part of front-office registration. */

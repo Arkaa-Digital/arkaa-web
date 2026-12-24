@@ -180,7 +180,7 @@ bootstrapApplication(Shell, {
             // PAT-S01; WEB-007 swaps in the HTTP adapter from CORE-019.
             path: 'patients',
             canMatch: [canViewRemote],
-            data: { permission: 'PAT.REG.VIEW' },
+            data: { permission: 'PAT.PATIENT.READ' },
             providers: PATIENTS_ROUTE_PROVIDERS,
             children: [
               { path: '', loadComponent: patientsPage },
