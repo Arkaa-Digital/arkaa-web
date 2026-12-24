@@ -126,6 +126,13 @@ test('medical records imports only the ready rows after confirming the report', 
   const drawer = await openImportReview(page);
   await expect(drawer.getByText('6 rows · 1 KB · for Main Hospital')).toBeVisible();
   const rows = drawer.getByRole('table', { name: 'Rows not imported' });
+  const rowHeader = rows.getByRole('columnheader', { name: 'Row' });
+  await expect(rowHeader).toHaveAttribute('aria-sort', 'ascending');
+  await expect(rowHeader.locator('arkaa-icon')).toHaveClass(/rotate-180/);
+  await rowHeader.getByRole('button').click();
+  await expect(rowHeader).toHaveAttribute('aria-sort', 'descending');
+  await expect(rowHeader.locator('arkaa-icon')).not.toHaveClass(/rotate-180/);
+  await rowHeader.getByRole('button').click();
   await expect(rows).toContainText('9 digits; must be 10 digits');
   await expect(rows).toContainText('Missing; choose Male, Female or Other');
   await expect(rows).toContainText('31/02/1979 is not a date');

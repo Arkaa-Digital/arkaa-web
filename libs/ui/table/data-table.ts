@@ -197,7 +197,12 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               >
                 {{ column.header }}
                 @if (sortIcons() && column.ariaSort !== 'none') {
-                  <arkaa-icon name="arrow-down" [size]="14" class="text-primary" />
+                  <arkaa-icon
+                    name="arrow-down"
+                    [size]="14"
+                    class="text-primary"
+                    [class.rotate-180]="column.ariaSort === 'ascending'"
+                  />
                 } @else if (sortIcons()) {
                   <arkaa-icon name="arrows-up-down" [size]="14" class="text-text-muted" />
                 } @else if (column.ariaSort !== 'none') {
@@ -206,7 +211,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                     [size]="14"
                     [class.rotate-180]="column.ariaSort === 'ascending'"
                   />
-                } @else if (inlineSearch() || sortIcons()) {
+                } @else if (inlineSearch()) {
                   <arkaa-icon name="sort" [size]="14" class="text-text-muted" />
                 }
               </button>
