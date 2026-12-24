@@ -1,15 +1,7 @@
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { openAdmin } from './admin-nav';
 import { mockKeycloak } from './keycloak-mock';
 import { expectAccessible, readyForBaseline, shot } from './visual';
-
-/** Temporary: prints the CI rendering of a baseline so it can be committed as rendered in CI. */
-async function ciShot(page: Page, name: string) {
-  if (process.env.CI)
-    console.log(
-      `SHOT:${name}:${(await page.screenshot({ animations: 'disabled' })).toString('base64')}`,
-    );
-}
 
 test('shows the password policy read-only and keeps one way to sign in', async ({ page }) => {
   await mockKeycloak(page, 'tenant-admin');
@@ -112,8 +104,7 @@ for (const [width, height] of [
     await expect(page.getByRole('spinbutton', { name: 'Minimum length' })).toBeVisible();
     await expect(page.getByRole('switch', { name: 'Enable Partner clinics' })).toBeVisible();
     await readyForBaseline(page);
-    await ciShot(page, `security-${width}`);
-    await expect.soft(page).toHaveScreenshot(`security-${width}.png`, shot(page));
+    await expect(page).toHaveScreenshot(`security-${width}.png`, shot(page));
     await expectAccessible(page);
 
     // DOC-007 09c: the saved provider tested from its drawer.
@@ -123,8 +114,7 @@ for (const [width, height] of [
     await drawer.getByRole('button', { name: 'Test connection' }).click();
     await expect(drawer.getByRole('status').filter({ hasText: 'Test passed' })).toBeVisible();
     await readyForBaseline(page);
-    await ciShot(page, `security-provider-${width}`);
-    await expect.soft(page).toHaveScreenshot(`security-provider-${width}.png`, shot(page));
+    await expect(page).toHaveScreenshot(`security-provider-${width}.png`, shot(page));
     await expectAccessible(page);
 
     // DOC-007 09d: a failed test.
@@ -133,8 +123,7 @@ for (const [width, height] of [
     await expect(drawer.getByRole('alert').filter({ hasText: 'Connection failed' })).toBeVisible();
     await expect(page.getByText('Provider saved')).toBeHidden({ timeout: 10_000 });
     await readyForBaseline(page);
-    await ciShot(page, `security-provider-failed-${width}`);
-    await expect.soft(page).toHaveScreenshot(`security-provider-failed-${width}.png`, shot(page));
+    await expect(page).toHaveScreenshot(`security-provider-failed-${width}.png`, shot(page));
     await drawer.getByRole('button', { name: 'Close', exact: true }).last().click();
 
     // DOC-007 09e: delete confirmation.
@@ -145,8 +134,7 @@ for (const [width, height] of [
       document.querySelectorAll('*').forEach((element) => (element.scrollLeft = 0)),
     );
     await readyForBaseline(page);
-    await ciShot(page, `security-delete-${width}`);
-    await expect.soft(page).toHaveScreenshot(`security-delete-${width}.png`, shot(page));
+    await expect(page).toHaveScreenshot(`security-delete-${width}.png`, shot(page));
     await expectAccessible(page);
   });
 }
