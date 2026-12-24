@@ -22,7 +22,9 @@ let nextId = 0;
   template: `
     <dialog
       #dialog
-      class="mt-14 mr-0 mb-0 ml-auto h-[calc(100dvh-3.5rem)] max-h-none w-full max-w-[720px] border-l border-border bg-surface p-0 text-text backdrop:top-14 backdrop:bg-black/40"
+      class="mt-14 mr-0 mb-0 ml-auto h-[calc(100dvh-3.5rem)] max-h-none w-full border-l border-border bg-surface p-0 text-text backdrop:top-14 backdrop:bg-black/40"
+      [class.max-w-[720px]]="width() === 'wide'"
+      [class.max-w-[440px]]="width() === 'narrow'"
       [attr.aria-labelledby]="id"
       (close)="open.set(false); closed.emit()"
     >
@@ -51,6 +53,8 @@ let nextId = 0;
 })
 export class Drawer {
   readonly title = input.required<string>();
+  /** Narrow (440 px) for short forms such as DOC-007 09c; wide (720 px) by default. */
+  readonly width = input<'wide' | 'narrow'>('wide');
   readonly open = model(false);
   readonly closed = output<void>();
   protected readonly id = `arkaa-drawer-${nextId++}`;

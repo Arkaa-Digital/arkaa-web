@@ -186,7 +186,7 @@ describe('organisation HTTP adapter (CORE-006)', () => {
 
 describe('httpClientSend', () => {
   const client = (reply: () => unknown) =>
-    ({ get: reply, post: reply, put: reply }) as unknown as HttpClient;
+    ({ get: reply, post: reply, put: reply, delete: reply }) as unknown as HttpClient;
 
   it('returns status, body and ETag of a success', async () => {
     const response = new HttpResponse({
@@ -200,6 +200,20 @@ describe('httpClientSend', () => {
       body: { ok: true },
       etag: '"5"',
     });
+  });
+
+  it('sends a DELETE without a body', async () => {
+    const calls: string[] = [];
+    const http = {
+      delete: (url: string) => {
+        calls.push(url);
+        return of(new HttpResponse({ status: 204, body: null }));
+      },
+    } as unknown as HttpClient;
+    await expect(
+      httpClientSend(http)({ method: 'DELETE', url: '/api/x/1' }),
+    ).resolves.toMatchObject({ status: 204, body: null });
+    expect(calls).toEqual(['/api/x/1']);
   });
 
   it('turns a typed server error into a status reply and rethrows network errors', async () => {
