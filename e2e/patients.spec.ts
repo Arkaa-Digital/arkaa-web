@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { expectAccessible, readyForBaseline, shot } from './visual';
 import { mockKeycloak } from './keycloak-mock';
 
@@ -84,6 +84,89 @@ for (const [width, height] of [
     await expect(page.getByRole('heading', { name: 'Imran Shaikh', level: 1 })).toBeVisible();
     await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`patient-details-${width}.png`, shot(page));
+    await expectAccessible(page);
+  });
+}
+
+const IMPORT_FILE = {
+  name: 'legacy-patients-dec.csv',
+  mimeType: 'text/csv',
+  buffer: Buffer.from(
+    [
+      'First name,Last name,Gender,Date of birth,Age,Primary mobile,Email,Blood group,Pincode',
+      'Kavya,Rao,Female,10/05/1994,,9876543210,,O+,411001',
+      'Nilesh,More,Male,,33,987654321,,,',
+      'Asha,Kale,,,40,9876500002,,,',
+      'Ritu,Jain,Female,31/02/1979,,9876500003,,,',
+      'Om,Patil,Male,,25,9876500004,,,4110',
+      'Imran,Shaikh,Male,,58,9900000043,,,',
+    ].join('\n'),
+  ),
+};
+
+async function openImportReview(page: Page) {
+  await mockKeycloak(page, 'medical-records');
+  await page.goto('/patients');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  await expect(page.getByRole('table', { name: 'Patients' })).toContainText('Imran Shaikh');
+  await page.getByRole('button', { name: 'Import', exact: true }).click();
+  const drawer = page.getByRole('dialog', { name: 'Import patients' });
+  await drawer.getByRole('button', { name: 'Next' }).click();
+  await drawer.getByLabel('CSV file').setInputFiles(IMPORT_FILE);
+  // Rows loaded, not the loading placeholder, before any check or screenshot.
+  await expect(drawer.getByRole('table', { name: 'Rows not imported' })).toContainText(
+    'Matches an existing patient; not imported',
+  );
+  return drawer;
+}
+
+test('medical records imports only the ready rows after confirming the report', async ({
+  page,
+}) => {
+  const drawer = await openImportReview(page);
+  await expect(drawer.getByText('6 rows · 1 KB · for Main Hospital')).toBeVisible();
+  const rows = drawer.getByRole('table', { name: 'Rows not imported' });
+  const rowHeader = rows.getByRole('columnheader', { name: 'Row' });
+  await expect(rowHeader).toHaveAttribute('aria-sort', 'ascending');
+  await expect(rowHeader.locator('arkaa-icon')).toHaveClass(/rotate-180/);
+  await rowHeader.getByRole('button').click();
+  await expect(rowHeader).toHaveAttribute('aria-sort', 'descending');
+  await expect(rowHeader.locator('arkaa-icon')).not.toHaveClass(/rotate-180/);
+  await rowHeader.getByRole('button').click();
+  await expect(rows).toContainText('9 digits; must be 10 digits');
+  await expect(rows).toContainText('Missing; choose Male, Female or Other');
+  await expect(rows).toContainText('31/02/1979 is not a date');
+  await expect(rows).toContainText('Matches an existing patient; not imported');
+  await expect(rows).not.toContainText('100322');
+  const importButton = drawer.getByRole('button', { name: 'Import 1 patient' });
+  await expect(importButton).toBeDisabled();
+  await drawer
+    .getByLabel('I checked the report and want to import 1 patient to Main Hospital')
+    .check();
+  await importButton.click();
+  await expect(drawer.getByRole('status')).toHaveText('1 patient imported to Main Hospital.');
+  await drawer.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('table', { name: 'Patients' })).toContainText('Kavya Rao');
+});
+
+test('front office registers patients but has no import', async ({ page }) => {
+  await mockKeycloak(page, 'front-office');
+  await page.goto('/patients');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  await expect(page.getByRole('button', { name: 'Register patient' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Import', exact: true })).toHaveCount(0);
+});
+
+for (const [width, height] of [
+  [1440, 900],
+  [768, 900],
+  [390, 844],
+] as const) {
+  test(`import patients review visual baseline at ${width} px (DOC-007 12d)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await openImportReview(page);
+    await readyForBaseline(page);
+    await expect(page).toHaveScreenshot(`import-patients-${width}.png`, shot(page));
     await expectAccessible(page);
   });
 }

@@ -8,7 +8,9 @@ import { kpiTrend } from './variants';
   template: `
     <section class="grid gap-1 rounded-card border border-border bg-surface p-4">
       <h3 class="m-0 text-caption font-medium text-text-muted">{{ label() }}</h3>
-      <p class="m-0 text-page font-semibold tabular-nums">{{ value() }}</p>
+      <p class="m-0 text-page font-semibold tabular-nums" [class.text-error]="tone() === 'error'">
+        {{ value() }}
+      </p>
       @if (trend(); as change) {
         <p
           class="m-0 text-caption"
@@ -26,6 +28,8 @@ export class KpiCard {
   readonly label = input.required<string>();
   /** Already formatted for display (for example "₹1,23,456" or "42"). */
   readonly value = input.required<string>();
+  /** "error" shows the value in the error colour, for counts of problems (DOC-007 12d). */
+  readonly tone = input<'default' | 'error'>('default');
   readonly current = input<number>();
   readonly previous = input<number | null>();
   protected readonly arrows = { up: '▲', down: '▼', flat: '■' } as const;

@@ -27,6 +27,7 @@ import {
   Toasts,
 } from '@arkaa/ui';
 import { PatientDirectoryStore } from '../data-access';
+import { ImportPatientsDrawer } from './import-patients.drawer';
 import {
   applyPatientChip,
   listablePatients,
@@ -70,6 +71,7 @@ import {
     FileRepeater,
     FilterChips,
     Icon,
+    ImportPatientsDrawer,
     PageHeader,
     PhotoCapture,
     ReactiveFormsModule,
@@ -80,6 +82,11 @@ import {
       description="Find, register and update patients of this facility."
       [crumbs]="crumbs"
     >
+      @if (canImport()) {
+        <button actions arkaaButton variant="secondary" type="button" (click)="importing.set(true)">
+          Import
+        </button>
+      }
       @if (canRegister()) {
         <button actions arkaaButton type="button" (click)="startRegister()">
           <arkaa-icon name="add" [size]="18" />Register patient
@@ -116,6 +123,14 @@ import {
         by UHID by staff with the restricted-records permission.
       </p>
     </section>
+
+    @if (canImport()) {
+      <arkaa-import-patients
+        [(open)]="importing"
+        [facility]="facilityName()"
+        (imported)="table()?.reload()"
+      />
+    }
 
     <arkaa-drawer title="Register patient" [(open)]="registering">
       <form id="register-patient" class="grid gap-6" [formGroup]="form" (ngSubmit)="register()">
@@ -347,13 +362,22 @@ import {
 })
 export class PatientsPage {
   private readonly store = inject(PatientDirectoryStore);
-  private readonly table = viewChild(DataTable);
+  protected readonly table = viewChild(DataTable);
   private readonly toasts = inject(Toasts);
   private readonly session = inject(ShellSession);
   private readonly router = inject(Router, { optional: true });
   /** Registering needs PAT.REG.CREATE; without it the list is read-only. */
   protected readonly canRegister = computed(() =>
     this.session.permissions().includes('PAT.REG.CREATE'),
+  );
+
+  /** Importing needs PAT.PATIENT.IMPORT (CORE-019); it is not part of front-office registration. */
+  protected readonly canImport = computed(() =>
+    this.session.permissions().includes('PAT.PATIENT.IMPORT'),
+  );
+  protected readonly importing = signal(false);
+  protected readonly facilityName = computed(
+    () => this.session.facilities.current()?.name ?? 'this facility',
   );
 
   protected readonly genders = GENDER_OPTIONS;
