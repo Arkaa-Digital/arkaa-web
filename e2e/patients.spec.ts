@@ -122,6 +122,22 @@ async function openImportReview(page: Page) {
   return drawer;
 }
 
+test('finds a patient by the full ABHA number only, never listing the number', async ({ page }) => {
+  await mockKeycloak(page, 'front-office');
+  await page.goto('/patients');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  const table = page.getByRole('table', { name: 'Patients' });
+  await expect(table).toContainText('Imran Shaikh');
+  await page.getByRole('combobox', { name: 'Search by' }).first().selectOption('ABHA number');
+  const search = page.getByRole('searchbox', { name: 'Search Patients' }).first();
+  await search.fill('91-1234-5678-901');
+  await expect(table.getByRole('row').filter({ hasText: 'Imran Shaikh' })).toHaveCount(0);
+  await search.fill('91-1234-5678-9012');
+  await expect(table.getByRole('row').filter({ hasText: 'Imran Shaikh' })).toHaveCount(1);
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(table).not.toContainText('5678');
+});
+
 test('medical records imports only the ready rows after confirming the report', async ({
   page,
 }) => {
