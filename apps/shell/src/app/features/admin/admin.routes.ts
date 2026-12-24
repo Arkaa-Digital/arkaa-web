@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject } from '@angular/core';
 import {
   API_BASE_URL,
+  HttpIdentitySettingsApi,
   HttpSettingsApi,
   httpClientSend,
   InMemoryNumberSeriesApi,
@@ -60,9 +61,17 @@ export const SETTINGS_ROUTE_PROVIDERS = [{ provide: SettingsApi, useFactory: set
 
 export const settingsPage = () => import('./feature-settings').then((m) => m.ConfigurationCentre);
 
-/** SEC-S01 (WEB-025): in-memory adapter until the identity settings API (CORE-035) merges. */
+/**
+ * SEC-S01 (WEB-025): the identity settings of the auth service (CORE-035) when the runtime config
+ * lists "identity" in liveApis, otherwise the in-memory adapter with synthetic data.
+ */
+export function identitySettingsApi(): IdentitySettingsApi {
+  if (!isLiveApi('identity')) return new InMemoryIdentitySettingsApi();
+  return new HttpIdentitySettingsApi(httpClientSend(inject(HttpClient)), inject(API_BASE_URL));
+}
+
 export const SECURITY_ROUTE_PROVIDERS = [
-  { provide: IdentitySettingsApi, useClass: InMemoryIdentitySettingsApi },
+  { provide: IdentitySettingsApi, useFactory: identitySettingsApi },
 ];
 
 export const securityPage = () => import('./feature-security').then((m) => m.SecuritySettings);
