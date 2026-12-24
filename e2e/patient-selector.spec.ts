@@ -22,7 +22,7 @@ test('finds a patient by name and selects them (PAT-S09)', async ({ page }) => {
   await expect(select).toBeDisabled();
   await table.getByRole('radio', { name: 'Select Imran Shaikh' }).check();
   await dialog.getByRole('button', { name: 'Select Imran Shaikh' }).click();
-  await expect(page.getByRole('status')).toHaveText('Selected UHID 100322, Imran');
+  await expect(page.getByRole('status')).toHaveText('Selected UHID 100322, Imran Shaikh');
 });
 
 test('matches the full mobile number or UHID only, and never restricted records', async ({
@@ -51,7 +51,10 @@ for (const [width, height] of [
     await dialog.getByLabel('Search patients').fill('Shaikh');
     const table = dialog.getByRole('table', { name: 'Matching patients' });
     await table.getByRole('radio', { name: 'Select Imran Shaikh' }).check();
+    await page.mouse.move(0, 0);
     await readyForBaseline(page);
+    if (process.env.CI && width === 768)
+      console.log(`SELSHOT:${(await page.screenshot({ animations: 'disabled' })).toString('base64')}`);
     await expect(page).toHaveScreenshot(`patient-selector-${width}.png`, shot(page));
     await expectAccessible(page);
   });

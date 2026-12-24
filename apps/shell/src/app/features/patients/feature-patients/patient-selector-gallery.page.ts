@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
-import { InMemoryPatientDirectory, PatientDirectoryApi, type PatientSummary } from '@arkaa/core';
+import { InMemoryPatientDirectory, PatientDirectoryApi } from '@arkaa/core';
 import { Button } from '@arkaa/ui';
 import { PatientDirectoryStore } from '../data-access';
+import type { SelectedPatient } from './patient-selector';
 import { PatientSelectorDialog } from './patient-selector.dialog';
 
 /**
@@ -27,7 +28,7 @@ import { PatientSelectorDialog } from './patient-selector.dialog';
         <button arkaaButton type="button" (click)="open.set(true)">Select patient</button>
       </div>
       @if (picked(); as p) {
-        <p role="status" class="m-0 text-body">Selected UHID {{ p.uhid }}, {{ p.firstName }}</p>
+        <p role="status" class="m-0 text-body">Selected UHID {{ p.uhid }}, {{ p.name }}</p>
       }
     </section>
     <arkaa-patient-selector
@@ -41,5 +42,5 @@ import { PatientSelectorDialog } from './patient-selector.dialog';
 })
 export class PatientSelectorGalleryPage {
   protected readonly open = signal(false);
-  protected readonly picked = signal<PatientSummary | null>(null);
+  protected readonly picked = signal<SelectedPatient | null>(null);
 }

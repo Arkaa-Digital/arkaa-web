@@ -11,6 +11,13 @@ export const SELECTOR_SEARCH_TYPES = [
 ] as const;
 export type SelectorSearchType = (typeof SELECTOR_SEARCH_TYPES)[number]['code'];
 
+/** What the selector hands to its host. */
+export interface SelectedPatient {
+  id: string;
+  uhid: string;
+  name: string;
+}
+
 /** One row of the selector; no internal codes. */
 export interface SelectorRow {
   id: string;

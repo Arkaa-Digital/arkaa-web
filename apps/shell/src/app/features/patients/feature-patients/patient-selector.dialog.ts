@@ -11,11 +11,11 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import type { PatientSummary } from '@arkaa/core';
 import { Button, DataTable, Dialog, FieldInput, Icon } from '@arkaa/ui';
 import { PatientDirectoryStore } from '../data-access';
 import {
   SELECTOR_SEARCH_TYPES,
+  type SelectedPatient,
   type SelectorRow,
   type SelectorSearchType,
   findPatients,
@@ -36,7 +36,7 @@ import {
   imports: [Button, DataTable, Dialog, FieldInput, Icon],
   template: `
     <arkaa-dialog title="Select patient" [(open)]="open" (closed)="reset()">
-      <div class="flex flex-wrap gap-2 px-4 pt-3 sm:flex-nowrap">
+      <div class="flex flex-wrap gap-2 border-b border-border px-4 py-3 sm:flex-nowrap">
         <select
           arkaaInput
           aria-label="Search by"
@@ -119,7 +119,8 @@ export class PatientSelectorDialog {
   readonly canViewDues = input(false);
   /** Offers "Register new patient" (PAT.REG.CREATE). */
   readonly canRegister = input(false);
-  readonly selected = output<PatientSummary>();
+  /** Identifiers and name only; hosts read anything else under their own permissions. */
+  readonly selected = output<SelectedPatient>();
   readonly registerNew = output<void>();
 
   protected readonly types = SELECTOR_SEARCH_TYPES;
@@ -166,7 +167,7 @@ export class PatientSelectorDialog {
     const id = this.chosen()?.id;
     const patient = this.matches().find((p) => p.id === id);
     if (!patient) return;
-    this.selected.emit(patient);
+    this.selected.emit({ id: patient.id, uhid: patient.uhid, name: selectorRow(patient).name });
     this.open.set(false);
   }
 
