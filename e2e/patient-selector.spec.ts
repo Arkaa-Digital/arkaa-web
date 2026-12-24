@@ -53,10 +53,6 @@ for (const [width, height] of [
     await table.getByRole('radio', { name: 'Select Imran Shaikh' }).check();
     await page.mouse.move(0, 0);
     await readyForBaseline(page);
-    if (process.env.CI && width === 768)
-      console.log(
-        `SELSHOT:${(await page.screenshot({ animations: 'disabled' })).toString('base64')}`,
-      );
     await expect(page).toHaveScreenshot(`patient-selector-${width}.png`, shot(page));
     await expectAccessible(page);
   });
