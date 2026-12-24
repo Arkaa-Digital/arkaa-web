@@ -33,7 +33,7 @@ describe('PipelineEditor (HUB-S02 pipelines)', () => {
     expect(JSON.parse(page['text']())).toEqual(DEFINITION);
     await page['upload']();
     expect(page['version']()).toBe(2);
-    expect(page['message']()).toBe('Uploaded as version 2.');
+    expect(page['message']()).toBe('Saved as version 2.');
     expect(calls[1]?.method).toBe('POST');
   });
 
@@ -58,6 +58,7 @@ describe('PipelineEditor (HUB-S02 pipelines)', () => {
     page['samples'].set('[{"value":3},{"value":0}]');
     await page['dryRun']();
     expect(page['output']()).toBe(JSON.stringify([{ value: 3 }], null, 2));
+    expect(page['message']()).toBe('The test returned 1 row; nothing was written.');
     expect(calls[0]?.body).toEqual({ rows: [{ value: 3 }, { value: 0 }], references: {} });
   });
 
