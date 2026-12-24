@@ -373,6 +373,16 @@ queued runs to Running, and retries a failed run from its failed step. The servi
 payload in a run, so the detail shows none; it has no cancel, so cancel is refused without a call.
 404 is `not-found`, 403 and 409 are `not-allowed`.
 
+My Tasks (`/my-tasks`) uses `HttpTaskInboxApi` (`libs/core/task-inbox-http.ts`) on the CORE-039
+task inbox when `/assets/config.json` lists `"workflow-tasks"` in `liveApis`; otherwise it keeps
+the synthetic in-memory tasks. It reads the tasks assigned to the caller (`assignment=USER`, shown
+as "Assigned to you") and to their confirmed roles (`ROLE`), up to five pages of 100 each, soonest
+due first. The service returns only id, kind and due time, so an approval reads "Approve request"
+and a human task "Task to complete", with no subject, facts or requester. A decision is sent only
+for a listed task; a rejection needs a comment and a comment is at most 1000 characters (both
+checked before sending, in both adapters). Every refusal (404) reads "This task can no longer be
+changed". "Closed today" lists the tasks decided in this session, as the service keeps no such list.
+
 WEB-026 makes `@arkaa/ui` the only component kit (frontend standard section 11) and removes
 PrimeNG. Primitives in `libs/ui/primitives`: `button[arkaaButton]` (primary, secondary, ghost,
 danger; compact; icon-only needs `label`), `arkaa-page-header`, `arkaa-status-chip`,

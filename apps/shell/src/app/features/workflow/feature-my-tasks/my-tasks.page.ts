@@ -203,10 +203,13 @@ export class MyTasks {
       this.drawerOpen.set(false);
       this.table()?.reload();
     } catch (e) {
+      const code = e instanceof TaskInboxError ? e.code : null;
       this.message.set(
-        e instanceof TaskInboxError && e.code === 'comment-required'
+        code === 'comment-required'
           ? 'Add a comment to reject a task'
-          : 'This task can no longer be changed',
+          : code === 'comment-too-long'
+            ? 'Keep the comment to 1000 characters'
+            : 'This task can no longer be changed',
       );
     }
   }
