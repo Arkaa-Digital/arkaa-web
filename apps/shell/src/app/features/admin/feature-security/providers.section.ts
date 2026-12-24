@@ -97,7 +97,12 @@ const FAILED = 'Something went wrong. Nothing was changed; try again.';
       </p>
     </section>
 
-    <arkaa-drawer [title]="drawerTitle()" width="narrow" [(open)]="drawerOpen">
+    <arkaa-drawer
+      [title]="drawerTitle()"
+      width="narrow"
+      [(open)]="drawerOpen"
+      (closed)="forgetSecret()"
+    >
       <form id="provider" class="grid gap-3.5" [formGroup]="form" (ngSubmit)="save()">
         @if (result(); as r) {
           <arkaa-notice
@@ -262,7 +267,8 @@ export class IdentityProviders {
   }
 
   protected async toggle(provider: IdentityProvider, enable: boolean) {
-    if (!this.canManage()) return;
+    // One change at a time: the switch shows the stored value until the list is reloaded.
+    if (!this.canManage() || this.busy()) return;
     await this.attempt(async () => {
       await (enable ? this.api.enable(provider.id) : this.api.disable(provider.id));
       this.toasts.show('success', `${provider.displayName} ${enable ? 'enabled' : 'disabled'}`);
@@ -301,6 +307,11 @@ export class IdentityProviders {
       this.toasts.show('success', `${provider.displayName} deleted`);
     });
     this.deleting.set(null);
+  }
+
+  /** A typed secret never outlives the drawer. */
+  protected forgetSecret() {
+    this.form.controls.clientSecret.reset('');
   }
 
   private open(provider: IdentityProvider | null) {

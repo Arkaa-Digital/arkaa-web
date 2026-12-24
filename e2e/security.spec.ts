@@ -107,14 +107,28 @@ for (const [width, height] of [
     await expect(page).toHaveScreenshot(`security-${width}.png`, shot(page));
     await expectAccessible(page);
 
-    await page.getByRole('button', { name: 'Actions for Partner clinics' }).click();
-    await page.getByRole('menuitem', { name: 'Test connection' }).click();
+    // DOC-007 09c: the saved provider tested from its drawer.
     await page.getByRole('button', { name: 'Actions for Partner clinics' }).click();
     await page.getByRole('menuitem', { name: 'Edit' }).click();
     const drawer = page.getByRole('dialog', { name: 'Partner clinics' });
-    await expect(drawer.getByLabel('Metadata address')).toBeVisible();
+    await drawer.getByRole('button', { name: 'Test connection' }).click();
+    await expect(drawer.getByRole('status').filter({ hasText: 'Test passed' })).toBeVisible();
     await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`security-provider-${width}.png`, shot(page));
+    await expectAccessible(page);
+
+    // DOC-007 09d: a failed test.
+    await drawer.getByLabel('Metadata address').fill('https://idp.partners.invalid/metadata');
+    await drawer.getByRole('button', { name: 'Test connection' }).click();
+    await expect(drawer.getByRole('alert').filter({ hasText: 'Connection failed' })).toBeVisible();
+    await expect(page).toHaveScreenshot(`security-provider-failed-${width}.png`, shot(page));
+    await drawer.getByRole('button', { name: 'Close', exact: true }).last().click();
+
+    // DOC-007 09e: delete confirmation.
+    await page.getByRole('button', { name: 'Actions for Partner clinics' }).click();
+    await page.getByRole('menuitem', { name: 'Delete' }).click();
+    await expect(page.getByRole('button', { name: 'Delete provider' })).toBeVisible();
+    await expect(page).toHaveScreenshot(`security-delete-${width}.png`, shot(page));
     await expectAccessible(page);
   });
 }

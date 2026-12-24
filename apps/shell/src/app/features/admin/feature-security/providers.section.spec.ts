@@ -28,6 +28,8 @@ class Section extends IdentityProviders {
     toggle: (provider: IdentityProvider, on: boolean) => this.toggle(provider, on),
     save: () => this.save(),
     saveAndTest: () => this.saveAndTest(),
+    forgetSecret: () => this.forgetSecret(),
+    busy: this.busy,
     remove: () => this.remove(),
     source: () => this.source(),
   };
@@ -163,6 +165,19 @@ describe('IdentityProviders (DOC-007 09b-09e)', () => {
         expect.stringMatching(/Nothing was changed/),
       ),
     );
+  });
+
+  it('sends one change at a time and forgets a typed secret when the drawer closes', async () => {
+    const { section, api } = await setup();
+    const disable = vi.spyOn(api, 'disable');
+    section.run.busy.set(true);
+    await section.run.toggle(byName(section, 'City Care staff account'), false);
+    expect(disable).not.toHaveBeenCalled();
+    section.run.busy.set(false);
+    section.run.add();
+    section.state.form.controls.clientSecret.setValue('typed-secret');
+    section.run.forgetSecret();
+    expect(section.state.form.getRawValue().clientSecret).toBe('');
   });
 
   it('is read-only without the manage permission', async () => {
