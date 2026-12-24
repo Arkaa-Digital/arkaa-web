@@ -113,7 +113,7 @@ for (const [width, height] of [
     await expect(page.getByRole('switch', { name: 'Enable Partner clinics' })).toBeVisible();
     await readyForBaseline(page);
     await ciShot(page, `security-${width}`);
-    await expect(page).toHaveScreenshot(`security-${width}.png`, shot(page));
+    await expect.soft(page).toHaveScreenshot(`security-${width}.png`, shot(page));
     await expectAccessible(page);
 
     // DOC-007 09c: the saved provider tested from its drawer.
@@ -124,7 +124,7 @@ for (const [width, height] of [
     await expect(drawer.getByRole('status').filter({ hasText: 'Test passed' })).toBeVisible();
     await readyForBaseline(page);
     await ciShot(page, `security-provider-${width}`);
-    await expect(page).toHaveScreenshot(`security-provider-${width}.png`, shot(page));
+    await expect.soft(page).toHaveScreenshot(`security-provider-${width}.png`, shot(page));
     await expectAccessible(page);
 
     // DOC-007 09d: a failed test.
@@ -134,7 +134,7 @@ for (const [width, height] of [
     await expect(page.getByText('Provider saved')).toBeHidden({ timeout: 10_000 });
     await readyForBaseline(page);
     await ciShot(page, `security-provider-failed-${width}`);
-    await expect(page).toHaveScreenshot(`security-provider-failed-${width}.png`, shot(page));
+    await expect.soft(page).toHaveScreenshot(`security-provider-failed-${width}.png`, shot(page));
     await drawer.getByRole('button', { name: 'Close', exact: true }).last().click();
 
     // DOC-007 09e: delete confirmation.
@@ -146,7 +146,7 @@ for (const [width, height] of [
     );
     await readyForBaseline(page);
     await ciShot(page, `security-delete-${width}`);
-    await expect(page).toHaveScreenshot(`security-delete-${width}.png`, shot(page));
+    await expect.soft(page).toHaveScreenshot(`security-delete-${width}.png`, shot(page));
     await expectAccessible(page);
   });
 }
