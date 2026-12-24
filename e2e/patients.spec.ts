@@ -50,6 +50,27 @@ test('opens a patient record with the mobile number masked', async ({ page }) =>
   await expect(page.getByText('9900000043')).toHaveCount(0);
 });
 
+test('staff without the print permission see no print actions (AC-PAT1-05)', async ({ page }) => {
+  await mockKeycloak(page, 'medical-records');
+  await page.goto('/patients/p-100322');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  await expect(page.getByRole('region', { name: 'Patient Imran Shaikh' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0);
+});
+
+test('breadcrumbs lead straight to the banner, with no title repeating the name (DOC-007 12f)', async ({
+  page,
+}) => {
+  await mockKeycloak(page, 'front-office');
+  await page.goto('/patients/p-100322');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  await expect(page.getByRole('region', { name: 'Patient Imran Shaikh' })).toBeVisible();
+  // The heading stays for assistive technology only.
+  await expect(page.getByRole('heading', { name: 'Imran Shaikh', level: 1 })).toHaveClass(
+    /sr-only/,
+  );
+});
+
 for (const [width, height] of [
   [1440, 900],
   [768, 900],

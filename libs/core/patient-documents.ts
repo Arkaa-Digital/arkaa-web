@@ -37,6 +37,10 @@ export type PatientDocumentErrorCode =
   | 'not-allowed'
   | 'not-found'
   | 'template-missing'
+  | 'already-issued'
+  | 'patient-not-active'
+  | 'request-rejected'
+  | 'no-download'
   | 'service-unavailable';
 
 export class PatientDocumentError extends Error {

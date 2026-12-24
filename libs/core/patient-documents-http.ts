@@ -75,6 +75,13 @@ export class HttpPatientDocuments extends PatientDocumentsApi {
       throw new PatientDocumentError('reason-required');
     if (reply.status === 422 && body['code'] === 'DOCUMENT_TEMPLATE_MISSING')
       throw new PatientDocumentError('template-missing');
+    if (reply.status === 422 && body['code'] === 'REASON_TEXT_TOO_LONG')
+      throw new PatientDocumentError('reason-text-too-long');
+    if (reply.status === 409 && body['code'] === 'DOCUMENT_ALREADY_ISSUED')
+      throw new PatientDocumentError('already-issued');
+    if (reply.status === 409 && body['code'] === 'PATIENT_NOT_ACTIVE')
+      throw new PatientDocumentError('patient-not-active');
+    if (reply.status === 400) throw new PatientDocumentError('request-rejected');
     throw new PatientDocumentError('service-unavailable');
   }
 
@@ -106,16 +113,26 @@ export class HttpPatientDocuments extends PatientDocumentsApi {
     if (this.lastIssue?.request !== fingerprint) {
       this.lastIssue = { request: fingerprint, key: crypto.randomUUID() };
     }
-    const body = await this.call({
-      method: 'POST',
-      url: this.url(patientId),
-      headers: { 'Idempotency-Key': this.lastIssue.key },
-      body: sent,
-    });
+    let body: Body;
+    try {
+      body = await this.call({
+        method: 'POST',
+        url: this.url(patientId),
+        headers: { 'Idempotency-Key': this.lastIssue.key },
+        body: sent,
+      });
+    } catch (e) {
+      // Only an unanswered or unavailable request keeps its key for a retry; any other answer is final.
+      if (!(e instanceof PatientDocumentError && e.code === 'service-unavailable')) {
+        this.lastIssue = null;
+      }
+      throw e;
+    }
     // Kept only for retries of an unanswered request; the next issue gets a new key.
     this.lastIssue = null;
     const downloadUrl = webLink(body['downloadUrl']);
-    if (!downloadUrl) throw new PatientDocumentError('service-unavailable');
+    // The document was issued and recorded; only the link to open it is missing.
+    if (!downloadUrl) throw new PatientDocumentError('no-download');
     return {
       documentId: text(body['documentId']),
       downloadUrl,

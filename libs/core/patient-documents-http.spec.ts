@@ -113,6 +113,10 @@ describe('HttpPatientDocuments', () => {
     [404, { code: 'PATIENT_NOT_FOUND' }, 'not-found'],
     [422, { code: 'REPRINT_REASON_REQUIRED' }, 'reason-required'],
     [422, { code: 'DOCUMENT_TEMPLATE_MISSING' }, 'template-missing'],
+    [422, { code: 'REASON_TEXT_TOO_LONG' }, 'reason-text-too-long'],
+    [409, { code: 'DOCUMENT_ALREADY_ISSUED', documentId: DOC, reprintNo: 1 }, 'already-issued'],
+    [409, { code: 'PATIENT_NOT_ACTIVE' }, 'patient-not-active'],
+    [400, { code: 'PAT-REQUEST-REJECTED' }, 'request-rejected'],
     [503, { code: 'DOCUMENT_SERVICE_UNAVAILABLE' }, 'service-unavailable'],
     [500, {}, 'service-unavailable'],
   ] as const)('maps %s %o to %s', async (status, body, code) => {
@@ -122,13 +126,29 @@ describe('HttpPatientDocuments', () => {
     );
   });
 
-  it('refuses a link that is not a web address', async () => {
+  it('refuses a link that is not a web address, saying the document was recorded', async () => {
     const { api } = fake({
       status: 201,
       body: { documentId: DOC, downloadUrl: 'javascript:alert(1)', reprintNo: 0 },
     });
     await expect(api.issue(ID, { documentType: 'PATIENT_CARD' })).rejects.toEqual(
-      new PatientDocumentError('service-unavailable'),
+      new PatientDocumentError('no-download'),
     );
+  });
+
+  it('starts a new key after an answered refusal, so an already issued answer is not repeated', async () => {
+    const { api, calls } = fake(
+      { status: 409, body: { code: 'DOCUMENT_ALREADY_ISSUED' } },
+      {
+        status: 201,
+        body: { documentId: DOC, downloadUrl: 'https://files.example/x', reprintNo: 1 },
+      },
+    );
+    const request = { documentType: 'PATIENT_CARD', reasonCode: 'LOST' } as const;
+    await expect(api.issue(ID, request)).rejects.toEqual(
+      new PatientDocumentError('already-issued'),
+    );
+    await api.issue(ID, request);
+    expect(calls[1]?.headers?.['Idempotency-Key']).not.toBe(calls[0]?.headers?.['Idempotency-Key']);
   });
 });

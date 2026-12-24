@@ -103,6 +103,11 @@ const ERRORS: Record<PatientDocumentErrorCode, string> = {
   'not-found': 'This patient is not available for printing.',
   'template-missing':
     'No print layout is set up for this facility. Ask an administrator to add one.',
+  'already-issued': 'This document was already printed. The printed documents list is up to date.',
+  'patient-not-active': 'This patient record is not active, so nothing can be printed.',
+  'request-rejected': 'The print request was not accepted. Nothing was recorded.',
+  'no-download':
+    'The document was recorded but could not be opened. Reprint it from Printed documents.',
   'service-unavailable':
     'Printing is not available right now. Nothing was recorded; try again later.',
 };

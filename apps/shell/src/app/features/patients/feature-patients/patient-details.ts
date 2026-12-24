@@ -1,3 +1,4 @@
+import type { MenuItem } from '@arkaa/ui';
 import type { PatientGender, PatientSummary } from '@arkaa/core';
 import { ageSexText, bloodGroupText, dateText, maskMobile, patientFlags } from './patients-view';
 
@@ -48,3 +49,13 @@ export function patientDetails(p: PatientSummary, now = new Date()): PatientDeta
     ],
   };
 }
+
+/** AC-PAT1-05: printing and reprinting the card and slip need PAT.CARD.PRINT. */
+export const canPrintDocuments = (permissions: readonly string[]): boolean =>
+  permissions.includes('PAT.CARD.PRINT');
+
+/** The record's print actions, disabled while a print is on its way. */
+export const printMenu = (busy: boolean): MenuItem[] => [
+  { id: 'PATIENT_CARD', label: 'Print registration card', disabled: busy },
+  { id: 'PATIENT_REG_SLIP', label: 'Print registration slip', disabled: busy },
+];

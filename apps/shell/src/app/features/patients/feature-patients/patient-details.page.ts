@@ -9,10 +9,11 @@ import {
   type PatientDocumentRequest,
   type PatientDocumentType,
   type PatientSummary,
+  ShellSession,
 } from '@arkaa/core';
-import { DataTable, Menu, PageHeader, Tabs, type Column, type MenuItem } from '@arkaa/ui';
+import { DataTable, Menu, PageHeader, Tabs, type Column } from '@arkaa/ui';
 import { PatientBanner } from './patient-banner';
-import { patientDetails } from './patient-details';
+import { canPrintDocuments, patientDetails, printMenu } from './patient-details';
 import { documentErrorText, printedRows, type PrintedRow } from './reprint-document';
 import { ReprintDocumentDialog } from './reprint-document.dialog';
 
@@ -27,7 +28,8 @@ import { ReprintDocumentDialog } from './reprint-document.dialog';
   template: `
     @if (loaded()) {
       @if (details(); as d) {
-        <arkaa-page-header [title]="d.name" [crumbs]="crumbs()" />
+        <!-- 12f/12h: breadcrumbs, then the banner, which carries the name. -->
+        <arkaa-page-header [title]="d.name" [titleHidden]="true" [crumbs]="crumbs()" />
         @if (patient(); as p) {
           <arkaa-patient-banner [patient]="p" />
         }
@@ -39,13 +41,15 @@ import { ReprintDocumentDialog } from './reprint-document.dialog';
             [tabs]="tabs"
             [(selected)]="tab"
           />
-          <arkaa-menu
-            label="More actions"
-            align="end"
-            [chevron]="true"
-            [items]="printActions"
-            (selected)="print($any($event))"
-          />
+          @if (canPrint()) {
+            <arkaa-menu
+              label="More actions"
+              align="end"
+              [chevron]="true"
+              [items]="printActions()"
+              (selected)="print($any($event))"
+            />
+          }
         </div>
         @if (printError(); as message) {
           <p class="m-0 mt-4 text-caption text-error" role="alert">{{ message }}</p>
@@ -149,10 +153,12 @@ export class PatientDetailsPage {
     { id: 'documents', label: 'Printed documents' },
   ];
   protected readonly tab = signal('details');
-  protected readonly printActions: MenuItem[] = [
-    { id: 'PATIENT_CARD', label: 'Print registration card' },
-    { id: 'PATIENT_REG_SLIP', label: 'Print registration slip' },
-  ];
+  protected readonly busy = signal(false);
+  private readonly session = inject(ShellSession);
+  /** Printing and reprinting need PAT.CARD.PRINT (AC-PAT1-05); without it the actions are not shown. */
+  protected readonly canPrint = computed(() => canPrintDocuments(this.session.permissions()));
+  /** Disabled while a print is on its way, so one click issues one document. */
+  protected readonly printActions = computed(() => printMenu(this.busy()));
   protected readonly printed = signal<PatientDocument[]>([]);
   protected readonly rows = computed(() => printedRows(this.printed(), new Map()));
   protected readonly documentSource = computed(() => {
@@ -170,7 +176,6 @@ export class PatientDetailsPage {
   protected readonly rowLabel = (row: PrintedRow) => `${row.document}, ${row.print}`;
   protected readonly reprintType = signal<PatientDocumentType | null>(null);
   protected readonly reprintOpen = signal(false);
-  protected readonly busy = signal(false);
   protected readonly refusal = signal<PatientDocumentErrorCode | null>(null);
   protected readonly printError = signal<string | null>(null);
   protected readonly notFoundCrumbs = [
@@ -194,6 +199,7 @@ export class PatientDetailsPage {
     try {
       this.printed.set(await this.documents.list(this.id));
     } catch (e) {
+      // The list is unknown; a first print may then be answered as a reprint (handled in issue).
       // Without the read permission the tab stays empty; nothing else is shown.
       if (!(e instanceof PatientDocumentError)) throw e;
     }
@@ -201,6 +207,7 @@ export class PatientDetailsPage {
 
   /** The first print goes straight out; any later one is a reprint that needs a reason. */
   protected print(type: PatientDocumentType): void {
+    if (this.busy()) return;
     this.printError.set(null);
     this.refusal.set(null);
     if (this.printed().some((d) => d.documentType === type)) {
@@ -220,7 +227,17 @@ export class PatientDetailsPage {
       await this.loadPrinted();
     } catch (e) {
       if (!(e instanceof PatientDocumentError)) throw e;
-      if (this.reprintOpen()) this.refusal.set(e.code);
+      if (e.code === 'already-issued' || e.code === 'no-download') {
+        // A document was issued: show it in the list instead of asking for a retry.
+        this.reprintOpen.set(false);
+        this.printError.set(documentErrorText(e.code));
+        await this.loadPrinted();
+      } else if (e.code === 'reason-required' && !this.reprintOpen()) {
+        // The list had not loaded, so this went out as a first print: ask for the reason now.
+        await this.loadPrinted();
+        this.reprintType.set(request.documentType);
+        this.reprintOpen.set(true);
+      } else if (this.reprintOpen()) this.refusal.set(e.code);
       else this.printError.set(documentErrorText(e.code));
     } finally {
       this.busy.set(false);

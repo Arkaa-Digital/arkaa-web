@@ -1,6 +1,6 @@
 import type { PatientSummary } from '@arkaa/core';
 import { describe, expect, it } from 'vitest';
-import { patientDetails } from './patient-details';
+import { canPrintDocuments, patientDetails, printMenu } from './patient-details';
 
 const now = new Date(2026, 11, 23, 10, 0);
 
@@ -64,5 +64,18 @@ describe('Patient details (DOC-007 12c)', () => {
     ]);
     expect(flagged.identity).toContainEqual({ label: 'Date of birth', value: 'Not recorded' });
     expect(flagged.identity).toContainEqual({ label: 'Email', value: 'Not recorded' });
+  });
+});
+
+describe('Patient record print actions (AC-PAT1-05)', () => {
+  it('are offered only with PAT.CARD.PRINT', () => {
+    expect(canPrintDocuments(['PAT.PATIENT.READ', 'PAT.CARD.PRINT'])).toBe(true);
+    expect(canPrintDocuments(['PAT.PATIENT.READ', 'PAT.PATIENT.IMPORT'])).toBe(false);
+    expect(canPrintDocuments([])).toBe(false);
+  });
+
+  it('are disabled while a print is on its way', () => {
+    expect(printMenu(false).map((i) => i.disabled)).toEqual([false, false]);
+    expect(printMenu(true).map((i) => i.disabled)).toEqual([true, true]);
   });
 });
