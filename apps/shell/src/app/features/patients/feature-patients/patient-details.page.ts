@@ -158,7 +158,7 @@ export class PatientDetailsPage {
   /** Printing and reprinting need PAT.CARD.PRINT (AC-PAT1-05); without it the actions are not shown. */
   protected readonly canPrint = computed(() => canPrintDocuments(this.session.permissions()));
   /** Disabled while a print is on its way, so one click issues one document. */
-  protected readonly printActions = computed(() => printMenu(this.busy()));
+  protected readonly printActions = computed(() => printMenu(this.busy(), this.printed()));
   protected readonly printed = signal<PatientDocument[]>([]);
   protected readonly rows = computed(() => printedRows(this.printed(), new Map()));
   protected readonly documentSource = computed(() => {

@@ -117,14 +117,14 @@ for (const [width, height] of [
     await page.getByRole('button', { name: 'Main Hospital' }).click();
     // Prints carry a fixed date so the baseline does not change from day to day.
     await page.clock.setFixedTime(new Date('2026-12-19T04:01:00Z'));
-    const print = async () => {
+    const print = async (item: string) => {
       await page.getByRole('button', { name: 'More actions' }).click();
-      await page.getByRole('menuitem', { name: 'Print registration card' }).click();
+      await page.getByRole('menuitem', { name: item }).click();
     };
-    await print();
+    await print('Print card');
     await page.getByRole('tab', { name: 'Printed documents' }).click();
     await expect(page.getByRole('cell', { name: 'Original' })).toBeVisible();
-    await print();
+    await print('Reprint card');
     const dialog = page.getByRole('dialog', { name: 'Reprint registration card' });
     await expect(dialog).toContainText('This will be reprint 1.');
     await readyForBaseline(page);

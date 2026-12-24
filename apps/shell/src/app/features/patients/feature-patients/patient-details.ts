@@ -1,5 +1,10 @@
 import type { MenuItem } from '@arkaa/ui';
-import type { PatientGender, PatientSummary } from '@arkaa/core';
+import type {
+  PatientDocument,
+  PatientDocumentType,
+  PatientGender,
+  PatientSummary,
+} from '@arkaa/core';
 import { ageSexText, bloodGroupText, dateText, maskMobile, patientFlags } from './patients-view';
 
 export interface DetailItem {
@@ -54,8 +59,27 @@ export function patientDetails(p: PatientSummary, now = new Date()): PatientDeta
 export const canPrintDocuments = (permissions: readonly string[]): boolean =>
   permissions.includes('PAT.CARD.PRINT');
 
-/** The record's print actions, disabled while a print is on its way. */
-export const printMenu = (busy: boolean): MenuItem[] => [
-  { id: 'PATIENT_CARD', label: 'Print registration card', disabled: busy },
-  { id: 'PATIENT_REG_SLIP', label: 'Print registration slip', disabled: busy },
-];
+/**
+ * The record's print actions, disabled while a print is on its way; once a document was printed
+ * its item reads "Reprint card" or "Reprint slip", with the printer icon (12f).
+ */
+export const printMenu = (
+  busy: boolean,
+  printed: readonly Pick<PatientDocument, 'documentType'>[] = [],
+): MenuItem[] => {
+  const done = (type: PatientDocumentType) => printed.some((d) => d.documentType === type);
+  return [
+    {
+      id: 'PATIENT_CARD',
+      label: done('PATIENT_CARD') ? 'Reprint card' : 'Print card',
+      icon: 'printer',
+      disabled: busy,
+    },
+    {
+      id: 'PATIENT_REG_SLIP',
+      label: done('PATIENT_REG_SLIP') ? 'Reprint slip' : 'Print slip',
+      icon: 'printer',
+      disabled: busy,
+    },
+  ];
+};
