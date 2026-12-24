@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { HttpCall, HttpReply } from './organisation-http';
 import { PatientDirectoryError, type PatientRegistration } from './patient-directory';
-import { HttpPatientDirectory } from './patient-directory-http';
+import { HttpPatientDirectory, localDate } from './patient-directory-http';
 import { PatientImportFileError } from './patient-import';
 
 const BASE = '/api/';
@@ -188,6 +188,20 @@ describe('HttpPatientDirectory', () => {
 
     expect(calls[1].headers?.['Idempotency-Key']).toBe(calls[0].headers?.['Idempotency-Key']);
     expect(calls[2].headers?.['Idempotency-Key']).not.toBe(calls[0].headers?.['Idempotency-Key']);
+  });
+
+  it('uses a new key after a registration succeeded and compares local dates', async () => {
+    const { api, calls } = fake([
+      { status: 201, body: { id: ID, uhid: 'OPD00000007', mobile: '98XXXXXX10' } },
+      { status: 201, body: { id: 'c', uhid: 'OPD00000008', mobile: '98XXXXXX10' } },
+    ]);
+    await api.register(INPUT);
+    await api.register(INPUT);
+    expect(calls[1].headers?.['Idempotency-Key']).not.toBe(calls[0].headers?.['Idempotency-Key']);
+    expect(localDate(new Date(2026, 11, 25, 0, 30))).toBe('2026-12-25');
+    // Today's local date is not in the future, so it is sent to the service.
+    await api.register({ ...INPUT, dateOfBirth: localDate(new Date()) }).catch(() => undefined);
+    expect(calls).toHaveLength(3);
   });
 
   it('keeps import and the fee off until the service offers them', async () => {

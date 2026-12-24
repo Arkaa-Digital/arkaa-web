@@ -100,6 +100,12 @@ function fromDetails(body: Body): PatientSummary {
 }
 
 /** True when a field the service does not keep holds something the user entered. */
+/** Today's calendar date where the browser is, as YYYY-MM-DD. */
+export function localDate(now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 function filled(key: string, value: unknown): boolean {
   // The duplicate confirmation is a step of the drawer, not patient data.
   if (key === 'allowDuplicate') return false;
@@ -183,7 +189,7 @@ export class HttpPatientDirectory extends PatientDirectoryApi {
     if (!firstName) throw new PatientDirectoryError('first-name-required');
     if (!/^[6-9]\d{9}$/.test(input.primaryMobile))
       throw new PatientDirectoryError('mobile-invalid');
-    if (new Date(input.dateOfBirth).getTime() > Date.now())
+    if (input.dateOfBirth > localDate(new Date()))
       throw new PatientDirectoryError('date-of-birth-future');
     const request = {
       firstName,
@@ -203,6 +209,8 @@ export class HttpPatientDirectory extends PatientDirectoryApi {
       headers: { 'Idempotency-Key': this.lastRegistration.key },
       body: request,
     });
+    // Kept only for retries of an unanswered request; a new registration gets a new key.
+    this.lastRegistration = null;
     return {
       ...base(
         text(body['id']),

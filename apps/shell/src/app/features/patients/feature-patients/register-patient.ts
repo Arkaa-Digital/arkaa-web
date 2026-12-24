@@ -211,7 +211,7 @@ export function toRegistration(
 
 const MESSAGES: Record<PatientDirectoryErrorCode, string> = {
   'first-name-required': 'Enter the first name',
-  'mobile-invalid': 'Enter a 10 digit mobile number',
+  'mobile-invalid': 'Enter a 10 digit mobile number starting with 6, 7, 8 or 9',
   'age-required': 'Enter the date of birth or the age in years',
   'date-of-birth-future': 'The date of birth cannot be in the future',
   'possible-duplicate': 'This may be an existing patient: check the record or register anyway',
