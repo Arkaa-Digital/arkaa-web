@@ -26,6 +26,7 @@ import { type Column, download, toCsv, toXlsx } from './export';
 import { columnMenu, rowSpan, toggleColumn, visibleColumns } from './table-columns';
 import { buildQuery, type TableQuery, viewOrder } from './table-query';
 import { ariaSort, nextSort, type TableSort } from './table-sort';
+import { flipSwitch } from './table-switch';
 
 export type TableDensity = 'comfortable' | 'compact';
 
@@ -626,14 +627,10 @@ export class DataTable<T extends object> {
   }
 
   /** Loads the first page again with the current search, e.g. after the screen saved a row. */
-  /**
-   * A switch cell asks for a change and shows the row's value again until the rows are reloaded;
-   * putting the value back emits once more, which is not a request.
-   */
   protected flip(control: Switch, key: string, row: T, value: boolean, checked: boolean) {
-    if (checked === value) return;
-    this.toggled.emit({ key, row, checked });
-    control.checked.set(value);
+    flipSwitch(control.checked, value, checked, (wanted) =>
+      this.toggled.emit({ key, row, checked: wanted }),
+    );
   }
 
   reload() {
