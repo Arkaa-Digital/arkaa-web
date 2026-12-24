@@ -279,6 +279,8 @@ export * from './global-indicators-http';
 export * from './pipelines-http';
 export * from './run-monitor-http';
 export * from './patient-directory-http';
+export * from './patient-documents';
+export * from './patient-documents-http';
 export { HttpIdentitySettingsApi } from './identity-settings-http';
 export {
   type FacilitySelection,
