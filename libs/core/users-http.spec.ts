@@ -13,7 +13,14 @@ const KAVYA = {
   facilityIds: ['f1'],
   roles: ['NURSE'],
 };
-const ASHA = { ...KAVYA, id: 'u2', name: 'Asha Sharma', username: 'asha', locked: false };
+const ASHA = {
+  ...KAVYA,
+  id: 'u2',
+  name: 'Asha Sharma',
+  username: 'asha',
+  email: 'asha@citycare.example',
+  locked: false,
+};
 
 function fake(replies: HttpReply[]) {
   const calls: HttpCall[] = [];
@@ -47,7 +54,7 @@ describe('HttpUserApi', () => {
       status: 'LOCKED',
       roles: ['NURSE'],
       facilityIds: ['f1'],
-      lastLogin: null,
+      lastLogin: undefined,
       lockedAt: null,
     });
     expect(users[1]!.status).toBe('ACTIVE');
@@ -60,6 +67,8 @@ describe('HttpUserApi', () => {
     expect(calls[0]!.url).toBe('/api/v1/identity/users?q=kav&size=50&page=0');
     expect(users.map((u) => u.id)).toEqual(['u1']);
     expect(await api.search({ status: 'INVITED' })).toEqual([]);
+    const byMail = fake([page([KAVYA, ASHA], 2)]);
+    expect((await byMail.api.search({ text: 'kavya@city' })).map((u) => u.id)).toEqual(['u1']);
     const empty = fake([{ status: 200, body: null }]);
     expect(await empty.api.search({})).toEqual([]);
   });

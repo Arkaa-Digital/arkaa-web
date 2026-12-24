@@ -155,6 +155,25 @@ describe('user rows', () => {
     lastLogin: '2026-12-01T09:00:00Z',
   };
 
+  it('reads live role codes by name and says when a sign-in time is not recorded', () => {
+    expect(roleLabel('TENANT_ADMIN')).toBe('Hospital administrator');
+    const row = userRow(
+      {
+        id: 'u1',
+        name: 'Kavya',
+        login: 'kavya',
+        email: 'kavya@example.test',
+        status: 'ACTIVE',
+        roles: ['FRONT_OFFICE'],
+        facilityIds: [],
+        lastLogin: undefined,
+      },
+      new Map(),
+    );
+    expect(row.lastSignIn).toBe('Not recorded');
+    expect(row.role).toBe('Front desk');
+  });
+
   it('reads roles and facilities by name, never by code', () => {
     const row = userRow(user, new Map([['f1', 'Main Hospital']]));
     expect(row.role).toBe('Front desk, Lab tech');

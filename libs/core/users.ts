@@ -12,7 +12,8 @@ export interface UserSummary {
   roles: string[];
   /** Facilities the user is assigned to. */
   facilityIds: string[];
-  lastLogin: string | null;
+  /** Null: never signed in; undefined: not known (the live directory keeps no sign-in time). */
+  lastLogin: string | null | undefined;
   /** When the account was locked after repeated failed sign-in attempts (LOCKED only). */
   lockedAt?: string | null;
 }

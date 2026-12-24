@@ -17,7 +17,8 @@ const ROLE_LABELS: Record<string, string> = {
 };
 
 export function roleLabel(code: string): string {
-  const known = ROLE_LABELS[code];
+  // The live service names roles in upper case with underscores (TENANT_ADMIN).
+  const known = ROLE_LABELS[code] ?? ROLE_LABELS[code.toLowerCase().replaceAll('_', '-')];
   if (known) return known;
   const words = code
     .replace(/[-_.]+/g, ' ')
@@ -72,7 +73,12 @@ export function userRow(user: UserSummary, facilities: ReadonlyMap<string, strin
     email: user.email,
     role: user.roles.map(roleLabel).join(', ') || 'None',
     facility: user.facilityIds.map((id) => facilities.get(id) ?? 'Other facility').join(', '),
-    lastSignIn: user.lastLogin ? user.lastLogin.slice(0, 10) : 'Never',
+    lastSignIn:
+      user.lastLogin === undefined
+        ? 'Not recorded'
+        : user.lastLogin
+          ? user.lastLogin.slice(0, 10)
+          : 'Never',
     status: userStatus(user),
     user,
   };

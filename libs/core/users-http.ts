@@ -67,7 +67,10 @@ export class HttpUserApi extends UserApi {
     const needle = term.toLowerCase();
     return users.filter(
       (u) =>
-        (!needle || u.name.toLowerCase().includes(needle) || u.login.includes(needle)) &&
+        (!needle ||
+          u.name.toLowerCase().includes(needle) ||
+          u.login.includes(needle) ||
+          u.email.toLowerCase().includes(needle)) &&
         (!role || u.roles.includes(role)),
     );
   }
@@ -144,7 +147,7 @@ function summary(body: Body | null): UserSummary {
     status: !enabled ? 'DISABLED' : locked ? 'LOCKED' : 'ACTIVE',
     roles: list('roles'),
     facilityIds: list('facilityIds'),
-    lastLogin: null,
+    lastLogin: undefined,
     lockedAt: null,
   };
 }
