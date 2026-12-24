@@ -11,6 +11,11 @@ export interface Column<T> {
   sub?: keyof T & string;
   /** Sort by this field instead of the shown text, such as an ISO date behind "19 Dec 2026". */
   sortKey?: keyof T & string;
+  /**
+   * Show the value (true or false) as a switch named by `label`. The switch only asks: it shows
+   * the row's value until the rows are reloaded with the change (DOC-007 09b provider list).
+   */
+  toggle?: { label: (row: T) => string; disabled?: (row: T) => boolean };
 }
 
 const cell = (value: unknown) => (value === null || value === undefined ? '' : String(value));

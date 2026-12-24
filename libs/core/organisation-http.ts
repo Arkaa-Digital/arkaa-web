@@ -13,7 +13,7 @@ import {
 
 /** One HTTP exchange; the caller adds auth, tenant, trace and Idempotency-Key headers. */
 export interface HttpCall {
-  method: 'GET' | 'POST' | 'PUT';
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE';
   url: string;
   body?: unknown;
   headers?: Record<string, string>;
@@ -216,7 +216,9 @@ export function httpClientSend(http: HttpClient): HttpSend {
           ? http.get<unknown>(call.url, options)
           : call.method === 'POST'
             ? http.post<unknown>(call.url, body, options)
-            : http.put<unknown>(call.url, body, options),
+            : call.method === 'DELETE'
+              ? http.delete<unknown>(call.url, options)
+              : http.put<unknown>(call.url, body, options),
       );
       return { status: response.status, body: response.body, etag: response.headers.get('ETag') };
     } catch (error) {

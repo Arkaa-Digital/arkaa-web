@@ -21,6 +21,7 @@ import { Button } from '../primitives/button';
 import { Icon } from '../primitives/icon';
 import { Menu, type MenuItem } from '../primitives/menu';
 import { StatusChip } from '../primitives/status-chip';
+import { Switch } from '../primitives/switch';
 import { type Column, download, toCsv, toXlsx } from './export';
 import { columnMenu, rowSpan, toggleColumn, visibleColumns } from './table-columns';
 import { buildQuery, type TableQuery, viewOrder } from './table-query';
@@ -63,6 +64,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
     Icon,
     Menu,
     StatusChip,
+    Switch,
     NgTemplateOutlet,
     CdkVirtualScrollViewport,
     CdkFixedSizeVirtualScroll,
@@ -273,8 +275,19 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               [class.text-right]="cell.numeric"
               [class.tabular-nums]="cell.numeric"
             >
-              @if (cell.tone && cell.value !== '') {
+              @if (cell.toggle) {
+                <arkaa-switch
+                  #toggleSwitch
+                  [label]="cell.toggle.label"
+                  [checked]="cell.value === true"
+                  [disabled]="cell.toggle.disabled"
+                  (checkedChange)="flip(toggleSwitch, cell.key, row, cell.value === true, $event)"
+                />
+              } @else if (cell.tone && cell.value !== '') {
                 <arkaa-status-chip [tone]="cell.tone">{{ cell.value }}</arkaa-status-chip>
+                @if (cell.sub) {
+                  <span class="block text-caption text-text-muted">{{ cell.sub }}</span>
+                }
               } @else {
                 {{ cell.value }}
                 @if (cell.sub) {
@@ -457,6 +470,8 @@ export class DataTable<T extends object> {
   readonly initialSort = input<TableSort | null>(null);
   readonly searchPlaceholder = input('Search');
   readonly rowAction = output<{ action: string; row: T }>();
+  /** A switch column was flipped; the row keeps its value until the rows are reloaded. */
+  readonly toggled = output<{ key: string; row: T; checked: boolean }>();
   readonly open = output<T>();
   readonly selectionChange = output<T[]>();
 
@@ -513,6 +528,12 @@ export class DataTable<T extends object> {
         numeric: !!column.numeric,
         tone: column.tone?.(row[column.key]) ?? null,
         sub: column.sub ? row[column.sub] : null,
+        toggle: column.toggle
+          ? {
+              label: column.toggle.label(row),
+              disabled: column.toggle.disabled?.(row) ?? false,
+            }
+          : null,
       })),
       key: key(row),
       label: label(row),
@@ -605,6 +626,16 @@ export class DataTable<T extends object> {
   }
 
   /** Loads the first page again with the current search, e.g. after the screen saved a row. */
+  /**
+   * A switch cell asks for a change and shows the row's value again until the rows are reloaded;
+   * putting the value back emits once more, which is not a request.
+   */
+  protected flip(control: Switch, key: string, row: T, value: boolean, checked: boolean) {
+    if (checked === value) return;
+    this.toggled.emit({ key, row, checked });
+    control.checked.set(value);
+  }
+
   reload() {
     void this.fetch(this.query(null, this.sort()), true);
   }
