@@ -5,7 +5,9 @@ import {
   type ImportPreview,
   PatientDirectoryApi,
   type PatientImportResult,
+  type PatientPage,
   type PatientRegistration,
+  type PatientSearch,
   type PatientSummary,
 } from '@arkaa/core';
 
@@ -23,6 +25,10 @@ export const PatientDirectoryStore = signalStore(
     };
     return {
       load,
+      /** One page of the Patients list from the service (WEB-030); only this page is read. */
+      search(query: PatientSearch, cursor: string | null): Promise<PatientPage> {
+        return api.search(query, cursor);
+      },
       async register(input: PatientRegistration): Promise<PatientSummary> {
         const created = await api.register(input);
         await load();

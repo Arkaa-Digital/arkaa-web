@@ -1,8 +1,11 @@
 import type { HttpCall, HttpSend } from './organisation-http';
 import {
+  PATIENT_PAGE_SIZE,
   PatientDirectoryApi,
   PatientDirectoryError,
   type PatientGender,
+  type PatientPage,
+  type PatientSearch,
   type PatientRegistration,
   type PatientSummary,
 } from './patient-directory';
@@ -152,6 +155,33 @@ export class HttpPatientDirectory extends PatientDirectoryApi {
       throw new PatientDirectoryError(reply.status === 400 ? 'details-refused' : 'not-registered');
     }
     throw new Error(`Patient service answered ${reply.status} for ${call.method} ${call.url}`);
+  }
+
+  async search(
+    query: PatientSearch,
+    cursor: string | null = null,
+    limit = PATIENT_PAGE_SIZE,
+  ): Promise<PatientPage> {
+    const text = query.text?.trim();
+    const { body } = await this.call({
+      method: 'POST',
+      url: this.url('/search'),
+      headers: { 'Idempotency-Key': crypto.randomUUID() },
+      body: {
+        searchType: query.searchType ?? 'ALL',
+        limit: Math.min(Math.max(limit, 1), PAGE_SIZE),
+        ...(text ? { query: text } : {}),
+        ...(query.status ? { status: query.status } : {}),
+        ...(query.from ? { from: query.from } : {}),
+        ...(query.to ? { to: query.to } : {}),
+        ...(cursor ? { cursor } : {}),
+      },
+    });
+    const items = Array.isArray(body['items']) ? (body['items'] as Body[]) : [];
+    return {
+      items: items.map(fromRow),
+      nextCursor: typeof body['nextCursor'] === 'string' ? body['nextCursor'] : null,
+    };
   }
 
   async list(): Promise<PatientSummary[]> {

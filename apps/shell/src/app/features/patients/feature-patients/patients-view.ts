@@ -1,4 +1,4 @@
-import type { BloodGroup, PatientGender, PatientSummary } from '@arkaa/core';
+import type { BloodGroup, PatientGender, PatientSearch, PatientSummary } from '@arkaa/core';
 import type { FilterChip, StatusTone } from '@arkaa/ui';
 
 export type { PatientSummary };
@@ -116,6 +116,14 @@ export function applyPatientChip(
   if (chip === 'INACTIVE') return list.filter((p) => !p.active);
   if (chip === 'RECENT') return list.filter((p) => recent(p, now));
   return [...list];
+}
+
+/** The service search for a chip and the typed text (WEB-030): the chip becomes status or dates. */
+export function patientSearch(chip: string, text: string, now = new Date()): PatientSearch {
+  const query: PatientSearch = { searchType: 'ALL', text: text.trim() };
+  if (chip === 'ACTIVE' || chip === 'INACTIVE') query.status = chip;
+  if (chip === 'RECENT') query.from = new Date(now.getTime() - 7 * DAY).toISOString();
+  return query;
 }
 
 /** Search by name, UHID or the full mobile number (the masked form never matches). */

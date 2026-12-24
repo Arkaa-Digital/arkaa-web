@@ -471,3 +471,10 @@ dropped, and an age without a date of birth is refused. Mobile numbers arrive ma
 registration fee are not offered on the live service yet. Every refusal of a registration is worded on
 screen, and a retry of the same input reuses its request key so it never registers twice. The live list
 loads at most 1,000 patients; search and filters on the service side are a follow-up.
+
+WEB-030: `PatientDirectoryApi.search(query, cursor, limit)` returns one page of listable patients
+for a search (text, `ALL`/`UHID`/`MOBILE`, status, registered from/to) and the next cursor. The HTTP
+adapter sends exactly that page to `POST /api/v1/patients/search` (at most 100 rows, no empty
+filters), so the service audits only rows read; the in-memory directory pages by offset. The Patients
+list reads page by page through it ("Load more" follows the cursor): the Active and Inactive chips
+send the status, "Registered: last 7 days" sends `from`. Chip counts still come from the loaded list.

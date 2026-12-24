@@ -149,4 +149,42 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
     expect(om).toMatchObject({ active: true, restricted: false, emergency: false });
     expect(dir.imports).toEqual([{ fileName: 'legacy.csv', imported: 1, at: now.toISOString() }]);
   });
+
+  it('finds a patient beyond the first pages by UHID, mobile or name (WEB-030)', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const all = await dir.list();
+    const last = all[all.length - 1]!;
+    const first = await dir.search({}, null, 1);
+    expect(first.items).toHaveLength(1);
+    expect(first.nextCursor).toBe('1');
+    expect((await dir.search({ text: last.uhid, searchType: 'UHID' }, null, 1)).items[0]?.id).toBe(
+      last.id,
+    );
+    const byMobile = await dir.search({ text: last.primaryMobile, searchType: 'MOBILE' });
+    expect(byMobile.items.map((p) => p.id)).toContain(last.id);
+    const byName = await dir.search({ text: last.firstName.toUpperCase() });
+    expect(byName.items.map((p) => p.id)).toContain(last.id);
+    let cursor: string | null = null;
+    const seen: string[] = [];
+    do {
+      const page = await dir.search({}, cursor, 1);
+      seen.push(...page.items.map((p) => p.id));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(seen).toEqual(all.map((p) => p.id));
+  });
+
+  it('filters by status and registration dates and never returns restricted records', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    const inactive = await dir.search({ status: 'INACTIVE' }, null, 100);
+    expect(inactive.items.every((p) => !p.active)).toBe(true);
+    const active = await dir.search({ status: 'ACTIVE' }, null, 100);
+    expect(active.items.every((p) => p.active && !p.restricted)).toBe(true);
+    const since = new Date(now.getTime() - 86_400_000).toISOString();
+    const recent = await dir.search({ from: since }, null, 100);
+    expect(recent.items.every((p) => p.registeredAt >= since)).toBe(true);
+    const before = await dir.search({ to: since }, null, 100);
+    expect(before.items.every((p) => p.registeredAt < since)).toBe(true);
+    expect((await dir.search({ text: 'p-restricted' })).items).toEqual([]);
+  });
 });
