@@ -440,6 +440,6 @@ records are never matched, as in registration), the report names rows and fields
 never read, and nothing is imported without the explicit confirmation. The patient selector
 (PAT-S09, DOC-007 12e) is the shared `arkaa-patient-selector` dialog (exported from
 `features/patients`) that OPD, billing and pharmacy open: nobody is listed until something is typed,
-UHID and mobile match in full only, names from two letters, restricted records are never listed, mobile
+UHID and mobile match in full only, names from two letters, restricted and inactive records are never listed, mobile
 numbers are masked and dues show only when the host passes the billing view permission. Until its
 first host screen exists it is shown in the component gallery at `/ui/patient-selector`. The HTTP adapter for CORE-019 replaces the in-memory directory when that story merges.

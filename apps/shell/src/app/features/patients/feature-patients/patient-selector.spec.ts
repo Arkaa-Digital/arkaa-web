@@ -74,6 +74,12 @@ describe('patient selector (PAT-S09, design 12e)', () => {
     expect(findPatients(list, 'NAME', '100322')).toEqual([]);
   });
 
+  it('never lists inactive patients, so a deactivated record cannot be picked', () => {
+    const inactive = patient({ id: 'p-100245', uhid: '100245', firstName: 'Ravi', active: false });
+    expect(findPatients([inactive], 'UHID', '100245')).toEqual([]);
+    expect(findPatients([inactive], 'NAME', 'ravi')).toEqual([]);
+  });
+
   it('never lists restricted records, even by the full UHID', () => {
     expect(findPatients(list, 'UHID', '100200')).toEqual([]);
     expect(findPatients(list, 'ALL', 'hidden')).toEqual([]);

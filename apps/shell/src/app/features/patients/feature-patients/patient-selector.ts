@@ -40,7 +40,8 @@ const fullName = (p: PatientSummary) => [p.firstName, p.lastName].filter(Boolean
 
 /**
  * Patients for the search: nobody until something is typed; the full UHID or the full mobile
- * number, or a name from two letters. Restricted records are never listed; most recent visit first.
+ * number, or a name from two letters. Restricted and inactive records are never listed; most
+ * recent visit first.
  */
 export function findPatients(
   list: readonly PatientSummary[],
@@ -61,7 +62,7 @@ export function findPatients(
     NAME: byName,
   }[type];
   return list
-    .filter((p) => !p.restricted && test(p))
+    .filter((p) => !p.restricted && p.active && test(p))
     .sort((a, b) => (b.lastVisitAt ?? '').localeCompare(a.lastVisitAt ?? ''));
 }
 
