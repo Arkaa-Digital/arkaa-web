@@ -119,15 +119,32 @@ export class HttpPatientDirectory extends PatientDirectoryApi {
     return `${this.apiBaseUrl}v1/patients${path}`;
   }
 
+  /** Key of the last registration request, reused when the same input is sent again. */
+  private lastRegistration: { input: string; key: string } | null = null;
+
   private async call(call: HttpCall): Promise<{ status: number; body: Body }> {
-    const reply = await this.send(call);
+    let reply;
+    try {
+      reply = await this.send(call);
+    } catch {
+      // Lost connection: the registration may or may not have been kept.
+      if (call.method === 'POST' && call.url === this.url()) {
+        throw new PatientDirectoryError('not-registered');
+      }
+      throw new Error(`Patient service unreachable for ${call.method} ${call.url}`);
+    }
     const body = (reply.body ?? {}) as Body;
     if (reply.status >= 200 && reply.status < 300) return { status: reply.status, body };
     if (reply.status === 404 && call.method === 'GET') return { status: 404, body };
     if (reply.status === 403) throw new PatientDirectoryError('not-allowed');
     if (reply.status === 422 && body['code'] === 'UHID_SERIES_MISSING')
       throw new PatientDirectoryError('no-uhid-series');
-    if (reply.status === 409) throw new PatientDirectoryError('not-registered');
+    if (reply.status === 409 && body['code'] === 'PATIENT_DUPLICATE')
+      throw new PatientDirectoryError('already-registered');
+    if (call.method === 'POST' && call.url === this.url()) {
+      // Any other refusal of a registration is shown in words, never left unexplained.
+      throw new PatientDirectoryError(reply.status === 400 ? 'details-refused' : 'not-registered');
+    }
     throw new Error(`Patient service answered ${reply.status} for ${call.method} ${call.url}`);
   }
 
@@ -163,17 +180,28 @@ export class HttpPatientDirectory extends PatientDirectoryApi {
     }
     if (!input.dateOfBirth) throw new PatientDirectoryError('date-of-birth-required');
     const firstName = input.firstName.trim();
+    if (!firstName) throw new PatientDirectoryError('first-name-required');
+    if (!/^[6-9]\d{9}$/.test(input.primaryMobile))
+      throw new PatientDirectoryError('mobile-invalid');
+    if (new Date(input.dateOfBirth).getTime() > Date.now())
+      throw new PatientDirectoryError('date-of-birth-future');
+    const request = {
+      firstName,
+      lastName: input.lastName?.trim() || null,
+      gender: input.gender,
+      mobile: input.primaryMobile,
+      dateOfBirth: input.dateOfBirth,
+    };
+    // A retry of the same input after a lost answer must not register the patient twice.
+    const sent = JSON.stringify(request);
+    if (this.lastRegistration?.input !== sent) {
+      this.lastRegistration = { input: sent, key: crypto.randomUUID() };
+    }
     const { body } = await this.call({
       method: 'POST',
       url: this.url(),
-      headers: { 'Idempotency-Key': crypto.randomUUID() },
-      body: {
-        firstName,
-        lastName: input.lastName?.trim() || null,
-        gender: input.gender,
-        mobile: input.primaryMobile,
-        dateOfBirth: input.dateOfBirth,
-      },
+      headers: { 'Idempotency-Key': this.lastRegistration.key },
+      body: request,
     });
     return {
       ...base(

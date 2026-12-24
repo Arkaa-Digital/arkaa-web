@@ -221,6 +221,8 @@ describe('Register patient drawer (DOC-007 12b)', () => {
       'no-uhid-series',
       'not-allowed',
       'not-registered',
+      'details-refused',
+      'already-registered',
     ] as const) {
       const text = registrationMessage(code);
       expect(text).not.toMatch(/^[a-z]+(-[a-z]+)+$/);

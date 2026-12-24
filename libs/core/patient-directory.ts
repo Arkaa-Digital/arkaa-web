@@ -92,7 +92,9 @@ export type PatientDirectoryErrorCode =
   | 'date-of-birth-required'
   | 'no-uhid-series'
   | 'not-allowed'
-  | 'not-registered';
+  | 'not-registered'
+  | 'details-refused'
+  | 'already-registered';
 
 export class PatientDirectoryError extends Error {
   constructor(
