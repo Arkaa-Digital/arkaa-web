@@ -367,7 +367,9 @@ live the library (`/admin/workflows`) lists only the tenant's pipelines from the
 once a version is published, no last run (the list has none). Opening one goes to the pipeline
 editor with `?code=&version=` (its latest version); "New workflow" opens the empty pipeline
 editor. Processes have no service API, so the synthetic processes and templates appear only
-without the live service and are never mixed with live data.
+without the live service and are never mixed with live data. The live list is read once per visit and searched
+and filtered in the browser; without tenant-wide `HUB.EDITOR.EDIT` the library shows a notice
+instead of failing.
 
 The run monitor (`/admin/workflow-runs`) uses `HttpRunMonitorApi` (`libs/core/run-monitor-http.ts`)
 on the CORE-028 pipeline runs when `/assets/config.json` lists `"pipeline-runs"` in `liveApis`;
