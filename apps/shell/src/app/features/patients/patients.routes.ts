@@ -11,3 +11,9 @@ export const patientsPage = () => import('./feature-patients').then((m) => m.Pat
 
 export const patientDetailsPage = () =>
   import('./feature-patients/patient-details.page').then((m) => m.PatientDetailsPage);
+
+/** Gallery entry for the shared patient selector (PAT-S09), under /ui. */
+export const patientSelectorGalleryPage = () =>
+  import('./feature-patients/patient-selector-gallery.page').then(
+    (m) => m.PatientSelectorGalleryPage,
+  );

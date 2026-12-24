@@ -33,6 +33,14 @@ export interface PatientSummary {
   restricted: boolean;
   allergy: boolean;
   emergency: boolean;
+  /** Relation shown under the name in the patient selector (DOC-007 12e), such as S/O. */
+  relationType?: RelationType | null;
+  relationName?: string | null;
+  /** Visits and dues for the patient selector; from the OPD and billing services once they exist. */
+  lastVisitAt?: string | null;
+  visitCount?: number;
+  /** Outstanding dues in rupees; shown only to staff who can view bills. */
+  duesRupees?: number | null;
 }
 
 /** Required fields of the Register patient drawer (DOC-007 12b, registration-screen.csv). */
@@ -148,9 +156,18 @@ function seed(now: Date): PatientSummary[] {
   });
   // Synthetic sample records only.
   return [
-    p('100356', 'Arjun', 'Desai', 'arjun.d@mail.example', 61, 'MALE', '9800000021', 'B_POS', 1),
+    p('100356', 'Arjun', 'Desai', 'arjun.d@mail.example', 61, 'MALE', '9800000021', 'B_POS', 1, {
+      lastVisitAt: days(now, 1),
+      visitCount: 1,
+    }),
     p('100340', 'Sunita', 'Pawar', null, 29, 'FEMALE', '9700000008', 'O_POS', 2, { allergy: true }),
-    p('100322', 'Imran', 'Shaikh', 'imran.s@mail.example', 58, 'MALE', '9900000043', 'A_NEG', 4),
+    p('100322', 'Imran', 'Shaikh', 'imran.s@mail.example', 58, 'MALE', '9900000043', 'A_NEG', 4, {
+      relationType: 'S_O',
+      relationName: 'Yusuf Shaikh',
+      lastVisitAt: days(now, 4),
+      visitCount: 3,
+      duesRupees: 450,
+    }),
     p('100311', 'Meera', 'Joshi', null, 35, 'FEMALE', '9000000017', null, 5, { emergency: true }),
     p('100245', 'Ravi', 'Kulkarni', 'ravi.k@mail.example', 42, 'MALE', '8800000065', 'AB_POS', 21, {
       active: false,

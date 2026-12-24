@@ -37,3 +37,4 @@ export { Icon } from './primitives/icon';
 export { ICON_NAMES, type IconName } from './primitives/icons';
 export { Stepper, stepStates, type StepState } from './primitives/stepper';
 export { Notice } from './primitives/notice';
+export { Dialog } from './primitives/dialog';
