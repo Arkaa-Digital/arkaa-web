@@ -6,6 +6,7 @@ import {
   input,
   output,
   signal,
+  viewChild,
   viewChildren,
 } from '@angular/core';
 import { Button } from './button';
@@ -66,6 +67,7 @@ const MENU_MIN_WIDTH = 176;
     </button>
     @if (open()) {
       <ul
+        #list
         role="menu"
         [id]="id"
         [attr.aria-labelledby]="id + '-trigger'"
@@ -127,6 +129,7 @@ export class Menu {
   protected readonly side = signal<'start' | 'end'>('start');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly buttons = viewChildren<ElementRef<HTMLButtonElement>>('menuItem');
+  private readonly list = viewChild<ElementRef<HTMLUListElement>>('list');
 
   protected toggle() {
     if (this.open()) this.close();
@@ -163,14 +166,21 @@ export class Menu {
   }
 
   private show(key: 'ArrowDown' | 'ArrowUp') {
-    const trigger = this.host.nativeElement.getBoundingClientRect();
-    this.side.set(
-      menuAlign(this.align(), trigger, MENU_MIN_WIDTH, document.documentElement.clientWidth),
-    );
+    this.place(MENU_MIN_WIDTH);
     this.open.set(true);
     const start = menuIndex(key === 'ArrowDown' ? 'Home' : 'End', 0, this.items());
-    // Items render in the next change detection; focus them after it.
-    setTimeout(() => this.focus(start ?? 0));
+    // Items render in the next change detection; place the menu by its rendered width (longer
+    // labels make it wider than the minimum) and focus the first item after it.
+    setTimeout(() => {
+      const width = this.list()?.nativeElement.offsetWidth ?? 0;
+      if (width > MENU_MIN_WIDTH) this.place(width);
+      this.focus(start ?? 0);
+    });
+  }
+
+  private place(width: number) {
+    const trigger = this.host.nativeElement.getBoundingClientRect();
+    this.side.set(menuAlign(this.align(), trigger, width, document.documentElement.clientWidth));
   }
 
   private focus(index: number) {

@@ -118,6 +118,10 @@ for (const [width, height] of [
     await page.getByRole('button', { name: 'More actions' }).click();
     await expect(page.getByRole('menuitem', { name: 'Print card' })).toBeVisible();
     await expect(page.getByRole('menuitem', { name: 'Print slip' })).toBeVisible();
+    // The open menu stays fully on screen, measured by its rendered width.
+    const menu = await page.getByRole('menu').boundingBox();
+    expect(menu?.x).toBeGreaterThanOrEqual(0);
+    expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThanOrEqual(width);
     await readyForBaseline(page);
     await expect(page).toHaveScreenshot(`patient-actions-menu-${width}.png`, shot(page));
     await expectAccessible(page);
