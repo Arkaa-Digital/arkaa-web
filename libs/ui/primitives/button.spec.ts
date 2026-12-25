@@ -32,11 +32,18 @@ describe('Button busy state', () => {
     expect(bound.view.spinner()).toBe('text-primary-contrast');
   });
 
-  it('lets clicks through when not busy', () => {
+  it('lets clicks through when not busy, but not a second click in the same frame', async () => {
     const { bound, listeners } = button(false, 'secondary');
     const event = click();
     listeners.forEach((listen) => listen(event));
     expect(event.stopImmediatePropagation).not.toHaveBeenCalled();
+    const second = click();
+    listeners.forEach((listen) => listen(second));
+    expect(second.stopImmediatePropagation).toHaveBeenCalled();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    const later = click();
+    listeners.forEach((listen) => listen(later));
+    expect(later.stopImmediatePropagation).not.toHaveBeenCalled();
     expect(bound.view.classes()).not.toContain('invisible');
     expect(bound.view.spinner()).toBe('text-text');
   });

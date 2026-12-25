@@ -211,7 +211,8 @@ test('a busy button keeps its width and a second click does nothing', async ({ p
   await openForms(page);
   const save = page.getByRole('button', { name: 'Save changes' });
   const before = await save.boundingBox();
-  await save.click();
+  // A double click starts the action once.
+  await save.dblclick();
   await expect(save).toHaveAttribute('aria-busy', 'true');
   expect((await save.boundingBox())?.width).toBe(before?.width);
   await save.click({ force: true });
@@ -252,8 +253,9 @@ test('the switch is 32 x 18 px and the search field clears', async ({ page }) =>
   await expect(alerts).toHaveAttribute('aria-checked', 'false');
   const search = page.getByRole('searchbox', { name: 'Search patients' });
   await search.fill('Asha');
-  await page.getByRole('button', { name: 'Clear search' }).click();
+  await page.getByRole('button', { name: 'Clear search' }).press('Enter');
   await expect(search).toHaveValue('');
+  await expect(search).toBeFocused();
 });
 
 for (const theme of ['light', 'dark']) {

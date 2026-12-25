@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  input,
+  model,
+  viewChild,
+} from '@angular/core';
 import { controlClasses } from '../form/field';
 import { Icon } from '../primitives/icon';
 
@@ -19,6 +27,7 @@ import { Icon } from '../primitives/icon';
       class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-text-muted"
     />
     <input
+      #box
       type="search"
       autocomplete="off"
       [class]="classes"
@@ -26,7 +35,7 @@ import { Icon } from '../primitives/icon';
       [placeholder]="placeholder()"
       [value]="value()"
       (input)="typed($event)"
-      (keydown.escape)="clear()"
+      (keydown.escape)="escape($event)"
     />
     @if (hasText()) {
       <button
@@ -52,7 +61,18 @@ export class SearchField {
     this.value.set((event.target as HTMLInputElement).value);
   }
 
+  private readonly box = viewChild<ElementRef<HTMLInputElement>>('box');
+
+  /** Empties the field and keeps focus in it (the clear button disappears with the text). */
   protected clear() {
     this.value.set('');
+    this.box()?.nativeElement.focus();
+  }
+
+  /** Escape clears text first; only an empty field lets Escape reach a drawer or dialog. */
+  protected escape(event: Event) {
+    if (!this.value()) return;
+    event.stopPropagation();
+    this.clear();
   }
 }

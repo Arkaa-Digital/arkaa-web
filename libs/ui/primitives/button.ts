@@ -38,7 +38,7 @@ const FILLED = new Set<ButtonVariant>(['primary', 'danger']);
         aria-hidden="true"
       >
         <svg
-          class="size-3.5 animate-spin"
+          class="size-3.5 animate-spin motion-reduce:animate-none [.arkaa-reduced-motion_&]:animate-none"
           viewBox="0 0 16 16"
           fill="none"
           stroke="currentColor"
@@ -58,6 +58,7 @@ export class Button {
   readonly iconOnly = input(false);
   readonly label = input<string>();
   readonly busy = input(false);
+  private justClicked = false;
 
   protected readonly classes = computed(() => {
     const problem = iconOnlyProblem(this.iconOnly(), this.label());
@@ -78,7 +79,15 @@ export class Button {
 
   /** Stops a click while busy; returns whether it was stopped. */
   ignoreWhileBusy(event: Event): boolean {
-    if (!this.busy()) return false;
+    if (!this.busy() && !this.justClicked) {
+      // The screen sets busy in its handler, but the input only changes on the next render: a
+      // second click in the same frame is stopped too.
+      this.justClicked = true;
+      const clear = () => (this.justClicked = false);
+      if (typeof requestAnimationFrame === 'function') requestAnimationFrame(clear);
+      else setTimeout(clear);
+      return false;
+    }
     event.preventDefault();
     event.stopImmediatePropagation();
     return true;
