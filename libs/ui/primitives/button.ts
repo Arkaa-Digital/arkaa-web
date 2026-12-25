@@ -3,10 +3,12 @@ import {
   Component,
   ElementRef,
   computed,
+  effect,
   inject,
   input,
   isDevMode,
 } from '@angular/core';
+import { Tooltip } from './tooltip';
 import { type ButtonSize, type ButtonVariant, buttonClasses, iconOnlyProblem } from './variants';
 
 /**
@@ -23,10 +25,10 @@ const FILLED = new Set<ButtonVariant>(['primary', 'danger']);
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'button[arkaaButton], a[arkaaButton]',
+  hostDirectives: [Tooltip],
   host: {
     '[class]': 'classes()',
     '[attr.aria-label]': 'iconOnly() ? label() : null',
-    '[attr.title]': 'iconOnly() ? label() : null',
     '[attr.aria-busy]': 'busy() || null',
   },
   template: `
@@ -75,6 +77,8 @@ export class Button {
     // Capture on the button itself runs before the screen's own click handlers, so a busy
     // button never starts its action twice.
     element?.addEventListener?.('click', (event) => this.ignoreWhileBusy(event), { capture: true });
+    const tooltip = inject(Tooltip, { self: true, optional: true });
+    if (tooltip) effect(() => tooltip.useText(this.iconOnly() ? (this.label() ?? null) : null));
   }
 
   /** Stops a click while busy; returns whether it was stopped. */

@@ -21,3 +21,9 @@ export const DIALOG_MOTION =
 export const MENU_MOTION =
   'transition-[translate,opacity] duration-(--motion-base) ease-(--ease-entrance) ' +
   'starting:opacity-0 starting:-translate-y-1';
+
+/** Calendar and select list panels: the same entrance as menus. */
+export const POPOVER_MOTION = MENU_MOTION;
+
+/** Tooltips: the same entrance as menus. */
+export const TOOLTIP_MOTION = MENU_MOTION;
