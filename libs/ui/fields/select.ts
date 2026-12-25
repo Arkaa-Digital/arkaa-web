@@ -275,7 +275,8 @@ export class Select implements ControlValueAccessor {
         this.close(true);
         return;
       case 'Tab':
-        this.close(false);
+        // Focus goes back to the select first, so Tab then moves on to the next field.
+        this.close(true);
         return;
     }
     if (!this.searchable()) {

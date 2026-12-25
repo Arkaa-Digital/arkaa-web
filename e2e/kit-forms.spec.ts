@@ -127,6 +127,11 @@ test('read-only fields keep the edit layout without a border', async ({ page }) 
   const readOnly = await page.getByLabel('Read-only', { exact: true }).boundingBox();
   expect(readOnly?.height).toBe(filled?.height);
   expect(await style(page, 'Read-only', 'border-top-color')).toBe('rgba(0, 0, 0, 0)');
+  await page.getByLabel('Number', { exact: true }).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.getByLabel('Read-only', { exact: true })).toBeFocused();
+  expect(await style(page, 'Read-only', 'outline-style')).toBe('solid');
+  expect(await style(page, 'Read-only', 'outline-width')).toBe('2px');
 });
 
 test('controls follow the density: 32 px compact, 36 px comfortable', async ({ page }) => {
@@ -159,6 +164,11 @@ test('typing "car" in a select with 40 options filters the list and Enter picks'
   await expect(list).toBeHidden();
   await expect(department).toHaveText('Cardiac surgery');
   await expect(department).toBeFocused();
+  await page.keyboard.type('onc');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(list).toBeHidden();
+  await expect(page.getByRole('combobox', { name: 'Clinics' })).toBeFocused();
 });
 
 test('a short select moves by arrow keys and first letter, skipping disabled options', async ({
