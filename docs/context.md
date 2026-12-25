@@ -559,3 +559,7 @@ per user per grid on the device under `grid:<screen-id>:<user-id>` (`libs/ui/tab
 stored values are checked against the grid's columns on read). The shell layout provides
 `GRID_PREFERENCE_SCOPE` with the signed-in user; a grid without a `gridId` or outside the layout
 keeps nothing. Grids without a `gridId` render exactly as before.
+WEB-035 part 2: with a `gridId`, selecting rows replaces the toolbar with the bulk bar ("3 selected",
+the screen's `[table-bulk]` actions, Clear), and a footer shows the loaded range against
+`TablePage.total` when the source counts matches ("1-50 of 1,234"; without a total only "1-50").
+

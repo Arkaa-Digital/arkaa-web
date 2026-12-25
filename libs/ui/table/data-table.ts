@@ -28,6 +28,7 @@ import { type Column, download, toCsv, toXlsx } from './export';
 import { columnMenu, rowSpan, toggleColumn, visibleColumns } from './table-columns';
 import { buildQuery, type TableQuery, viewOrder } from './table-query';
 import { ariaSort, nextSort, type TableSort } from './table-sort';
+import { bulkLabel, rangeLabel } from './grid-footer';
 import { flipSwitch } from './table-switch';
 import {
   DEFAULT_GRID_PREFERENCES,
@@ -58,6 +59,8 @@ export type { TableQuery } from './table-query';
 export interface TablePage<T> {
   rows: T[];
   nextCursor: string | null;
+  /** All rows matching the query, when the source counts them (WEB-035 footer). */
+  total?: number | null;
 }
 
 let nextTableId = 0;
@@ -87,124 +90,145 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
   template: `
     <div class="grid gap-3">
       @if (!plain()) {
-        <div class="flex flex-wrap items-end gap-2" role="search">
-          @if (inlineSearch()) {
-            <select
-              class="min-h-10 rounded border border-border bg-surface px-2"
-              aria-label="Search by"
-              (change)="searchType.set($any($event.target).value)"
+        @if (bulk()) {
+          <div
+            class="flex min-h-10 flex-wrap items-center gap-2 rounded-card bg-surface-muted px-3"
+            role="toolbar"
+            aria-label="Bulk actions"
+            data-testid="grid-bulk-bar"
+          >
+            <span class="text-dense font-medium" aria-live="polite">{{ bulkText() }}</span>
+            <ng-content select="[table-bulk]" />
+            <button
+              arkaaButton
+              variant="ghost"
+              type="button"
+              class="ml-auto"
+              (click)="clearSelection()"
             >
-              @for (type of searchTypes(); track type.code) {
-                <option [value]="type.code">{{ type.label }}</option>
-              }
-            </select>
-            <span class="relative inline-flex min-w-64 items-center">
-              <arkaa-icon
-                name="search"
-                [size]="16"
-                class="pointer-events-none absolute left-2 text-text-muted"
-              />
-              <input
-                #search
-                type="search"
-                class="min-h-10 w-full rounded border border-border bg-surface pr-2 pl-8"
-                [attr.aria-label]="'Search ' + label()"
-                [placeholder]="searchPlaceholder()"
-                (input)="typed($any($event.target).value)"
-              />
-            </span>
-            <ng-content select="[table-toolbar]" />
-          } @else {
-            <label class="grid gap-1 text-caption font-medium">
-              Search by
+              Clear
+            </button>
+          </div>
+        } @else {
+          <div class="flex flex-wrap items-end gap-2" role="search">
+            @if (inlineSearch()) {
               <select
                 class="min-h-10 rounded border border-border bg-surface px-2"
+                aria-label="Search by"
                 (change)="searchType.set($any($event.target).value)"
               >
                 @for (type of searchTypes(); track type.code) {
                   <option [value]="type.code">{{ type.label }}</option>
                 }
               </select>
-            </label>
-            <label class="grid gap-1 text-caption font-medium">
-              Search
-              <input
-                #search
-                type="search"
-                class="min-h-10 rounded border border-border bg-surface px-2"
-                placeholder="Press / to search"
-                (input)="typed($any($event.target).value)"
-              />
-            </label>
-          }
-          @for (filter of filters(); track filter.key) {
-            <label class="grid gap-1 text-caption font-medium">
-              {{ filter.label }}
-              <select
-                class="min-h-10 rounded border border-border bg-surface px-2"
-                (change)="setFilter(filter.key, $any($event.target).value)"
-              >
-                <option value="">All</option>
-                @for (option of filter.options; track option.code) {
-                  <option [value]="option.code">{{ option.label }}</option>
-                }
-              </select>
-            </label>
-          }
-          @if (canExport()) {
-            <div class="ml-auto flex gap-2">
-              <button arkaaButton variant="secondary" type="button" (click)="export('csv')">
-                <arkaa-icon name="download" [size]="16" /> Export CSV
-              </button>
-              <button arkaaButton variant="secondary" type="button" (click)="export('xlsx')">
-                <arkaa-icon name="download" [size]="16" /> Export XLSX
-              </button>
-            </div>
-          }
-          <arkaa-menu
-            label="Columns"
-            variant="ghost"
-            align="end"
-            [class.ml-auto]="!canExport()"
-            [items]="columnItems()"
-            (selected)="toggleColumn($event)"
-          />
-          <button
-            arkaaButton
-            variant="ghost"
-            type="button"
-            [attr.aria-pressed]="compact()"
-            (click)="toggleDensity()"
-          >
-            {{ compact() ? 'Comfortable rows' : 'Compact rows' }}
-          </button>
-          @if (gridId()) {
-            <span class="inline-flex" role="group" aria-label="Text size">
-              <button
-                arkaaButton
-                variant="ghost"
-                type="button"
-                aria-label="Smaller text"
-                data-testid="grid-text-smaller"
-                [disabled]="textStep() === -1"
-                (click)="stepText(-1)"
-              >
-                A-
-              </button>
-              <button
-                arkaaButton
-                variant="ghost"
-                type="button"
-                aria-label="Larger text"
-                data-testid="grid-text-larger"
-                [disabled]="textStep() === 1"
-                (click)="stepText(1)"
-              >
-                A+
-              </button>
-            </span>
-          }
-        </div>
+              <span class="relative inline-flex min-w-64 items-center">
+                <arkaa-icon
+                  name="search"
+                  [size]="16"
+                  class="pointer-events-none absolute left-2 text-text-muted"
+                />
+                <input
+                  #search
+                  type="search"
+                  class="min-h-10 w-full rounded border border-border bg-surface pr-2 pl-8"
+                  [attr.aria-label]="'Search ' + label()"
+                  [placeholder]="searchPlaceholder()"
+                  (input)="typed($any($event.target).value)"
+                />
+              </span>
+              <ng-content select="[table-toolbar]" />
+            } @else {
+              <label class="grid gap-1 text-caption font-medium">
+                Search by
+                <select
+                  class="min-h-10 rounded border border-border bg-surface px-2"
+                  (change)="searchType.set($any($event.target).value)"
+                >
+                  @for (type of searchTypes(); track type.code) {
+                    <option [value]="type.code">{{ type.label }}</option>
+                  }
+                </select>
+              </label>
+              <label class="grid gap-1 text-caption font-medium">
+                Search
+                <input
+                  #search
+                  type="search"
+                  class="min-h-10 rounded border border-border bg-surface px-2"
+                  placeholder="Press / to search"
+                  (input)="typed($any($event.target).value)"
+                />
+              </label>
+            }
+            @for (filter of filters(); track filter.key) {
+              <label class="grid gap-1 text-caption font-medium">
+                {{ filter.label }}
+                <select
+                  class="min-h-10 rounded border border-border bg-surface px-2"
+                  (change)="setFilter(filter.key, $any($event.target).value)"
+                >
+                  <option value="">All</option>
+                  @for (option of filter.options; track option.code) {
+                    <option [value]="option.code">{{ option.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+            @if (canExport()) {
+              <div class="ml-auto flex gap-2">
+                <button arkaaButton variant="secondary" type="button" (click)="export('csv')">
+                  <arkaa-icon name="download" [size]="16" /> Export CSV
+                </button>
+                <button arkaaButton variant="secondary" type="button" (click)="export('xlsx')">
+                  <arkaa-icon name="download" [size]="16" /> Export XLSX
+                </button>
+              </div>
+            }
+            <arkaa-menu
+              label="Columns"
+              variant="ghost"
+              align="end"
+              [class.ml-auto]="!canExport()"
+              [items]="columnItems()"
+              (selected)="toggleColumn($event)"
+            />
+            <button
+              arkaaButton
+              variant="ghost"
+              type="button"
+              [attr.aria-pressed]="compact()"
+              (click)="toggleDensity()"
+            >
+              {{ compact() ? 'Comfortable rows' : 'Compact rows' }}
+            </button>
+            @if (gridId()) {
+              <span class="inline-flex" role="group" aria-label="Text size">
+                <button
+                  arkaaButton
+                  variant="ghost"
+                  type="button"
+                  aria-label="Smaller text"
+                  data-testid="grid-text-smaller"
+                  [disabled]="textStep() === -1"
+                  (click)="stepText(-1)"
+                >
+                  A-
+                </button>
+                <button
+                  arkaaButton
+                  variant="ghost"
+                  type="button"
+                  aria-label="Larger text"
+                  data-testid="grid-text-larger"
+                  [disabled]="textStep() === 1"
+                  (click)="stepText(1)"
+                >
+                  A+
+                </button>
+              </span>
+            }
+          </div>
+        }
         <p class="text-caption text-text-muted" aria-live="polite">{{ summary() }}</p>
       }
       <ng-template #headRow>
@@ -462,6 +486,11 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           </table>
         </div>
       }
+      @if (gridId() && !plain()) {
+        <p class="text-caption text-text-muted tabular-nums" data-testid="grid-range">
+          {{ range() }}
+        </p>
+      }
       @if (error() && rowViews().length) {
         <div
           class="flex flex-wrap items-center justify-center gap-2 text-error"
@@ -543,6 +572,7 @@ export class DataTable<T extends object> {
   protected readonly filterValues = signal<Record<string, string>>({});
   protected readonly rows = signal<T[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
+  protected readonly total = signal<number | null>(null);
   protected readonly loading = signal(false);
   protected readonly selected = signal(new Set<string>());
   protected readonly error = signal('');
@@ -613,6 +643,12 @@ export class DataTable<T extends object> {
     }));
   });
   protected readonly active = signal(0);
+  /** WEB-035: with a gridId, a multi-row selection replaces the toolbar with the bulk bar. */
+  protected readonly bulk = computed(
+    () => !!this.gridId() && this.selectable() && !this.single() && this.selected().size > 0,
+  );
+  protected readonly bulkText = computed(() => bulkLabel(this.selected().size));
+  protected readonly range = computed(() => rangeLabel(this.rows().length, this.total()));
   protected readonly allSelected = computed(
     () =>
       this.rows().length > 0 && this.rows().every((row) => this.selected().has(this.rowKey()(row))),
@@ -739,6 +775,7 @@ export class DataTable<T extends object> {
       if (request !== this.request) return; // a newer query won
       this.rows.update((rows) => (reset ? page.rows : [...rows, ...page.rows]));
       this.nextCursor.set(page.nextCursor);
+      if (reset || page.total !== undefined) this.total.set(page.total ?? null);
       if (reset) {
         // The roving tab stop must point at a row that exists, or Tab skips the table.
         this.active.set(0);
@@ -751,6 +788,7 @@ export class DataTable<T extends object> {
           // "Load more" cannot mix that cursor with the new query and retry asks for page one.
           this.rows.set([]);
           this.nextCursor.set(null);
+          this.total.set(null);
           this.active.set(0);
           this.setSelection(new Set());
         }
@@ -793,6 +831,10 @@ export class DataTable<T extends object> {
 
   protected toggleDensity() {
     this.densityChoice.set(this.compact() ? 'comfortable' : 'compact');
+  }
+
+  protected clearSelection() {
+    this.setSelection(new Set());
   }
 
   protected choose(row: T) {
