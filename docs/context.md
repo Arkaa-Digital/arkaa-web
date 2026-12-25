@@ -573,3 +573,14 @@ three, and offers Undo for 8 s that runs once. Toasts render below an open modal
 layer); screens show their toast after the drawer closes. `/kit/overlays` shows each of them.
 `arkaa-menu` enters with `MENU_MOTION` (160 ms fade and 4 px slide, `--motion-base`); tooltip
 and popover follow in part 2.
+
+WEB-036 part 1 (standard 04 §7): `runExport` in `libs/ui/table/export-job.ts` registers the export
+through the `ExportAuditApi` port (`POST /api/v1/audit/exports`; screen, scope, format, filters with
+the typed search text replaced by `[redacted]`, row count or expected row count; never row data)
+before any row is fetched; if that fails nothing is fetched. "All matching rows" pages the screen's
+list port at 500 rows with `exportId` and `limit` on every request, reports progress, stops on
+Cancel with no file, and refuses more than 50,000 rows (before registering when the count is
+known). Files hold the visible columns in their order, dates DD-MM-YYYY, CSV amounts with Indian
+grouping, formulas neutralised and masked values as the service sent them. `InMemoryExportAuditApi`
+serves the gallery and tests until WEB-037; `workerBuilder` builds the file in a Web Worker. The
+export menu, progress and the `CrudPage` template follow in part 2.

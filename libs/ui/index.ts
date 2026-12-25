@@ -44,6 +44,26 @@ export {
 } from './table/data-table';
 export { type Column, download, toCsv, toXlsx } from './table/export';
 export {
+  type ExportFormat,
+  type ExportRegistration,
+  type ExportScope,
+  type ExportScreen,
+  ExportAuditApi,
+  InMemoryExportAuditApi,
+  exportFilters,
+} from './table/export-audit';
+export {
+  EXPORT_PAGE_SIZE,
+  EXPORT_ROW_LIMIT,
+  type ExportColumn,
+  type ExportPageQuery,
+  type ExportRequest,
+  type ExportResult,
+  type ExportSource,
+  runExport,
+  workerBuilder,
+} from './table/export-job';
+export {
   DEFAULT_GRID_PREFERENCES,
   GRID_PREFERENCE_SCOPE,
   type GridPreferences,
