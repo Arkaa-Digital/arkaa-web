@@ -67,7 +67,9 @@ const MOTION: readonly Choice<ReducedMotion>[] = [
                   type="button"
                   role="radio"
                   [attr.aria-checked]="draft()[group.key] === choice.value"
+                  [attr.tabindex]="draft()[group.key] === choice.value ? 0 : -1"
                   (click)="choose(group.key, choice.value)"
+                  (keydown)="onKey($event, group.key, group.choices)"
                 >
                   {{ choice.label }}
                 </button>
@@ -131,6 +133,53 @@ export class PreferencesDialog {
 
   protected choose(key: keyof DisplayPreferences, value: string) {
     this.draft.update((draft) => ({ ...draft, [key]: value }));
+  }
+
+  /**
+   * Radio group keys (WAI-ARIA radio pattern): one tab stop per group, arrow keys move and select
+   * the next or previous choice and wrap; Home and End go to the first and last.
+   */
+  protected onKey(
+    event: KeyboardEvent,
+    key: keyof DisplayPreferences,
+    choices: readonly Choice<string>[],
+  ) {
+    const next = this.step(choices, this.draft()[key], event.key);
+    const choice = next === undefined ? undefined : choices[next];
+    if (next === undefined || !choice) {
+      return;
+    }
+    event.preventDefault();
+    this.choose(key, choice.value);
+    const group = (event.currentTarget as HTMLElement | null)?.parentElement;
+    const target = group?.querySelectorAll<HTMLElement>('[role="radio"]')[next];
+    target?.focus();
+  }
+
+  /** The index of the choice a key moves to, or undefined for any other key. */
+  protected step(
+    choices: readonly Choice<string>[],
+    current: string,
+    keyName: string,
+  ): number | undefined {
+    const at = Math.max(
+      0,
+      choices.findIndex((choice) => choice.value === current),
+    );
+    switch (keyName) {
+      case 'ArrowRight':
+      case 'ArrowDown':
+        return (at + 1) % choices.length;
+      case 'ArrowLeft':
+      case 'ArrowUp':
+        return (at - 1 + choices.length) % choices.length;
+      case 'Home':
+        return 0;
+      case 'End':
+        return choices.length - 1;
+      default:
+        return undefined;
+    }
   }
 
   protected reset() {

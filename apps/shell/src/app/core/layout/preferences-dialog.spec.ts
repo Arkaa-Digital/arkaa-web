@@ -26,6 +26,8 @@ class Probe extends PreferencesDialog {
     choose: (key: keyof DisplayPreferences, value: string) => this.choose(key, value),
     reset: () => this.reset(),
     save: () => this.save(),
+    step: (choices: readonly { value: string; label: string }[], current: string, key: string) =>
+      this.step(choices, current, key),
   };
 
   constructor() {
@@ -84,5 +86,17 @@ describe('Preferences dialog (WEB-032 AC 2)', () => {
     probe.view.reset();
     expect(probe.view.draft()).toEqual(touch);
     expect(probe.emitted).toEqual([]);
+  });
+
+  it('moves the choice with arrow keys, wrapping, and Home and End (radio pattern)', () => {
+    const probe = dialog(COMPACT);
+    const sizes = probe.view.groups[1].choices;
+    expect(probe.view.step(sizes, 'default', 'ArrowRight')).toBe(2);
+    expect(probe.view.step(sizes, 'large', 'ArrowDown')).toBe(0);
+    expect(probe.view.step(sizes, 'small', 'ArrowLeft')).toBe(2);
+    expect(probe.view.step(sizes, 'default', 'ArrowUp')).toBe(0);
+    expect(probe.view.step(sizes, 'large', 'Home')).toBe(0);
+    expect(probe.view.step(sizes, 'small', 'End')).toBe(2);
+    expect(probe.view.step(sizes, 'small', 'Tab')).toBeUndefined();
   });
 });
