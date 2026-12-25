@@ -9,6 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { Button } from './button';
+import { DIALOG_MOTION } from './motion';
 
 let nextId = 0;
 
@@ -23,10 +24,11 @@ let nextId = 0;
   template: `
     <dialog
       #dialog
-      class="m-auto w-full max-w-md rounded-card border border-border bg-surface p-0 text-text backdrop:bg-black/40"
+      class="m-auto w-full max-w-md rounded-dialog border border-border bg-surface p-0 text-text shadow-overlay"
+      [class]="motion"
       [attr.aria-labelledby]="id + '-title'"
       [attr.aria-describedby]="id + '-text'"
-      (close)="open.set(false)"
+      (close)="closedNatively()"
     >
       <div class="grid gap-3 p-5">
         <h2 [id]="id + '-title'" class="m-0 text-section font-semibold">{{ title() }}</h2>
@@ -56,6 +58,10 @@ export class ConfirmDialog {
   readonly destructive = input(false);
   readonly open = model(false);
   readonly confirmed = output<void>();
+  /** Cancel, Escape or the dialog closing any way but Confirm. */
+  readonly cancelled = output<void>();
+  protected readonly motion = DIALOG_MOTION;
+  private confirming = false;
   protected readonly id = `arkaa-confirm-${nextId++}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -72,7 +78,14 @@ export class ConfirmDialog {
   }
 
   protected confirm() {
+    this.confirming = true;
     this.open.set(false);
     this.confirmed.emit();
+  }
+
+  protected closedNatively() {
+    this.open.set(false);
+    if (!this.confirming) this.cancelled.emit();
+    this.confirming = false;
   }
 }
