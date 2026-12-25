@@ -43,6 +43,13 @@ export {
   type TableSource,
 } from './table/data-table';
 export { type Column, download, toCsv, toXlsx } from './table/export';
+export {
+  DEFAULT_GRID_PREFERENCES,
+  GRID_PREFERENCE_SCOPE,
+  type GridPreferences,
+  type GridPreferenceScope,
+  gridPreferencesKey,
+} from './table/grid-preferences';
 export { Button } from './primitives/button';
 export { StatusChip } from './primitives/status-chip';
 export { Badge } from './primitives/badge';

@@ -53,6 +53,13 @@
   --text-body--line-height: 20px;
   --text-dense: calc(13px + var(--arkaa-density-text-step) + var(--arkaa-text-step));
   --text-dense--line-height: 18px;
+  /* WEB-035 grid A- / A+ steps (standard 04 §5): 12, 13 and 14 px. */
+  --text-grid-small: 12px;
+  --text-grid-small--line-height: 16px;
+  --text-grid: 13px;
+  --text-grid--line-height: 18px;
+  --text-grid-large: 14px;
+  --text-grid-large--line-height: 20px;
   --text-label: 12px;
   --text-label--line-height: 16px;
   --text-caption: 12px;

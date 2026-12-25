@@ -30,6 +30,7 @@ import {
   devicePreferenceStore,
   DisplayPreferenceLoader,
   type DisplayPreferences,
+  GRID_PREFERENCE_SCOPE,
   Icon,
   Menu,
   saveDisplayPreferences,
@@ -54,6 +55,16 @@ import { TopBar } from './top-bar';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-layout',
+  // WEB-035: grids on the screens below keep their choices per signed-in user on this device.
+  providers: [
+    {
+      provide: GRID_PREFERENCE_SCOPE,
+      useFactory: () => {
+        const session = inject(ShellSession);
+        return { store: devicePreferenceStore(), userId: () => session.user()?.userId ?? null };
+      },
+    },
+  ],
   host: {
     '(document:pointerdown)': 'idle.activity()',
     '(document:keydown)': 'idle.activity()',
