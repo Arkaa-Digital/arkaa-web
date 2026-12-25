@@ -134,6 +134,34 @@ test('a row checkbox toggles with the pointer in both grids', async ({ page }) =
   }
 });
 
+test('at 390 px grid cells stay on one line; a cut-short cell shows its full text', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/ui');
+  const grid = page.getByRole('table', { name: 'Example grid' });
+  await expect(grid.locator('tbody tr')).toHaveCount(20);
+  const cell = grid.locator('tbody tr').first().locator('td', { hasText: 'Test Patient 01' });
+  expect(await cell.evaluate((td) => getComputedStyle(td).whiteSpace)).toBe('nowrap');
+  const uhid = grid.locator('tbody tr').first().locator('td', { hasText: 'U-0001' });
+  // One line box for the identifier: it does not break over two lines.
+  const lines = await uhid.evaluate((td) => {
+    const range = document.createRange();
+    range.selectNodeContents(td.querySelector('[data-cell-text]') ?? td);
+    return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+  });
+  expect(lines).toBe(1);
+
+  await cell.hover();
+  await expect(cell).not.toHaveAttribute('title');
+  const handle = page.getByTestId('grid-demo').locator('[data-testid="resize-name"]');
+  await handle.focus();
+  for (let i = 0; i < 20; i++) await page.keyboard.press('ArrowLeft');
+  await page.mouse.move(0, 0);
+  await cell.hover();
+  await expect(cell).toHaveAttribute('title', 'Test Patient 01');
+});
+
 for (const width of [1440, 1280, 768, 390]) {
   test(`grid with the bulk bar and range footer, baseline at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
