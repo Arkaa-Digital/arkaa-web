@@ -1,5 +1,10 @@
 import { loadRemoteModule } from '@angular-architects/native-federation';
-import { ChangeDetectionStrategy, Component, provideZonelessChangeDetection } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  isDevMode,
+  provideZonelessChangeDetection,
+} from '@angular/core';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, RouterOutlet, type Routes } from '@angular/router';
 import {
@@ -9,7 +14,7 @@ import {
   type RemoteModule,
   runtimeConfig,
 } from '@arkaa/core';
-import { ThemeToggle, unsavedChangesGuard } from '@arkaa/ui';
+import { kitRoutes, ThemeToggle, unsavedChangesGuard } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { AdminOverview, Home, Layout, NotReady } from './src/app/core/layout';
 import {
@@ -98,6 +103,8 @@ bootstrapApplication(Shell, {
         path: 'sign-in',
         loadComponent: () => import('./src/app/core/auth').then((m) => m.SignIn),
       },
+      // WEB-032: development and demo builds only.
+      ...kitRoutes(isDevMode()).map((route) => ({ ...route, component: CatalogPage })),
       {
         path: 'ui',
         component: CatalogPage,

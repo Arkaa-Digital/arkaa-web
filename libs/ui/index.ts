@@ -17,6 +17,7 @@ export {
   type TextSize,
 } from './display-preferences';
 export { devicePreferenceStore } from './device-preference-store';
+export { kitRoutes } from './kit/kit-routes';
 export { DigitsField } from './fields/digits-field';
 export { DateAgeField, type DateAge } from './fields/date-age-field';
 export * from './fields/rules';

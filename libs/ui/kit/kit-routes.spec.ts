@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { kitRoutes } from './kit-routes';
+
+describe('kit routes', () => {
+  it('registers no /kit route in a production build', () => {
+    expect(kitRoutes(false)).toEqual([]);
+  });
+
+  it('opens the foundations page in development and demo builds', async () => {
+    const [kit] = kitRoutes(true);
+    expect(kit?.path).toBe('kit');
+    const foundations = kit?.children?.find((route) => route.path === 'foundations');
+    const component = await foundations?.loadComponent?.();
+    expect(component).toBeDefined();
+    expect(kit?.children?.[0]).toMatchObject({ path: '', redirectTo: 'foundations' });
+  });
+});
