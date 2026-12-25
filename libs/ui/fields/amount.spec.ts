@@ -23,4 +23,9 @@ describe('parseAmount', () => {
     expect(parseAmount('12a')).toBeNaN();
     expect(parseAmount('-5')).toBeNaN();
   });
+  it('refuses amounts too large to hold exactly, so no digit is silently changed', () => {
+    expect(parseAmount('9'.repeat(400))).toBeNaN();
+    expect(parseAmount('1' + '0'.repeat(13))).toBeNaN();
+    expect(parseAmount('99,99,99,99,99,999.99')).toBe(9999999999999.99);
+  });
 });
