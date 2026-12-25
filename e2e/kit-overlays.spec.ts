@@ -86,6 +86,23 @@ test('a click outside asks once something was typed; a dragged selection closes 
   await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeVisible();
 });
 
+test('Escape in a select inside a drawer closes only the list', async ({ page }) => {
+  await openOverlays(page);
+  await page.getByRole('button', { name: 'Edit Ward 3B' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Edit ward' });
+  const type = drawer.getByRole('combobox', { name: 'Ward type' });
+  await type.click();
+  const list = page.getByRole('listbox', { name: 'Ward type' });
+  await expect(list).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+  await expect(drawer).toBeVisible();
+  await expect(type).toBeFocused();
+  await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(drawer).toBeHidden();
+});
+
 test('closing a drawer returns focus to the button that opened it', async ({ page }) => {
   await openOverlays(page);
   const open = page.getByRole('button', { name: 'Edit Ward 3B' });
