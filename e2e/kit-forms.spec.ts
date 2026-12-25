@@ -164,6 +164,11 @@ test('typing "car" in a select with 40 options filters the list and Enter picks'
   await expect(list).toBeHidden();
   await expect(department).toHaveText('Cardiac surgery');
   await expect(department).toBeFocused();
+  await page.keyboard.type('onc');
+  await expect(search).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(list).toBeHidden();
+  await expect(page.getByRole('combobox', { name: 'Clinics' })).toBeFocused();
 });
 
 test('a short select moves by arrow keys and first letter, skipping disabled options', async ({
