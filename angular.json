@@ -21,6 +21,9 @@
             "development": {
               "target": "shell:esbuild:development",
               "dev": true
+            },
+            "demo": {
+              "target": "shell:esbuild:demo"
             }
           },
           "defaultConfiguration": "production"
@@ -69,12 +72,41 @@
                   "maximumWarning": "4kB",
                   "maximumError": "6kB"
                 }
-              ]
+              ],
+              "define": {
+                "ARKAA_KIT": "false"
+              }
             },
             "development": {
               "optimization": false,
               "extractLicenses": false,
-              "sourceMap": true
+              "sourceMap": true,
+              "define": {
+                "ARKAA_KIT": "true"
+              }
+            },
+            "demo": {
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "250kB",
+                  "maximumError": "300kB"
+                },
+                {
+                  "type": "anyScript",
+                  "maximumWarning": "130kB",
+                  "maximumError": "150kB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "4kB",
+                  "maximumError": "6kB"
+                }
+              ],
+              "outputPath": "dist/shell-demo",
+              "define": {
+                "ARKAA_KIT": "true"
+              }
             }
           },
           "defaultConfiguration": "production"

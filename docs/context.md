@@ -520,7 +520,9 @@ component logic. One `prefers-reduced-motion` block sets every motion token to 0
 (70 ms). The Preferences dialog (avatar menu) saves density, text size and motion per user on the
 device only (`DevicePreferenceStore`, IndexedDB key `prefs:<user-id>`); until a user saves, the
 device default applies. `DisplayPreferenceLoader` drops a read overtaken by a newer read, a save or
-a change of user. `/kit` (`kitRoutes(isDevMode())`) exists only in development builds; the
+a change of user. `/kit` exists only in development and demo builds: the build constant `ARKAA_KIT`
+(angular.json `define`; the image takes `ARKAA_BUILD=demo`) keeps it out of production, and
+`pnpm build` checks both outputs (`tools/check-kit-build.mjs`); the
 foundations page shows the tokens as they render, and `e2e/kit.spec.ts` keeps its visual baselines
 at 1440, 1280, 768 and 390 px in both densities, light and dark, so a token change fails them until
 the new baselines are approved.
