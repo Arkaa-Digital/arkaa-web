@@ -28,15 +28,18 @@ import {
   Button,
   defaultDisplayPreferences,
   devicePreferenceStore,
+  type DisplayPreferences,
   Icon,
   loadDisplayPreferences,
   Menu,
+  saveDisplayPreferences,
   type MenuItem,
   Toaster,
 } from '@arkaa/ui';
 import { filter, map } from 'rxjs';
 import { AdminHeader } from './admin-header';
 import { mediaQuery, PHONE, TABLET } from './media';
+import { PreferencesDialog } from './preferences-dialog';
 import {
   ADMIN_GROUPS,
   adminLocation,
@@ -62,6 +65,7 @@ import { TopBar } from './top-bar';
     Icon,
     Menu,
     NgComponentOutlet,
+    PreferencesDialog,
     RouterOutlet,
     SideNav,
     Toaster,
@@ -95,6 +99,8 @@ import { TopBar } from './top-bar';
         [phone]="phone()"
         (openNav)="openNav()"
         (help)="help.showModal()"
+        [densityLabel]="densityLabel()"
+        (preferences)="preferencesOpen.set(true)"
         (facility)="choose($event)"
       />
       @if (idle.warning()) {
@@ -198,6 +204,12 @@ import { TopBar } from './top-bar';
         </section>
       }
       <arkaa-toaster />
+      <arkaa-preferences-dialog
+        [(open)]="preferencesOpen"
+        [value]="display()"
+        [defaults]="displayDefaults"
+        (saved)="savePreferences($event)"
+      />
       <dialog
         #help
         aria-labelledby="shortcut-help-title"
@@ -229,6 +241,14 @@ export class Layout {
   protected readonly idle = inject(IdleSession);
   private readonly router = inject(Router);
   private readonly preferences = devicePreferenceStore();
+  private readonly touch = window.matchMedia('(pointer: coarse)').matches;
+  /** WEB-032 AC 2: the signed-in user's display choice on this device. */
+  protected readonly displayDefaults = defaultDisplayPreferences(this.touch);
+  protected readonly display = signal<DisplayPreferences>(this.displayDefaults);
+  protected readonly preferencesOpen = signal(false);
+  protected readonly densityLabel = computed(() =>
+    this.display().density === 'comfortable' ? 'Comfortable' : 'Compact',
+  );
   protected readonly error = signal('');
   protected readonly facility = this.session.facilities.current;
   private readonly remotes = inject(RemoteRegistry);
@@ -296,20 +316,29 @@ export class Layout {
   constructor() {
     void this.start();
     // WEB-032: device defaults at once (compact on pointer devices), then the user's own choice.
-    const touch = window.matchMedia('(pointer: coarse)').matches;
-    applyDisplayPreferences(document.documentElement, defaultDisplayPreferences(touch));
+    const touch = this.touch;
+    applyDisplayPreferences(document.documentElement, this.displayDefaults);
     effect(() => {
       const userId = this.session.user()?.userId;
       if (!userId) return;
-      void loadDisplayPreferences(this.preferences, userId, touch).then((prefs) =>
-        applyDisplayPreferences(document.documentElement, prefs),
-      );
+      void loadDisplayPreferences(this.preferences, userId, touch).then((prefs) => {
+        this.display.set(prefs);
+        applyDisplayPreferences(document.documentElement, prefs);
+      });
     });
     // BR-SHL-02: the idle countdown runs once a facility is chosen, and restarts per facility.
     effect(() => {
       if (this.facility()) this.idle.start();
       else this.idle.stop();
     });
+  }
+
+  /** Applies the choice at once and keeps it on this device for this user only (WEB-032 AC 2). */
+  protected savePreferences(prefs: DisplayPreferences) {
+    this.display.set(prefs);
+    applyDisplayPreferences(document.documentElement, prefs);
+    const userId = this.session.user()?.userId;
+    if (userId) void saveDisplayPreferences(this.preferences, userId, prefs).catch(() => undefined);
   }
 
   /** The phone navigation opens with focus on its close button. */

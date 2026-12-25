@@ -80,6 +80,16 @@ const THEMES: readonly { mode: ThemeMode; label: string }[] = [
           variant="quiet"
           type="button"
           class="w-full justify-start! px-2.5! font-normal!"
+          (click)="pick(preferences)"
+        >
+          <arkaa-icon name="sliders" [size]="18" />Preferences
+          <span class="ml-auto text-dense text-text-muted">{{ densityLabel() }}</span>
+        </button>
+        <button
+          arkaaButton
+          variant="quiet"
+          type="button"
+          class="w-full justify-start! px-2.5! font-normal!"
           (click)="pick(shortcuts)"
         >
           <arkaa-icon name="keyboard" [size]="18" />Keyboard shortcuts
@@ -106,6 +116,9 @@ export class AccountMenu extends Disclosure {
   readonly name = input.required<string>();
   /** Second header line, e.g. the user name and the hospital. */
   readonly detail = input('');
+  /** The chosen density, shown beside Preferences (DOC-009). */
+  readonly densityLabel = input('');
+  readonly preferences = output();
   readonly shortcuts = output();
   readonly signOut = output();
 

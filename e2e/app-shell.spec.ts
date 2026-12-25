@@ -117,6 +117,45 @@ test('the shell has no serious or critical accessibility violations', async ({ p
 /** Same tolerance as the catalog baselines: font anti-aliasing differs slightly between hosts. */
 const SHOT = { animations: 'disabled', maxDiffPixelRatio: 0.02 } as const;
 
+test('Preferences keeps Comfortable and Large for the user after a reload (WEB-032 AC 2)', async ({
+  page,
+}) => {
+  await signIn(page, 'tenant-admin');
+  const size = (selector: string, property: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property);
+  expect(await size('html', '--size-topbar')).toBe('48px');
+
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page
+    .getByRole('region', { name: 'Account' })
+    .getByRole('button', { name: /Preferences/ })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Preferences' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('radio', { name: 'Comfortable' }).click();
+  await dialog.getByRole('radio', { name: 'Large' }).click();
+  await expect(dialog.getByRole('radio', { name: 'Large' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('html')).toHaveClass(/arkaa-comfortable/);
+
+  await page.reload();
+  const welcome = page.getByRole('heading', { name: 'Welcome, tenant-admin' });
+  const picker = page.getByRole('button', { name: 'Main Hospital' });
+  await expect(welcome.or(picker).first()).toBeVisible();
+  if (!(await welcome.isVisible())) await picker.click();
+  await expect(page.locator('html')).toHaveClass(/arkaa-comfortable/);
+  await expect(page.locator('html')).toHaveClass(/arkaa-text-large/);
+  expect(await size('html', '--size-topbar')).toBe('56px');
+  expect(await size('.text-body', 'font-size')).toBe('15px');
+});
+
 for (const [width, height] of [
   [1440, 900],
   [768, 900],

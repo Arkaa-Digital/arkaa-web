@@ -119,6 +119,8 @@ import { Notifications } from './notifications';
       <arkaa-account-menu
         [name]="session.displayName()"
         [detail]="accountDetail()"
+        [densityLabel]="densityLabel()"
+        (preferences)="preferences.emit()"
         (shortcuts)="help.emit()"
         (signOut)="session.signOut()"
       />
@@ -146,6 +148,8 @@ export class TopBar {
   readonly phone = input(false);
   readonly openNav = output();
   readonly help = output();
+  readonly preferences = output();
+  readonly densityLabel = input('');
   /** The facility the user picked in the switcher. */
   readonly facility = output<string>();
 
