@@ -593,3 +593,13 @@ zone, `timeZone`, default Asia/Kolkata), CSV amounts with Indian
 grouping, formulas neutralised and masked values as the service sent them. `InMemoryExportAuditApi`
 serves the gallery and tests until WEB-037; `workerBuilder` builds the file in a Web Worker. The
 export menu, progress and the `CrudPage` template follow in part 2.
+
+WEB-036 record actions (standard 04 §6, build documents §3.4): `saveOutcome(save)` in
+`libs/ui/record/record-actions.ts` turns a create or update call into what the drawer shows:
+saved; invalid with server field messages keyed by control name (JSON pointers use their last
+part, first message per field) and the form message; conflict with the service text and "Reload to
+see the changes." (the input is kept); or one safe message (never raw error text).
+`afterSave(mode, andAnother)` clears the form only for Save and add another on Add.
+`deactivateWithUndo` deactivates after the screen's confirmation, reloads, and shows "<Name>
+deactivated" with the 8 s Undo that reactivates once; a failed deactivation shows the service
+message without Undo, and a failed Undo says so and leaves the record deactivated.
