@@ -526,3 +526,16 @@ a change of user. `/kit` exists only in development and demo builds: the build c
 foundations page shows the tokens as they render, and `e2e/kit.spec.ts` keeps its visual baselines
 at 1440, 1280, 768 and 390 px in both densities, light and dark, so a token change fails them until
 the new baselines are approved.
+
+WEB-033 part 1 (standard 04 §4) gives every `arkaaInput` control the designed states through
+`controlClasses()` in `libs/ui/form/field.ts`: density control height, 6 px radius, hover border,
+focus as primary border plus a 3 px soft ring drawn with `box-shadow` in 120 ms (the global
+`:focus-visible` outline skips `.arkaa-control`, so nothing shifts), an error border and ring,
+muted disabled and a borderless read-only (`readonly`) with the same box. Field labels use the
+`label` type token and the error line carries an icon. `arkaa-date-input` shows DD-MM-YYYY, masks
+typed digits (`05122026` reads `05-12-2026`), opens a CDK overlay calendar (Alt+Down, arrows,
+PageUp/PageDown, Enter, Escape, Today) and holds an ISO date; an incomplete or impossible date is
+the `date` error. `arkaaAmount` on an input holds rupees as a number and shows Indian grouping
+(`12,34,567.50`) once the user leaves it; more than two decimals is the `amount` error. The
+gallery page `/kit/forms` shows each state; `e2e/kit-forms.spec.ts` checks the criteria and keeps
+its baselines. Select, search field, choice controls and buttons follow in part 2.

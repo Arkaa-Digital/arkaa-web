@@ -16,6 +16,11 @@ export function kitRoutes(enabled: boolean): Routes {
           path: 'foundations',
           loadComponent: () => import('./kit-foundations').then((kit) => kit.KitFoundations),
         },
+        {
+          path: 'forms',
+          title: 'Form controls',
+          loadComponent: () => import('./kit-forms').then((kit) => kit.KitForms),
+        },
       ],
     },
   ];

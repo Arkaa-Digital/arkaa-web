@@ -14,4 +14,10 @@ describe('kit routes', () => {
     expect(component).toBeDefined();
     expect(kit?.children?.[0]).toMatchObject({ path: '', redirectTo: 'foundations' });
   });
+
+  it('opens the form controls page (WEB-033)', async () => {
+    const [kit] = kitRoutes(true);
+    const forms = kit?.children?.find((route) => route.path === 'forms');
+    expect(await forms?.loadComponent?.()).toBeDefined();
+  });
 });
