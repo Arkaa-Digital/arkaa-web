@@ -109,126 +109,125 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               Clear
             </button>
           </div>
-        } @else {
-          <div class="flex flex-wrap items-end gap-2" role="search">
-            @if (inlineSearch()) {
+        }
+        <div class="flex flex-wrap items-end gap-2" role="search" [style.display]="bulk() ? 'none' : null">
+          @if (inlineSearch()) {
+            <select
+              class="min-h-10 rounded border border-border bg-surface px-2"
+              aria-label="Search by"
+              (change)="searchType.set($any($event.target).value)"
+            >
+              @for (type of searchTypes(); track type.code) {
+                <option [value]="type.code">{{ type.label }}</option>
+              }
+            </select>
+            <span class="relative inline-flex min-w-64 items-center">
+              <arkaa-icon
+                name="search"
+                [size]="16"
+                class="pointer-events-none absolute left-2 text-text-muted"
+              />
+              <input
+                #search
+                type="search"
+                class="min-h-10 w-full rounded border border-border bg-surface pr-2 pl-8"
+                [attr.aria-label]="'Search ' + label()"
+                [placeholder]="searchPlaceholder()"
+                (input)="typed($any($event.target).value)"
+              />
+            </span>
+            <ng-content select="[table-toolbar]" />
+          } @else {
+            <label class="grid gap-1 text-caption font-medium">
+              Search by
               <select
                 class="min-h-10 rounded border border-border bg-surface px-2"
-                aria-label="Search by"
                 (change)="searchType.set($any($event.target).value)"
               >
                 @for (type of searchTypes(); track type.code) {
                   <option [value]="type.code">{{ type.label }}</option>
                 }
               </select>
-              <span class="relative inline-flex min-w-64 items-center">
-                <arkaa-icon
-                  name="search"
-                  [size]="16"
-                  class="pointer-events-none absolute left-2 text-text-muted"
-                />
-                <input
-                  #search
-                  type="search"
-                  class="min-h-10 w-full rounded border border-border bg-surface pr-2 pl-8"
-                  [attr.aria-label]="'Search ' + label()"
-                  [placeholder]="searchPlaceholder()"
-                  (input)="typed($any($event.target).value)"
-                />
-              </span>
-              <ng-content select="[table-toolbar]" />
-            } @else {
-              <label class="grid gap-1 text-caption font-medium">
-                Search by
-                <select
-                  class="min-h-10 rounded border border-border bg-surface px-2"
-                  (change)="searchType.set($any($event.target).value)"
-                >
-                  @for (type of searchTypes(); track type.code) {
-                    <option [value]="type.code">{{ type.label }}</option>
-                  }
-                </select>
-              </label>
-              <label class="grid gap-1 text-caption font-medium">
-                Search
-                <input
-                  #search
-                  type="search"
-                  class="min-h-10 rounded border border-border bg-surface px-2"
-                  placeholder="Press / to search"
-                  (input)="typed($any($event.target).value)"
-                />
-              </label>
-            }
-            @for (filter of filters(); track filter.key) {
-              <label class="grid gap-1 text-caption font-medium">
-                {{ filter.label }}
-                <select
-                  class="min-h-10 rounded border border-border bg-surface px-2"
-                  (change)="setFilter(filter.key, $any($event.target).value)"
-                >
-                  <option value="">All</option>
-                  @for (option of filter.options; track option.code) {
-                    <option [value]="option.code">{{ option.label }}</option>
-                  }
-                </select>
-              </label>
-            }
-            @if (canExport()) {
-              <div class="ml-auto flex gap-2">
-                <button arkaaButton variant="secondary" type="button" (click)="export('csv')">
-                  <arkaa-icon name="download" [size]="16" /> Export CSV
-                </button>
-                <button arkaaButton variant="secondary" type="button" (click)="export('xlsx')">
-                  <arkaa-icon name="download" [size]="16" /> Export XLSX
-                </button>
-              </div>
-            }
-            <arkaa-menu
-              label="Columns"
-              variant="ghost"
-              align="end"
-              [class.ml-auto]="!canExport()"
-              [items]="columnItems()"
-              (selected)="toggleColumn($event)"
-            />
-            <button
-              arkaaButton
-              variant="ghost"
-              type="button"
-              [attr.aria-pressed]="compact()"
-              (click)="toggleDensity()"
-            >
-              {{ compact() ? 'Comfortable rows' : 'Compact rows' }}
-            </button>
-            @if (gridId()) {
-              <span class="inline-flex" role="group" aria-label="Text size">
-                <button
-                  arkaaButton
-                  variant="ghost"
-                  type="button"
-                  aria-label="Smaller text"
-                  data-testid="grid-text-smaller"
-                  [disabled]="textStep() === -1"
-                  (click)="stepText(-1)"
-                >
-                  A-
-                </button>
-                <button
-                  arkaaButton
-                  variant="ghost"
-                  type="button"
-                  aria-label="Larger text"
-                  data-testid="grid-text-larger"
-                  [disabled]="textStep() === 1"
-                  (click)="stepText(1)"
-                >
-                  A+
-                </button>
-              </span>
-            }
-          </div>
-        }
+            </label>
+            <label class="grid gap-1 text-caption font-medium">
+              Search
+              <input
+                #search
+                type="search"
+                class="min-h-10 rounded border border-border bg-surface px-2"
+                placeholder="Press / to search"
+                (input)="typed($any($event.target).value)"
+              />
+            </label>
+          }
+          @for (filter of filters(); track filter.key) {
+            <label class="grid gap-1 text-caption font-medium">
+              {{ filter.label }}
+              <select
+                class="min-h-10 rounded border border-border bg-surface px-2"
+                (change)="setFilter(filter.key, $any($event.target).value)"
+              >
+                <option value="">All</option>
+                @for (option of filter.options; track option.code) {
+                  <option [value]="option.code">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+          }
+          @if (canExport()) {
+            <div class="ml-auto flex gap-2">
+              <button arkaaButton variant="secondary" type="button" (click)="export('csv')">
+                <arkaa-icon name="download" [size]="16" /> Export CSV
+              </button>
+              <button arkaaButton variant="secondary" type="button" (click)="export('xlsx')">
+                <arkaa-icon name="download" [size]="16" /> Export XLSX
+              </button>
+            </div>
+          }
+          <arkaa-menu
+            label="Columns"
+            variant="ghost"
+            align="end"
+            [class.ml-auto]="!canExport()"
+            [items]="columnItems()"
+            (selected)="toggleColumn($event)"
+          />
+          <button
+            arkaaButton
+            variant="ghost"
+            type="button"
+            [attr.aria-pressed]="compact()"
+            (click)="toggleDensity()"
+          >
+            {{ compact() ? 'Comfortable rows' : 'Compact rows' }}
+          </button>
+          @if (gridId()) {
+            <span class="inline-flex" role="group" aria-label="Text size">
+              <button
+                arkaaButton
+                variant="ghost"
+                type="button"
+                aria-label="Smaller text"
+                data-testid="grid-text-smaller"
+                [disabled]="textStep() === -1"
+                (click)="stepText(-1)"
+              >
+                A-
+              </button>
+              <button
+                arkaaButton
+                variant="ghost"
+                type="button"
+                aria-label="Larger text"
+                data-testid="grid-text-larger"
+                [disabled]="textStep() === 1"
+                (click)="stepText(1)"
+              >
+                A+
+              </button>
+            </span>
+          }
+        </div>
         <p class="text-caption text-text-muted" aria-live="polite">{{ summary() }}</p>
       }
       <ng-template #headRow>
