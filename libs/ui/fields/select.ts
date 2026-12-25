@@ -17,6 +17,7 @@ import {
 import { type ControlValueAccessor, NgControl } from '@angular/forms';
 import { Field, controlClasses, followControl } from '../form/field';
 import { Icon } from '../primitives/icon';
+import { POPOVER_MOTION } from '../primitives/motion';
 import { menuIndex, typeahead } from '../primitives/menu-keys';
 import {
   SEARCH_ABOVE,
@@ -101,6 +102,7 @@ const printable = (event: KeyboardEvent) =>
     >
       <div
         class="w-full rounded-card border border-border bg-surface p-1 text-body text-text shadow-raised"
+        [class]="motion"
       >
         @if (searchable()) {
           <input
@@ -171,6 +173,7 @@ export class Select implements ControlValueAccessor {
 
   protected readonly listId = `arkaa-select-${nextId++}`;
   protected readonly positions = BELOW;
+  protected readonly motion = POPOVER_MOTION;
   protected readonly triggerClasses =
     `${controlClasses('input')} relative flex cursor-pointer items-center gap-1 pr-8 text-left ` +
     'aria-disabled:cursor-not-allowed aria-disabled:bg-surface-muted aria-disabled:text-text-subtle';
