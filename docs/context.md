@@ -589,3 +589,13 @@ Changed, Deactivated, Reactivated, Deleted, Printed, Exported or Signed, changed
 "Name: old -> new", a masked field only as "Mobile changed", Import and System labels and the
 reason. Views, sign-ins and emergency access are not History tab entries (audit log only).
 `recordFooter` writes "Created by A on ... · Last changed by B on ...".
+
+WEB-036 record actions (standard 04 §6, build documents §3.4): `saveOutcome(save)` in
+`libs/ui/record/record-actions.ts` turns a create or update call into what the drawer shows:
+saved; invalid with server field messages keyed by control name (JSON pointers use their last
+part, first message per field) and the form message; conflict with the service text and "Reload to
+see the changes." (the input is kept); or one safe message (never raw error text).
+`afterSave(mode, andAnother)` clears the form only for Save and add another on Add.
+`deactivateWithUndo` deactivates after the screen's confirmation, reloads, and shows "<Name>
+deactivated" with the 8 s Undo that reactivates once; a failed deactivation shows the service
+message without Undo, and a failed Undo says so and leaves the record deactivated.
