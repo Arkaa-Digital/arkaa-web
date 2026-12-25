@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
+import { readyForBaseline, shot } from './visual';
 
 // WEB-035 acceptance criteria 2-4 on the catalog grid (gridId "ui-grid-demo", synthetic rows).
 
@@ -140,6 +141,7 @@ for (const width of [1440, 1280, 768, 390]) {
     const demo = page.getByTestId('grid-demo');
     const rows = page.getByRole('table', { name: 'Example grid' }).locator('tbody tr');
     await expect(rows).toHaveCount(20);
+    await readyForBaseline(page);
     await rows.first().focus();
     for (let i = 0; i < 3; i++) {
       if (i) await page.keyboard.press('ArrowDown');
@@ -148,9 +150,6 @@ for (const width of [1440, 1280, 768, 390]) {
     await expect(demo.getByTestId('grid-bulk-bar')).toContainText('3 selected');
     await demo.scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
-    await expect(demo).toHaveScreenshot(`grid-bulk-${width}.png`, {
-      animations: 'disabled',
-      caret: 'hide',
-    });
+    await expect(demo).toHaveScreenshot(`grid-bulk-${width}.png`, shot(page));
   });
 }
