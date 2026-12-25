@@ -180,3 +180,21 @@ for (const [width, height] of [
     await expect(page).toHaveScreenshot(`administration-panel-${width}.png`, SHOT);
   });
 }
+
+for (const [width, height] of [
+  [1440, 900],
+  [768, 900],
+  [390, 844],
+] as const) {
+  test(`Preferences dialog visual baseline at ${width} px (DOC-009 01b)`, async ({ page }) => {
+    await signIn(page, 'tenant-admin', width, height);
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page
+      .getByRole('region', { name: 'Account' })
+      .getByRole('button', { name: /Preferences/ })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Preferences' })).toBeVisible();
+    await expect(page).toHaveScreenshot(`preferences-${width}.png`, SHOT);
+  });
+}
