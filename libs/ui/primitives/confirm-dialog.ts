@@ -69,6 +69,14 @@ export class ConfirmDialog {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
+    // Read on the dialog itself (the native modal holds focus), before any host listens on window.
+    let listening = false;
+    effect(() => {
+      const dialog = this.dialog().nativeElement;
+      if (listening) return;
+      listening = true;
+      dialog.addEventListener('keydown', (event) => this.escapeKey(event));
+    });
     effect(() => {
       const dialog = this.dialog().nativeElement;
       if (this.open() && !dialog.open) dialog.showModal();
@@ -87,11 +95,18 @@ export class ConfirmDialog {
   }
 
   /**
-   * Escape closes at once rather than on the browser's later close event, so a host that reads the
-   * next Escape straight away (the drawer asking again) sees the confirmation closed.
+   * Escape is taken at the key press and closes at once, rather than through the browser's close
+   * request and its later close event: the browser stops raising that request after repeated
+   * presses, and a host that reads the next Escape straight away (the drawer asking again) has to
+   * see the confirmation closed.
    */
+  protected escapeKey(event: KeyboardEvent) {
+    if (event.key === 'Escape' && !event.defaultPrevented) this.escape(event);
+  }
+
   protected escape(event: Event) {
     event.preventDefault();
+    if (!this.dialog().nativeElement.open) return;
     this.closedByEscape = true;
     this.open.set(false);
     this.dialog().nativeElement.close();
