@@ -110,7 +110,11 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
             </button>
           </div>
         }
-        <div class="flex flex-wrap items-end gap-2" role="search" [style.display]="bulk() ? 'none' : null">
+        <div
+          class="flex flex-wrap items-end gap-2"
+          role="search"
+          [style.display]="bulk() ? 'none' : null"
+        >
           @if (inlineSearch()) {
             <select
               class="min-h-10 rounded border border-border bg-surface px-2"
