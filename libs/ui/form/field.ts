@@ -25,7 +25,7 @@ let nextId = 0;
   imports: [Icon],
   host: { class: 'grid gap-1 content-start' },
   template: `
-    <label [for]="id" class="text-label font-medium text-text">
+    <label [id]="id + '-label'" [for]="id" class="text-label font-medium text-text">
       {{ label() }}
       @if (required()) {
         <span aria-hidden="true" class="text-error">*</span>

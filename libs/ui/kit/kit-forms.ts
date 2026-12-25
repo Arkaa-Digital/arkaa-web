@@ -2,8 +2,54 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AmountInput } from '../fields/amount-input';
 import { DateInput } from '../fields/date-input';
+import { Select } from '../fields/select';
+import type { SelectOption } from '../fields/select-options';
 import { Field, FieldInput } from '../form/field';
 import { PageHeader } from '../primitives/page-header';
+
+/** Forty sample departments: more than ten, so the list offers a search box. */
+const DEPARTMENTS = [
+  'Accident and emergency',
+  'Anaesthesiology',
+  'Audiology',
+  'Biochemistry',
+  'Cardiac surgery',
+  'Cardiology',
+  'Dental',
+  'Dermatology',
+  'Dietetics',
+  'Endocrinology',
+  'Gastroenterology',
+  'General medicine',
+  'General surgery',
+  'Geriatrics',
+  'Gynaecology',
+  'Haematology',
+  'Infectious diseases',
+  'Intensive care',
+  'Microbiology',
+  'Nephrology',
+  'Neurology',
+  'Neurosurgery',
+  'Nuclear medicine',
+  'Obstetrics',
+  'Oncology',
+  'Ophthalmology',
+  'Orthopaedics',
+  'Otorhinolaryngology',
+  'Paediatric cardiology',
+  'Paediatrics',
+  'Pathology',
+  'Physical medicine',
+  'Plastic surgery',
+  'Psychiatry',
+  'Pulmonology',
+  'Radiology',
+  'Rheumatology',
+  'Transfusion medicine',
+  'Urology',
+  'Vascular surgery',
+];
 
 /**
  * WEB-033 `/kit/forms`: the text controls, amount and date field in every designed state
@@ -12,7 +58,7 @@ import { PageHeader } from '../primitives/page-header';
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-kit-forms',
-  imports: [ReactiveFormsModule, PageHeader, Field, FieldInput, AmountInput, DateInput],
+  imports: [ReactiveFormsModule, PageHeader, Field, FieldInput, AmountInput, DateInput, Select],
   template: `
     <arkaa-page-header title="Form controls" />
     <form [formGroup]="form" class="grid max-w-[1080px] gap-8" (submit)="$event.preventDefault()">
@@ -57,6 +103,25 @@ import { PageHeader } from '../primitives/page-header';
           </arkaa-field>
         </div>
       </section>
+      <section aria-labelledby="kit-select">
+        <h2 id="kit-select" class="mb-3 text-section font-semibold">Select</h2>
+        <div
+          class="grid gap-x-(--space-field-x) gap-y-(--space-field-y) sm:grid-cols-2 xl:grid-cols-3"
+        >
+          <arkaa-field label="Gender">
+            <arkaa-select formControlName="gender" [options]="genders" />
+          </arkaa-field>
+          <arkaa-field label="Department" hint="Type to search">
+            <arkaa-select formControlName="department" [options]="departments" />
+          </arkaa-field>
+          <arkaa-field label="Clinics">
+            <arkaa-select formControlName="clinics" [options]="clinics" [multiple]="true" />
+          </arkaa-field>
+          <arkaa-field label="Select, disabled">
+            <arkaa-select formControlName="selectDisabled" [options]="genders" />
+          </arkaa-field>
+        </div>
+      </section>
       <section aria-labelledby="kit-textarea">
         <h2 id="kit-textarea" class="mb-3 text-section font-semibold">Text area</h2>
         <div class="grid gap-x-(--space-field-x) gap-y-(--space-field-y) sm:grid-cols-2">
@@ -80,7 +145,27 @@ export class KitForms {
     date: new FormControl<string | null>(null, Validators.required),
     dateReadonly: new FormControl<string | null>('2026-12-05'),
     notes: new FormControl(''),
+    gender: new FormControl<string | null>(null),
+    department: new FormControl<string | null>('cardiology'),
+    clinics: new FormControl<string[]>(['general', 'dental']),
+    selectDisabled: new FormControl<string | null>({ value: 'female', disabled: true }),
   });
+  protected readonly genders: SelectOption[] = [
+    { value: 'female', label: 'Female' },
+    { value: 'male', label: 'Male' },
+    { value: 'other', label: 'Other' },
+    { value: 'unknown', label: 'Not known', disabled: true },
+  ];
+  protected readonly departments: SelectOption[] = DEPARTMENTS.map((label) => ({
+    value: label.toLocaleLowerCase().replace(/[^a-z]+/g, '-'),
+    label,
+  }));
+  protected readonly clinics: SelectOption[] = [
+    { value: 'general', label: 'General medicine' },
+    { value: 'dental', label: 'Dental' },
+    { value: 'eye', label: 'Eye' },
+    { value: 'skin', label: 'Skin' },
+  ];
 
   constructor() {
     // The gallery shows the error state as a user sees it after leaving the field empty.

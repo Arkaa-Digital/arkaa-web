@@ -538,4 +538,8 @@ PageUp/PageDown, Enter, Escape, Today) and holds an ISO date; an incomplete or i
 the `date` error. `arkaaAmount` on an input holds rupees as a number and shows Indian grouping
 (`12,34,567.50`) once the user leaves it; more than two decimals is the `amount` error. The
 gallery page `/kit/forms` shows each state; `e2e/kit-forms.spec.ts` checks the criteria and keeps
-its baselines. Select, search field, choice controls and buttons follow in part 2.
+its baselines. `arkaa-select` is a select-only combobox over a CDK overlay listbox (32 px
+options, eight visible, type-ahead, disabled options skipped); above ten options a search box
+inside the list filters by label (labels starting with the text first) and takes keys typed on the
+closed select; `multiple` holds a list and shows chips, Backspace removes the last. The value is the
+option's `value`, null or a list. Search field, choice controls and buttons follow in part 3.

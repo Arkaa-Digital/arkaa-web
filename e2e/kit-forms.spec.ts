@@ -136,6 +136,67 @@ test('controls follow the density: 32 px compact, 36 px comfortable', async ({ p
   expect((await page.getByLabel('Filled', { exact: true }).boundingBox())?.height).toBe(36);
 });
 
+test('typing "car" in a select with 40 options filters the list and Enter picks', async ({
+  page,
+}) => {
+  await openForms(page);
+  const department = page.getByRole('combobox', { name: 'Department' });
+  await expect(department).toHaveText('Cardiology');
+  await department.focus();
+  await page.keyboard.type('car');
+  const search = page.getByRole('combobox', { name: 'Search department' });
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('car');
+  const list = page.getByRole('listbox', { name: 'Department' });
+  await expect(list.getByRole('option')).toHaveText([
+    'Cardiac surgery',
+    'Cardiology',
+    'Intensive care',
+    'Paediatric cardiology',
+  ]);
+  await expect(list.getByRole('option').first()).toHaveCSS('height', '32px');
+  await page.keyboard.press('Enter');
+  await expect(list).toBeHidden();
+  await expect(department).toHaveText('Cardiac surgery');
+  await expect(department).toBeFocused();
+});
+
+test('a short select moves by arrow keys and first letter, skipping disabled options', async ({
+  page,
+}) => {
+  await openForms(page);
+  const gender = page.getByRole('combobox', { name: 'Gender' });
+  await gender.click();
+  const list = page.getByRole('listbox', { name: 'Gender' });
+  await expect(list.getByRole('option')).toHaveCount(4);
+  await expect(page.getByRole('combobox', { name: 'Search gender' })).toHaveCount(0);
+  await page.keyboard.press('o');
+  await page.keyboard.press('Enter');
+  await expect(gender).toHaveText('Other');
+  await page.keyboard.press('ArrowDown');
+  await expect(list.getByRole('option', { name: 'Not known' })).toHaveAttribute(
+    'aria-disabled',
+    'true',
+  );
+  // Other is the last enabled option: the next one down skips Not known and wraps to Female.
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(gender).toHaveText('Female');
+});
+
+test('a multi-select shows its choices as chips and toggles them', async ({ page }) => {
+  await openForms(page);
+  const clinics = page.getByRole('combobox', { name: 'Clinics' });
+  await expect(clinics).toHaveText(/General medicine\s*Dental/);
+  await clinics.click();
+  const list = page.getByRole('listbox', { name: 'Clinics' });
+  await expect(list).toHaveAttribute('aria-multiselectable', 'true');
+  await list.getByRole('option', { name: 'Eye' }).click();
+  await list.getByRole('option', { name: 'Dental' }).click();
+  await page.keyboard.press('Escape');
+  await expect(clinics).toHaveText(/General medicine\s*Eye/);
+});
+
 for (const theme of ['light', 'dark']) {
   test(`every control state meets WCAG 2.2 AA in the ${theme} theme`, async ({ page }) => {
     await openForms(page, ['arkaa-compact', ...(theme === 'dark' ? ['arkaa-dark'] : [])]);
@@ -166,3 +227,14 @@ for (const [width, density, theme] of BASELINES) {
     });
   });
 }
+
+test('select list baseline, open with a search at 1440 px', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openForms(page);
+  await page.getByRole('combobox', { name: 'Department' }).focus();
+  await page.keyboard.type('car');
+  await expect(page.getByRole('listbox', { name: 'Department' }).getByRole('option')).toHaveCount(
+    4,
+  );
+  await expect(page).toHaveScreenshot('forms-select-open-1440.png', shot(page));
+});

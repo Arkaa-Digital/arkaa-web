@@ -24,6 +24,8 @@ export { DateAgeField, type DateAge } from './fields/date-age-field';
 export { DateInput } from './fields/date-input';
 export { displayDate, isoFromDisplay } from './fields/date-text';
 export { AmountInput } from './fields/amount-input';
+export { Select } from './fields/select';
+export { type SelectOption, filterOptions } from './fields/select-options';
 export { formatAmount, parseAmount } from './fields/amount';
 export * from './fields/rules';
 export { FileRepeater, type DocumentRow } from './fields/file-repeater';
