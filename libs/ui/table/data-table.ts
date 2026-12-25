@@ -335,7 +335,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           (keydown)="onRowKey($event, i, row)"
           (focus)="active.set(i)"
           (dblclick)="open.emit(row)"
-          (click)="single() && selectable() && choose(row)"
+          (click)="rowClick(row)"
         >
           @if (selectable() && single()) {
             <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
@@ -861,6 +861,14 @@ export class DataTable<T extends object> {
 
   protected clearSelection() {
     this.setSelection(new Set());
+  }
+
+  /**
+   * A row click chooses in single-select lists. It returns nothing on purpose: a handler that
+   * returns false cancels the click, which stopped row checkboxes toggling with the pointer.
+   */
+  protected rowClick(row: T): void {
+    if (this.single() && this.selectable()) this.choose(row);
   }
 
   protected choose(row: T) {

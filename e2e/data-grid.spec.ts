@@ -118,3 +118,17 @@ test('with two grids on a page, / focuses the search of the grid in use, else th
   await page.keyboard.press('/');
   await expect(second).toBeFocused();
 });
+
+test('a row checkbox toggles with the pointer in both grids', async ({ page }) => {
+  await page.goto('/ui');
+  for (const name of ['Example patients', 'Example grid']) {
+    const row = page.getByRole('table', { name }).locator('tbody tr').first();
+    await expect(row).toBeVisible();
+    const box = row.getByRole('checkbox');
+    await box.click();
+    await expect(box).toBeChecked();
+    await expect(row).toHaveAttribute('aria-selected', 'true');
+    await box.click();
+    await expect(box).not.toBeChecked();
+  }
+});
