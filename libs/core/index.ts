@@ -282,6 +282,9 @@ export * from './patient-directory-http';
 export * from './patient-documents';
 export * from './patient-documents-http';
 export { HttpIdentitySettingsApi } from './identity-settings-http';
+export { HttpIdentityProvidersApi } from './identity-providers-http';
+export { HttpUserApi } from './users-http';
+export * from './identity-providers';
 export {
   type FacilitySelection,
   FacilitySelectionError,
@@ -293,6 +296,7 @@ export {
   IdentitySettingsApi,
   IdentitySettingsError,
   InMemoryIdentitySettingsApi,
+  NO_SIGN_IN,
   PASSWORD_LIMITS,
   validateIdentitySettings,
   type IdentityChange,

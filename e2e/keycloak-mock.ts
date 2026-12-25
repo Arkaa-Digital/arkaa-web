@@ -145,7 +145,9 @@ export async function mockSession(page: Page, role: string): Promise<void> {
             ? ['HUB.S04.VIEW', 'PAT.PATIENT.READ', 'PAT.PATIENT.CREATE', 'PAT.CARD.PRINT']
             : role === 'medical-records'
               ? ['HUB.S04.VIEW', 'PAT.PATIENT.READ', 'PAT.PATIENT.IMPORT']
-              : ['HUB.S04.VIEW'],
+              : role === 'identity-viewer'
+                ? ['HUB.S04.VIEW', 'ADMIN.IDENTITY.READ']
+                : ['HUB.S04.VIEW'],
         licensedModules: ['TEN', 'IAM', 'CFG', 'MDM', 'HUB', 'TPL', 'PAT'],
       },
     });

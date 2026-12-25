@@ -12,7 +12,8 @@ export interface UserSummary {
   roles: string[];
   /** Facilities the user is assigned to. */
   facilityIds: string[];
-  lastLogin: string | null;
+  /** Null: never signed in; undefined: not known (the live directory keeps no sign-in time). */
+  lastLogin: string | null | undefined;
   /** When the account was locked after repeated failed sign-in attempts (LOCKED only). */
   lockedAt?: string | null;
 }
@@ -39,7 +40,17 @@ export type UserErrorCode =
   | 'invalid-email'
   | 'duplicate-email'
   | 'duplicate-login'
-  | 'not-allowed';
+  | 'not-allowed'
+  /** Live service: the account directory did not answer; nothing was changed. */
+  | 'unavailable'
+  /** Live service: a status filter over too many users; narrow the search text. */
+  | 'narrow-search'
+  /** Live service: an administrator cannot disable their own account. */
+  | 'self-disable'
+  /** Live service: the account is disabled but its open sessions could not be ended. */
+  | 'sessions-not-ended'
+  /** Live service: the account exists but its setup did not finish; it is left disabled. */
+  | 'created-incomplete';
 
 /** Account actions on the Users screen (DOC-007 04c and 04d). */
 export type AccountAction =

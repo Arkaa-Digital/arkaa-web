@@ -68,6 +68,13 @@ const ERRORS: Record<UserErrorCode, string> = {
   'duplicate-login': 'A user with this sign-in name already exists',
   'no-name': 'Enter a name',
   'not-allowed': 'This action is not available for the user right now',
+  unavailable: 'The sign-in service could not be reached. Nothing was changed; try again.',
+  'narrow-search': 'Too many users to filter by this status; narrow the search text',
+  'self-disable': 'You cannot disable your own account',
+  'sessions-not-ended':
+    'The account is disabled, but its open sessions could not be ended. Disable it again to end them.',
+  'created-incomplete':
+    'The account was created but its setup did not finish; it is left disabled. Enable it and send a password reset.',
 };
 
 /** The form field that an invite error belongs to. */
@@ -357,7 +364,13 @@ export class Users {
     try {
       const user = await this.store.invite(this.invite.getRawValue());
       this.inviting.set(false);
-      this.toasts.show('success', `Invitation sent to ${user.email}`);
+      // On the live service an account is created without access; say so, never drop it silently.
+      this.toasts.show(
+        'success',
+        user.roles.length
+          ? `Invitation sent to ${user.email}`
+          : `Account created and set-password e-mail sent to ${user.email}. Assign a role and facility before ${user.name} can sign in.`,
+      );
       this.table()?.reload();
     } catch (e) {
       const code = e instanceof UserError ? e.code : null;
