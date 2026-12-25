@@ -52,4 +52,15 @@ describe('Toasts', () => {
     toasts.undo(first.id);
     expect(undo).not.toHaveBeenCalled();
   });
+
+  it('keeps an error toast but ends its Undo after 8 s', () => {
+    const toasts = new Toasts();
+    const undo = vi.fn();
+    const toast = toasts.show('error', 'Could not finish the import', { undo });
+    vi.advanceTimersByTime(8000);
+    expect(toasts.items()).toHaveLength(1);
+    expect(toasts.items()[0]?.undo).toBe(false);
+    toasts.undo(toast.id);
+    expect(undo).not.toHaveBeenCalled();
+  });
 });

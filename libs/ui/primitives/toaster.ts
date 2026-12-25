@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, Injectable, inject, signal } from '@angular/core';
 import { Button } from './button';
 import { Icon } from './icon';
-import { type Toast, ToastQueue, type ToastTone } from './toast-queue';
+import { type Toast, ToastQueue, type ToastTone, UNDO_WINDOW } from './toast-queue';
 
 export interface ToastOptions {
   /** Offers Undo for 8 seconds; the callback runs at most once. */
@@ -24,6 +24,8 @@ export class Toasts {
     this.sync();
     const timeout = ToastQueue.timeout(tone, !!options.undo);
     if (timeout !== null) setTimeout(() => this.dismiss(toast.id), timeout);
+    // An error toast stays until closed, but its Undo still ends after 8 s.
+    if (options.undo && timeout === null) setTimeout(() => this.expireUndo(toast.id), UNDO_WINDOW);
     return toast;
   }
 
@@ -32,6 +34,12 @@ export class Toasts {
     const run = this.undos.get(id);
     this.dismiss(id);
     run?.();
+  }
+
+  private expireUndo(id: number) {
+    this.undos.delete(id);
+    this.queue.items = this.queue.items.map((t) => (t.id === id ? { ...t, undo: false } : t));
+    this.sync();
   }
 
   dismiss(id: number) {
