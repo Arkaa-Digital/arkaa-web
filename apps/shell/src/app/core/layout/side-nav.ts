@@ -18,7 +18,7 @@ import type { NavItem } from './navigation';
         @for (item of items(); track item.route) {
           <li>
             <a
-              class="flex min-h-[38px] items-center gap-2.5 rounded-lg px-3 text-text no-underline hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-primary"
+              class="flex h-(--size-nav-item) items-center gap-2.5 rounded-lg px-3 text-text no-underline hover:bg-row-hover focus-visible:outline-2 focus-visible:outline-primary"
               [class.justify-center]="compact()"
               [attr.title]="compact() ? item.label : null"
               [routerLink]="item.route"

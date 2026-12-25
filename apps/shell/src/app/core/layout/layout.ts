@@ -123,15 +123,18 @@ import { TopBar } from './top-bar';
       @if (loading.busy()) {
         <div role="progressbar" aria-label="Loading" class="h-1 animate-pulse bg-primary"></div>
       }
-      <div class="flex min-h-[calc(100vh-56px)]" [style.--arkaa-nav-width]="navWidth()">
+      <div
+        class="flex min-h-[calc(100vh-var(--size-topbar))]"
+        [style.--arkaa-nav-width]="navWidth()"
+      >
         @if (!phone()) {
           <aside
             class="shrink-0 border-r border-border bg-surface"
-            [class.w-[232px]]="!compactNav()"
-            [class.w-16]="compactNav()"
+            [class.w-(--size-nav)]="!compactNav()"
+            [class.w-(--size-nav-collapsed)]="compactNav()"
           >
             <arkaa-side-nav
-              class="sticky top-14 h-[calc(100vh-56px)]!"
+              class="sticky top-(--size-topbar) h-[calc(100vh-var(--size-topbar))]!"
               [items]="menu()"
               [compact]="compactNav()"
               [collapsible]="!tablet()"
@@ -140,7 +143,7 @@ import { TopBar } from './top-bar';
           </aside>
         }
         <main class="min-w-0 flex-1 bg-surface-muted">
-          <div data-slot="patient-banner" class="sticky top-14 z-10">
+          <div data-slot="patient-banner" class="sticky top-(--size-topbar) z-10">
             <ng-container *ngComponentOutlet="banner.component(); inputs: banner.inputs()" />
           </div>
           <div class="px-6 pt-5 pb-24 max-[640px]:px-4 max-[640px]:pt-4">
@@ -152,7 +155,7 @@ import { TopBar } from './top-bar';
         </main>
       </div>
       @if (phone() && navOpen()) {
-        <div aria-hidden="true" class="fixed inset-0 top-14 z-30 bg-text/30"></div>
+        <div aria-hidden="true" class="fixed inset-0 top-(--size-topbar) z-30 bg-scrim"></div>
         <section
           aria-label="Navigation"
           class="fixed top-0 bottom-0 left-0 z-40 flex w-[280px] max-w-[85vw] flex-col border-r border-border bg-surface shadow-[12px_0_32px_rgb(42_35_32/0.16)]"
@@ -227,7 +230,7 @@ export class Layout {
   protected readonly navOpen = signal(false);
   /** Width of the left navigation, for bars fixed to the bottom of the content (save bars). */
   protected readonly navWidth = computed(() =>
-    this.phone() ? '0px' : this.compactNav() ? '64px' : '232px',
+    this.phone() ? '0px' : this.compactNav() ? 'var(--size-nav-collapsed)' : 'var(--size-nav)',
   );
 
   /** BR-SHL-01: hospital work the user may view and the tenant has licensed. */

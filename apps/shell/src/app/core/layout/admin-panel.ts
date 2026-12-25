@@ -107,7 +107,10 @@ export class AdminGroups {
       <arkaa-icon name="settings" />
     </button>
     @if (open()) {
-      <div aria-hidden="true" class="fixed inset-x-0 top-14 bottom-0 z-20 bg-text/30"></div>
+      <div
+        aria-hidden="true"
+        class="fixed inset-x-0 top-(--size-topbar) bottom-0 z-20 bg-scrim"
+      ></div>
       <section
         #panel
         id="arkaa-admin-panel"
