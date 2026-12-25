@@ -106,6 +106,7 @@ export class Drawer {
       if (listening) return;
       listening = true;
       element.addEventListener('click', (event) => this.outside(event));
+      element.addEventListener('keydown', (event) => this.escapeKey(event));
     });
     effect(() => {
       const dialog = this.dialog().nativeElement;
@@ -125,6 +126,17 @@ export class Drawer {
     if (this.asking()) return;
     if (this.dirty() || this.edited) this.asking.set(true);
     else this.open.set(false);
+  }
+
+  /**
+   * Escape is taken at the key press, before the browser's own close request: the browser stops
+   * letting a page cancel that request after repeated presses, which would drop typed input.
+   * While the confirmation is open, its own Escape handling closes it.
+   */
+  protected escapeKey(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || this.asking() || !this.open()) return;
+    event.preventDefault();
+    this.requestClose();
   }
 
   protected escape(event: Event) {

@@ -31,6 +31,16 @@ test('Escape on a drawer with unsaved input asks first; Keep editing returns to 
   await expect(drawer).toBeVisible();
   await expect(beds).toBeFocused();
   await expect(beds).toHaveValue('30');
+  // Repeated Escape and Keep editing never drops the typed value.
+  for (let round = 0; round < 3; round++) {
+    await page.waitForTimeout(150);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeHidden();
+    await expect(beds).toBeFocused();
+  }
+  await expect(beds).toHaveValue('30');
   await page.keyboard.press('Escape');
   await page
     .getByRole('dialog', { name: 'Discard changes?' })
