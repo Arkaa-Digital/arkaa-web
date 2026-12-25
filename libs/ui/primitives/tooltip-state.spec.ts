@@ -53,3 +53,12 @@ describe('Tooltip state', () => {
     expect(state.delayDone()).toBe('none');
   });
 });
+
+describe('truncated', () => {
+  it('is true only when the text is wider than its box', async () => {
+    const { truncated } = await import('./tooltip');
+    expect(truncated({ scrollWidth: 200, clientWidth: 120 })).toBe(true);
+    expect(truncated({ scrollWidth: 121, clientWidth: 120 })).toBe(false);
+    expect(truncated({ scrollWidth: 80, clientWidth: 120 })).toBe(false);
+  });
+});

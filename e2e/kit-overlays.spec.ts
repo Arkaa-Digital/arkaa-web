@@ -288,3 +288,18 @@ test('an icon button tooltip shows on hover and keyboard focus, hides on leave, 
   await page.keyboard.press('Shift+Tab');
   await expect(tooltip).toBeHidden();
 });
+
+test('cut-off text shows the whole text in a tooltip on hover; text that fits shows none', async ({
+  page,
+}) => {
+  await openOverlays(page);
+  const tooltip = page.getByRole('tooltip');
+  await page.getByTestId('fits').hover();
+  await page.waitForTimeout(700);
+  await expect(tooltip).toHaveCount(0);
+  await page.getByTestId('cut-off').hover();
+  await expect(tooltip).toHaveText('Paediatric intensive care, second floor east wing');
+  await expect(page.getByTestId('cut-off')).not.toHaveAttribute('aria-describedby');
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toHaveCount(0);
+});

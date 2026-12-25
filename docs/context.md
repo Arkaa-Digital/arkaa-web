@@ -575,4 +575,6 @@ layer); screens show their toast after the drawer closes. `/kit/overlays` shows 
 reduced motion); the select list and calendar panels use `POPOVER_MOTION` and tooltips
 `TOOLTIP_MOTION`, the same entrance. `arkaaTooltip="Text"` shows a tooltip below a control after
 500 ms hover or at once on keyboard focus, and hides it on leave, blur, Escape and press; icon-only
-`arkaaButton`s show their label this way instead of the browser `title`.
+`arkaaButton`s show their label this way instead of the browser `title`. With
+`[arkaaTooltipOverflow]="true"` it shows the element's own text, only while cut off (one-line grid
+cells, standard 04 §5).

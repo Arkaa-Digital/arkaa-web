@@ -8,6 +8,7 @@ import { ConfirmDialog } from '../primitives/confirm-dialog';
 import { DateInput } from '../fields/date-input';
 import { Dialog } from '../primitives/dialog';
 import { Menu, type MenuItem } from '../primitives/menu';
+import { Tooltip } from '../primitives/tooltip';
 import { Icon } from '../primitives/icon';
 import { PageHeader } from '../primitives/page-header';
 import { Toaster, Toasts } from '../primitives/toaster';
@@ -32,6 +33,7 @@ import { Toaster, Toasts } from '../primitives/toaster';
     Button,
     Icon,
     Menu,
+    Tooltip,
     DateInput,
     Toaster,
   ],
@@ -89,6 +91,15 @@ import { Toaster, Toasts } from '../primitives/toaster';
           <arkaa-field label="Ward type" class="w-48">
             <arkaa-select [formControl]="kind" [options]="wardTypes" />
           </arkaa-field>
+        </div>
+        <p class="mt-4 mb-1 text-caption text-text-muted">Cut-off text shows the rest on hover</p>
+        <div class="grid w-48 gap-1 text-body">
+          <span arkaaTooltip [arkaaTooltipOverflow]="true" class="truncate" data-testid="cut-off"
+            >Paediatric intensive care, second floor east wing</span
+          >
+          <span arkaaTooltip [arkaaTooltipOverflow]="true" class="truncate" data-testid="fits"
+            >Ward 3B</span
+          >
         </div>
       </section>
     </div>

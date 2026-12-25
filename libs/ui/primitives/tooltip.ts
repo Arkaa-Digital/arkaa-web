@@ -61,6 +61,11 @@ export class TooltipPanel {
 })
 export class Tooltip {
   readonly arkaaTooltip = input<string | null | undefined>(undefined);
+  /**
+   * Shows the control's own text, and only while it is cut off with an ellipsis: one-line grid
+   * cells (standard 04 §5). The text is already in the page, so it describes nothing.
+   */
+  readonly arkaaTooltipOverflow = input(false);
   /** Text set by a host component (the icon-only button's label) when no input is given. */
   private readonly fallback = signal<string | null>(null);
   protected readonly state = new TooltipState();
@@ -73,7 +78,7 @@ export class Tooltip {
 
   protected readonly text = computed(() => (this.arkaaTooltip() ?? this.fallback() ?? '').trim());
   protected readonly describedBy = computed(() => {
-    if (!this.shown()) return null;
+    if (!this.shown() || this.arkaaTooltipOverflow()) return null;
     const name = this.host.nativeElement.getAttribute?.('aria-label')?.trim();
     return name === this.text() ? null : this.id;
   });
@@ -105,7 +110,12 @@ export class Tooltip {
   }
 
   private attach() {
-    const text = this.text();
+    const element = this.host.nativeElement;
+    const text = this.arkaaTooltipOverflow()
+      ? truncated(element)
+        ? (element.textContent ?? '').replace(/\s+/g, ' ').trim()
+        : ''
+      : this.text();
     if (!text) {
       this.state.escape();
       return;
@@ -135,4 +145,9 @@ export class Tooltip {
     this.overlay = null;
     this.shown.set(false);
   }
+}
+
+/** Whether the element's text is cut off (ellipsis or hidden overflow). */
+export function truncated(element: Pick<HTMLElement, 'scrollWidth' | 'clientWidth'>): boolean {
+  return element.scrollWidth > element.clientWidth + 1;
 }
