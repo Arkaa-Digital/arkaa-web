@@ -36,7 +36,9 @@ export interface Crumb {
             </ol>
           </nav>
         }
-        <h1 class="m-0 truncate text-page font-semibold text-text">{{ title() }}</h1>
+        <h1 class="m-0 truncate text-page font-semibold text-text" [class.sr-only]="titleHidden()">
+          {{ title() }}
+        </h1>
         @if (description()) {
           <p class="m-0 text-body text-text-muted">{{ description() }}</p>
         }
@@ -49,4 +51,6 @@ export class PageHeader {
   readonly title = input.required<string>();
   readonly description = input<string>();
   readonly crumbs = input<Crumb[]>([]);
+  /** Keeps the heading for assistive technology only, where the page shows it elsewhere (a patient banner). */
+  readonly titleHidden = input(false);
 }

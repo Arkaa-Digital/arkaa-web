@@ -145,4 +145,12 @@ describe('patientSearch (WEB-030)', () => {
     expect(patientSearch('INACTIVE', '', now)).toMatchObject({ status: 'INACTIVE' });
     expect(patientSearch('RECENT', '', now)).toMatchObject({ from: '2026-12-17T10:00:00.000Z' });
   });
+
+  it('searches by ABHA number when that type is chosen, otherwise all fields (PAT-102)', () => {
+    expect(patientSearch('ALL', '91-1234-5678-9012', now, 'ABHA_NUMBER')).toEqual({
+      searchType: 'ABHA_NUMBER',
+      text: '91-1234-5678-9012',
+    });
+    expect(patientSearch('ALL', 'asha', now, 'UNKNOWN')).toMatchObject({ searchType: 'ALL' });
+  });
 });

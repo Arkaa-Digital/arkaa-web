@@ -249,5 +249,14 @@ describe('HttpPatientDirectory', () => {
       expect(calls[0]!.body).toEqual({ searchType: 'ALL', limit: 100, cursor: 'c2' });
       expect(page).toEqual({ items: [], nextCursor: null });
     });
+
+    it('sends an ABHA number as its 14 digits and nothing for an incomplete one (PAT-102)', async () => {
+      const { api, calls } = fake([{ status: 200, body: { items: [ROW] } }]);
+      await api.search({ text: '91-1234-5678-9012', searchType: 'ABHA_NUMBER' });
+      expect(calls[0]!.body).toMatchObject({ searchType: 'ABHA_NUMBER', query: '91123456789012' });
+      const none = await api.search({ text: '91-1234', searchType: 'ABHA_NUMBER' });
+      expect(none).toEqual({ items: [], nextCursor: null });
+      expect(calls).toHaveLength(1);
+    });
   });
 });

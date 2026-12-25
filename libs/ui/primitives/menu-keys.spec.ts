@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { menuIndex, typeahead } from './menu-keys';
+import { menuAlign, menuIndex, typeahead } from './menu-keys';
 
 const items = [
   { label: 'Edit', disabled: false },
@@ -31,5 +31,24 @@ describe('menu keys', () => {
     expect(typeahead('E', 2, items)).toBe(0);
     expect(typeahead('x', 0, items)).toBeNull();
     expect(typeahead('Shift', 0, items)).toBeNull();
+  });
+});
+
+describe('menu alignment', () => {
+  const trigger = { left: 16, right: 160 };
+
+  it('keeps the preferred side when the menu fits', () => {
+    expect(menuAlign('start', trigger, 176, 390)).toBe('start');
+    expect(menuAlign('end', { left: 1270, right: 1416 }, 176, 1440)).toBe('end');
+  });
+
+  it('opens to the other side when the preferred one would leave the screen', () => {
+    expect(menuAlign('end', trigger, 176, 390)).toBe('start');
+    expect(menuAlign('start', { left: 300, right: 380 }, 176, 390)).toBe('end');
+  });
+
+  it('keeps the preferred side when neither side fits', () => {
+    expect(menuAlign('end', { left: 100, right: 200 }, 380, 390)).toBe('end');
+    expect(menuAlign('start', { left: 100, right: 200 }, 380, 390)).toBe('start');
   });
 });

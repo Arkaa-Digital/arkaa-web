@@ -43,9 +43,32 @@ test('opens a patient record with the mobile number masked', async ({ page }) =>
   await table.getByRole('row').filter({ hasText: 'Imran Shaikh' }).dblclick();
   await expect(page).toHaveURL(/\/patients\/p-100322$/);
   await expect(page.getByRole('heading', { name: 'Imran Shaikh', level: 1 })).toBeVisible();
-  await expect(page.getByText('UHID 100322 · 58 Y / M')).toBeVisible();
-  await expect(page.getByText('99XXXXXX43')).toBeVisible();
+  const banner = page.getByRole('region', { name: 'Patient Imran Shaikh' });
+  await expect(banner).toContainText('UHID 100322');
+  await expect(banner).toContainText('58 Y / M');
+  await expect(banner.getByText('99XXXXXX43')).toBeVisible();
   await expect(page.getByText('9900000043')).toHaveCount(0);
+});
+
+test('staff without the print permission see no print actions (AC-PAT1-05)', async ({ page }) => {
+  await mockKeycloak(page, 'medical-records');
+  await page.goto('/patients/p-100322');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  await expect(page.getByRole('region', { name: 'Patient Imran Shaikh' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'More actions' })).toHaveCount(0);
+});
+
+test('breadcrumbs lead straight to the banner, with no title repeating the name (DOC-007 12f)', async ({
+  page,
+}) => {
+  await mockKeycloak(page, 'front-office');
+  await page.goto('/patients/p-100322');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  await expect(page.getByRole('region', { name: 'Patient Imran Shaikh' })).toBeVisible();
+  // The heading stays for assistive technology only.
+  await expect(page.getByRole('heading', { name: 'Imran Shaikh', level: 1 })).toHaveClass(
+    /sr-only/,
+  );
 });
 
 for (const [width, height] of [
@@ -86,6 +109,57 @@ for (const [width, height] of [
     await expect(page).toHaveScreenshot(`patient-details-${width}.png`, shot(page));
     await expectAccessible(page);
   });
+
+  test(`patient actions menu visual baseline at ${width} px (DOC-007 12f)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockKeycloak(page, 'front-office');
+    await page.goto('/patients/p-100322');
+    await page.getByRole('button', { name: 'Main Hospital' }).click();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Print card' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Print slip' })).toBeVisible();
+    // The open menu stays fully on screen, measured by its rendered width.
+    const menu = await page.getByRole('menu').boundingBox();
+    expect(menu?.x).toBeGreaterThanOrEqual(0);
+    expect((menu?.x ?? 0) + (menu?.width ?? 0)).toBeLessThanOrEqual(width);
+    await readyForBaseline(page);
+    await expect(page).toHaveScreenshot(`patient-actions-menu-${width}.png`, shot(page));
+    await expectAccessible(page);
+  });
+
+  test(`reprint registration card at ${width} px (DOC-007 12h, AC-PAT1-04)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockKeycloak(page, 'front-office');
+    await page.goto('/patients/p-100322');
+    await page.getByRole('button', { name: 'Main Hospital' }).click();
+    // Prints carry a fixed date so the baseline does not change from day to day.
+    await page.clock.setFixedTime(new Date('2026-12-19T04:01:00Z'));
+    const print = async (item: string) => {
+      await page.getByRole('button', { name: 'More actions' }).click();
+      await page.getByRole('menuitem', { name: item }).click();
+    };
+    await print('Print card');
+    await page.getByRole('tab', { name: 'Printed documents' }).click();
+    await expect(page.getByRole('cell', { name: 'Original' })).toBeVisible();
+    await print('Reprint card');
+    const dialog = page.getByRole('dialog', { name: 'Reprint registration card' });
+    await expect(dialog).toContainText('This will be reprint 1.');
+    await readyForBaseline(page);
+    await expect(page).toHaveScreenshot(`reprint-card-${width}.png`, shot(page));
+    await expectAccessible(page);
+    await dialog.getByRole('button', { name: 'Reprint card' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText('Choose a reason for the reprint.');
+    await dialog.getByRole('radio', { name: 'Other' }).check();
+    await dialog.getByRole('button', { name: 'Reprint card' }).click();
+    await expect(dialog.getByRole('alert')).toHaveText(
+      'Describe the reason in at least 5 characters.',
+    );
+    await dialog.getByRole('radio', { name: 'Lost' }).check();
+    await dialog.getByRole('button', { name: 'Reprint card' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('cell', { name: 'Reprint 1' })).toBeVisible();
+    await expect(page.getByRole('cell', { name: 'Lost' })).toBeVisible();
+  });
 }
 
 const IMPORT_FILE = {
@@ -119,6 +193,22 @@ async function openImportReview(page: Page) {
   );
   return drawer;
 }
+
+test('finds a patient by the full ABHA number only, never listing the number', async ({ page }) => {
+  await mockKeycloak(page, 'front-office');
+  await page.goto('/patients');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  const table = page.getByRole('table', { name: 'Patients' });
+  await expect(table).toContainText('Imran Shaikh');
+  await page.getByRole('combobox', { name: 'Search by' }).first().selectOption('ABHA number');
+  const search = page.getByRole('searchbox', { name: 'Search Patients' }).first();
+  await search.fill('91-1234-5678-901');
+  await expect(table.getByRole('row').filter({ hasText: 'Imran Shaikh' })).toHaveCount(0);
+  await search.fill('91-1234-5678-9012');
+  await expect(table.getByRole('row').filter({ hasText: 'Imran Shaikh' })).toHaveCount(1);
+  await expect(table.getByRole('row')).toHaveCount(2);
+  await expect(table).not.toContainText('5678');
+});
 
 test('medical records imports only the ready rows after confirming the report', async ({
   page,
