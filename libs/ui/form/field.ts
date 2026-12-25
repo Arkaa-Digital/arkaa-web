@@ -82,7 +82,10 @@ export const CONTROL_STATES =
   'aria-invalid:border-error aria-invalid:ring-3 aria-invalid:ring-error/16 ' +
   'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-text-subtle ' +
   'disabled:hover:border-border ' +
-  '[&[readonly]]:border-transparent [&[readonly]]:bg-transparent [&[readonly]]:ring-0 [&[readonly]]:hover:border-transparent';
+  '[&[readonly]]:border-transparent [&[readonly]]:bg-transparent [&[readonly]]:ring-0 [&[readonly]]:hover:border-transparent ' +
+  // A read-only control still shows keyboard focus (standard 04 §11): the kit 2 px outline.
+  '[&[readonly]]:focus-visible:outline-2 [&[readonly]]:focus-visible:outline-offset-2 ' +
+  '[&[readonly]]:focus-visible:outline-primary [&[readonly]]:focus-visible:outline-solid';
 
 /** Box of a single-line control: control height of the density; a textarea grows instead. */
 export function controlClasses(tag: string): string {

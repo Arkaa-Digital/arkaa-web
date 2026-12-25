@@ -187,6 +187,7 @@ export function caretAfterDigits(masked: string, digits: number): number {
             type="button"
             class="h-(--size-control-small) rounded-control px-2 font-medium text-primary hover:bg-row-hover"
             (click)="pick(today())"
+            (keydown.tab)="close(true)"
           >
             Today
           </button>
