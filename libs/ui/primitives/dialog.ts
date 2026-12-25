@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   type ElementRef,
+  computed,
   effect,
   input,
   model,
@@ -10,6 +11,7 @@ import {
 } from '@angular/core';
 import { Button } from './button';
 import { Icon } from './icon';
+import { DIALOG_MOTION } from './motion';
 
 let nextId = 0;
 
@@ -24,10 +26,8 @@ let nextId = 0;
   template: `
     <dialog
       #dialog
-      class="m-auto max-h-[calc(100dvh-2rem)] max-w-none rounded-card border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/40 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:rounded-none max-sm:border-0"
-      [class]="
-        size() === 'narrow' ? 'w-[min(520px,calc(100vw-2rem))]' : 'w-[min(880px,calc(100vw-2rem))]'
-      "
+      class="m-auto max-h-[calc(100dvh-2rem)] max-w-none rounded-dialog border border-border bg-surface p-0 text-text shadow-overlay max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:rounded-none max-sm:border-0"
+      [class]="classes()"
       [attr.aria-labelledby]="id"
       (close)="open.set(false); closed.emit()"
     >
@@ -63,6 +63,14 @@ export class Dialog {
   readonly open = model(false);
   readonly closed = output<void>();
   protected readonly id = `arkaa-dialog-${nextId++}`;
+  protected readonly classes = computed(
+    () =>
+      `${DIALOG_MOTION} ${
+        this.size() === 'narrow'
+          ? 'w-[min(520px,calc(100vw-2rem))]'
+          : 'w-[min(880px,calc(100vw-2rem))]'
+      }`,
+  );
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {

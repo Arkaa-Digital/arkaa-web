@@ -21,6 +21,7 @@ test('adds a Global Indicator value and rejects a duplicate code', async ({ page
   await drawer.getByRole('button', { name: 'Add value' }).click();
   await expect(page.getByRole('status').filter({ hasText: '"Dr" added' })).toBeVisible();
   await expect(values.getByRole('listitem').filter({ hasText: 'Dr' })).toBeVisible();
+  await expect(drawer).toBeHidden();
 
   await page.getByRole('button', { name: 'Add value' }).click();
   await drawer.getByRole('textbox', { name: 'Code', exact: true }).fill('MR');
@@ -43,6 +44,7 @@ test('adds a value at a chosen position and rejects an out-of-range one', async 
   await drawer.getByLabel('Position').fill('1');
   await drawer.getByRole('button', { name: 'Add value' }).click();
   await expect(values.getByRole('listitem').first()).toContainText('Prof');
+  await expect(drawer).toBeHidden();
 
   await page.getByRole('button', { name: 'Add value' }).click();
   await drawer.getByRole('textbox', { name: 'Code', exact: true }).fill('REV');

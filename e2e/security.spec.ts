@@ -91,50 +91,84 @@ test('the Security and sign-in screen is not reachable without the identity perm
   await expect(page.getByRole('heading', { name: 'Not available yet' })).toBeVisible();
 });
 
-for (const [width, height] of [
-  [1440, 900],
-  [768, 900],
-  [390, 844],
-] as const) {
-  test(`security visual baseline at ${width} px (DOC-007 09)`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await mockKeycloak(page, 'tenant-admin');
-    await page.goto('/admin/security');
-    await page.getByRole('button', { name: 'Main Hospital' }).click();
-    await expect(page.getByRole('spinbutton', { name: 'Minimum length' })).toBeVisible();
-    await expect(page.getByRole('switch', { name: 'Enable Partner clinics' })).toBeVisible();
-    await readyForBaseline(page);
-    await expect(page).toHaveScreenshot(`security-${width}.png`, shot(page));
-    await expectAccessible(page);
+// Baselines show the screen at rest: with menu motion on, a click on a menu item that is still
+// entering makes the test runner scroll the page to retry, which moves the screen under the shot.
+test.describe('security visual baselines', () => {
+  test.use({ reducedMotion: 'reduce' });
 
-    // DOC-007 09c: the saved provider tested from its drawer.
-    await page.getByRole('button', { name: 'Actions for Partner clinics' }).click();
-    await page.getByRole('menuitem', { name: 'Edit' }).click();
-    const drawer = page.getByRole('dialog', { name: 'Partner clinics' });
-    await drawer.getByRole('button', { name: 'Test connection' }).click();
-    await expect(drawer.getByRole('status').filter({ hasText: 'Test passed' })).toBeVisible();
-    await readyForBaseline(page);
-    await expect(page).toHaveScreenshot(`security-provider-${width}.png`, shot(page));
-    await expectAccessible(page);
+  for (const [width, height] of [
+    [1440, 900],
+    [768, 900],
+    [390, 844],
+  ] as const) {
+    test(`security visual baseline at ${width} px (DOC-007 09)`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await mockKeycloak(page, 'tenant-admin');
+      await page.goto('/admin/security');
+      await page.getByRole('button', { name: 'Main Hospital' }).click();
+      await expect(page.getByRole('spinbutton', { name: 'Minimum length' })).toBeVisible();
+      await expect(page.getByRole('switch', { name: 'Enable Partner clinics' })).toBeVisible();
+      await readyForBaseline(page);
+      await expect(page).toHaveScreenshot(`security-${width}.png`, shot(page));
+      await expectAccessible(page);
 
-    // DOC-007 09d: a failed test.
-    await drawer.getByLabel('Metadata address').fill('https://idp.partners.invalid/metadata');
-    await drawer.getByRole('button', { name: 'Test connection' }).click();
-    await expect(drawer.getByRole('alert').filter({ hasText: 'Connection failed' })).toBeVisible();
-    await expect(page.getByText('Provider saved')).toBeHidden({ timeout: 10_000 });
-    await readyForBaseline(page);
-    await expect(page).toHaveScreenshot(`security-provider-failed-${width}.png`, shot(page));
-    await drawer.getByRole('button', { name: 'Close', exact: true }).last().click();
+      // DOC-007 09c: the saved provider tested from its drawer.
+      await page.getByRole('button', { name: 'Actions for Partner clinics' }).click();
+      await page.getByRole('menuitem', { name: 'Edit' }).click();
+      const drawer = page.getByRole('dialog', { name: 'Partner clinics' });
+      await drawer.getByRole('button', { name: 'Test connection' }).click();
+      await expect(drawer.getByRole('status').filter({ hasText: 'Test passed' })).toBeVisible();
+      await readyForBaseline(page);
+      await expect(page).toHaveScreenshot(`security-provider-${width}.png`, shot(page));
+      await expectAccessible(page);
 
-    // DOC-007 09e: delete confirmation.
-    await page.getByRole('button', { name: 'Actions for Partner clinics' }).click();
-    await page.getByRole('menuitem', { name: 'Delete' }).click();
-    await expect(page.getByRole('button', { name: 'Delete provider' })).toBeVisible();
-    await page.evaluate(() =>
-      document.querySelectorAll('*').forEach((element) => (element.scrollLeft = 0)),
-    );
-    await readyForBaseline(page);
-    await expect(page).toHaveScreenshot(`security-delete-${width}.png`, shot(page));
-    await expectAccessible(page);
-  });
-}
+      // DOC-007 09d: a failed test.
+      await drawer.getByLabel('Metadata address').fill('https://idp.partners.invalid/metadata');
+      await drawer.getByRole('button', { name: 'Test connection' }).click();
+      await expect(
+        drawer.getByRole('alert').filter({ hasText: 'Connection failed' }),
+      ).toBeVisible();
+      await expect(page.getByText('Provider saved')).toBeHidden({ timeout: 10_000 });
+      await readyForBaseline(page);
+      await expect(page).toHaveScreenshot(`security-provider-failed-${width}.png`, shot(page));
+      await drawer.getByRole('button', { name: 'Close', exact: true }).last().click();
+
+      // DOC-007 09e: delete confirmation.
+      await page.getByRole('button', { name: 'Actions for Partner clinics' }).click();
+      await page.getByRole('menuitem', { name: 'Delete' }).click();
+      await expect(page.getByRole('button', { name: 'Delete provider' })).toBeVisible();
+      await page.evaluate(() =>
+        document.querySelectorAll('*').forEach((element) => (element.scrollLeft = 0)),
+      );
+      await readyForBaseline(page);
+      await expect(page).toHaveScreenshot(`security-delete-${width}.png`, shot(page));
+      await expectAccessible(page);
+    });
+  }
+});
+
+test('Escape on a drawer with typed input asks before discarding it (WEB-034 AC 1)', async ({
+  page,
+}) => {
+  await mockKeycloak(page, 'tenant-admin');
+  await page.goto('/admin/security');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  const providers = page.getByRole('region', { name: 'Identity providers' });
+  const add = providers.getByRole('button', { name: 'Add provider' });
+  await add.click();
+  const drawer = page.getByRole('dialog', { name: 'Add provider' });
+  const name = drawer.getByLabel('Name on the sign-in page');
+  await name.fill('Lab partners');
+  await page.keyboard.press('Escape');
+  const ask = page.getByRole('dialog', { name: 'Discard changes?' });
+  await expect(ask).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(ask).toBeHidden();
+  await expect(drawer).toBeVisible();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Lab partners');
+  await page.keyboard.press('Escape');
+  await ask.getByRole('button', { name: 'Discard' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(add).toBeFocused();
+});

@@ -10,6 +10,7 @@ function key(init: Partial<ShortcutEvent> & { key: string }): ShortcutEvent & {
     altKey: false,
     shiftKey: false,
     isComposing: false,
+    defaultPrevented: false,
     code: '',
     preventDefault: vi.fn(),
     ...init,
@@ -41,6 +42,12 @@ describe('ShortcutMap (BR-SHL-06)', () => {
     map.handle(key({ key: '9', code: 'Digit9', altKey: true }));
     expect(section.mock.calls).toEqual([[0], [8]]);
     expect(map.handle(key({ key: '0', code: 'Digit0', altKey: true }))).toBe(false);
+  });
+
+  it('Esc already handled by a field or popup closes nothing more', () => {
+    const { map, close } = shortcuts();
+    expect(map.handle(key({ key: 'Escape', defaultPrevented: true }))).toBe(false);
+    expect(close).not.toHaveBeenCalled();
   });
 
   it('Esc closes the open drawer', () => {

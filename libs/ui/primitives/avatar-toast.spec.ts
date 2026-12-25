@@ -33,8 +33,12 @@ describe('toast queue', () => {
     expect(queue.items.map((toast) => toast.tone)).toEqual(['error']);
   });
 
-  it('keeps errors until dismissed and hides the rest after five seconds', () => {
+  it('keeps errors until dismissed; success 4 s, warning 6 s, an Undo toast 8 s', () => {
     expect(ToastQueue.timeout('error')).toBeNull();
-    expect(ToastQueue.timeout('success')).toBe(5000);
+    expect(ToastQueue.timeout('error', true)).toBeNull();
+    expect(ToastQueue.timeout('success')).toBe(4000);
+    expect(ToastQueue.timeout('info')).toBe(4000);
+    expect(ToastQueue.timeout('warning')).toBe(6000);
+    expect(ToastQueue.timeout('success', true)).toBe(8000);
   });
 });

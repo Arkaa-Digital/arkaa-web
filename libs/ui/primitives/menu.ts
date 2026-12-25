@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { Button } from './button';
 import { Icon } from './icon';
+import { MENU_MOTION } from './motion';
 import { type MenuKeyItem, menuAlign, menuIndex, typeahead } from './menu-keys';
 import type { IconName } from './icons';
 import type { ButtonVariant } from './variants';
@@ -73,6 +74,7 @@ const MENU_MIN_WIDTH = 176;
         [id]="id"
         [attr.aria-labelledby]="id + '-trigger'"
         class="absolute z-20 mt-1 min-w-44 list-none rounded-card border border-border bg-surface p-1 shadow-lg"
+        [class]="motion"
         [class.right-0]="side() === 'end'"
         [class.left-0]="side() === 'start'"
         [class.invisible]="!placed()"
@@ -126,6 +128,7 @@ export class Menu {
   readonly selected = output<string>();
 
   protected readonly id = `arkaa-menu-${nextId++}`;
+  protected readonly motion = MENU_MOTION;
   protected readonly open = signal(false);
   /** Side the open menu is aligned to: `align`, unless that would put it off the screen. */
   protected readonly side = signal<'start' | 'end'>('start');

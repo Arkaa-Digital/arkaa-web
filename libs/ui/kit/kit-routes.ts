@@ -21,6 +21,11 @@ export function kitRoutes(enabled: boolean): Routes {
           title: 'Form controls',
           loadComponent: () => import('./kit-forms').then((kit) => kit.KitForms),
         },
+        {
+          path: 'overlays',
+          title: 'Overlays and feedback',
+          loadComponent: () => import('./kit-overlays').then((kit) => kit.KitOverlays),
+        },
       ],
     },
   ];

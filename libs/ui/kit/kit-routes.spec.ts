@@ -20,4 +20,10 @@ describe('kit routes', () => {
     const forms = kit?.children?.find((route) => route.path === 'forms');
     expect(await forms?.loadComponent?.()).toBeDefined();
   });
+
+  it('opens the overlays page (WEB-034)', async () => {
+    const [kit] = kitRoutes(true);
+    const overlays = kit?.children?.find((route) => route.path === 'overlays');
+    expect(await overlays?.loadComponent?.()).toBeDefined();
+  });
 });
