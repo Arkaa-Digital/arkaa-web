@@ -559,3 +559,16 @@ per user per grid on the device under `grid:<screen-id>:<user-id>` (`libs/ui/tab
 stored values are checked against the grid's columns on read). The shell layout provides
 `GRID_PREFERENCE_SCOPE` with the signed-in user; a grid without a `gridId` or outside the layout
 keeps nothing. Grids without a `gridId` render exactly as before.
+
+WEB-034 part 1 (standard 04 §6, §9) keeps drawers and dialogs on the native modal dialog (focus
+trap and return of focus to the opener come with it) and adds the panel motion from
+`libs/ui/primitives/motion.ts`: drawers slide in from the right and dialogs fade and scale from
+0.98 over `--motion-panel` through `@starting-style`, so reduced motion shows them at once; the
+scrim is `--color-scrim`. `arkaa-drawer` sits under the top bar of the density, takes `width`
+(`wide` 720 px default, `standard` 560 px, `narrow` 440 px) and `dirty`: Escape, Close and a click
+on the scrim close it, and while dirty they ask "Discard changes?" (Keep editing returns focus to
+the last field). `arkaa-confirm-dialog` adds a `cancelled` output. `Toasts.show(tone, text,
+{ undo })` hides success and info after 4 s and warnings after 6 s, keeps errors, shows at most
+three, and offers Undo for 8 s that runs once. Toasts render below an open modal drawer (top
+layer); screens show their toast after the drawer closes. `/kit/overlays` shows each of them.
+Tooltip, popover and menu motion follow in part 2.
