@@ -13,3 +13,11 @@ export const DRAWER_MOTION = `${PANEL} translate-x-full open:translate-x-0 start
 export const DIALOG_MOTION =
   `${PANEL} scale-98 opacity-0 open:scale-100 open:opacity-100 ` +
   'starting:open:scale-98 starting:open:opacity-0';
+
+/**
+ * Menu, popover and tooltip entrance (standard 04 §9): a 160 ms fade with a 4 px slide down
+ * (`--motion-base`, 0 ms under reduced motion), transform and opacity only.
+ */
+export const MENU_MOTION =
+  'transition-[translate,opacity] duration-(--motion-base) ease-(--ease-entrance) ' +
+  'starting:opacity-0 starting:-translate-y-1';
