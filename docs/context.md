@@ -573,3 +573,12 @@ three, and offers Undo for 8 s that runs once. Toasts render below an open modal
 layer); screens show their toast after the drawer closes. `/kit/overlays` shows each of them.
 `arkaa-menu` enters with `MENU_MOTION` (160 ms fade and 4 px slide, `--motion-base`); tooltip
 and popover follow in part 2.
+
+WEB-036 record history (standard 04 §6, §8): `libs/ui/record/record-history.ts` holds the
+`RecordHistoryApi` port (audit contract `recordHistory`, 50 events per page, newest first) with
+`InMemoryRecordHistoryApi` until WEB-037. `historyEntries(events, timeZone)` turns events into
+History tab entries: DD-MM-YYYY HH:mm in the facility time zone, who (or "System"), Created,
+Changed, Deactivated, Reactivated, Deleted, Printed, Exported or Signed, changed fields as
+"Name: old -> new", a masked field only as "Mobile changed", Import and System labels and the
+reason. Views, sign-ins and emergency access are not History tab entries (audit log only).
+`recordFooter` writes "Created by A on ... · Last changed by B on ...".

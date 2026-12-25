@@ -44,6 +44,21 @@ export {
 } from './table/data-table';
 export { type Column, download, toCsv, toXlsx } from './table/export';
 export {
+  type AuditAction,
+  type AuditChange,
+  type AuditEvent,
+  type AuditPage,
+  type AuditSource,
+  type HistoryEntry,
+  type RecordStamps,
+  HISTORY_PAGE_SIZE,
+  InMemoryRecordHistoryApi,
+  RecordHistoryApi,
+  dateTime,
+  historyEntries,
+  recordFooter,
+} from './record/record-history';
+export {
   DEFAULT_GRID_PREFERENCES,
   GRID_PREFERENCE_SCOPE,
   type GridPreferences,
