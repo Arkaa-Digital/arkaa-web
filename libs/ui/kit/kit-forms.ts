@@ -27,7 +27,7 @@ import { PageHeader } from '../primitives/page-header';
           <arkaa-field label="Filled">
             <input arkaaInput formControlName="filled" />
           </arkaa-field>
-          <arkaa-field label="Department" [required]="true">
+          <arkaa-field label="Ward name" [required]="true">
             <input arkaaInput formControlName="required" />
           </arkaa-field>
           <arkaa-field label="Disabled">
