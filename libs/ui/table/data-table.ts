@@ -8,8 +8,10 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
   type ElementRef,
   effect,
+  inject,
   input,
   linkedSignal,
   output,
@@ -27,6 +29,16 @@ import { columnMenu, rowSpan, toggleColumn, visibleColumns } from './table-colum
 import { buildQuery, type TableQuery, viewOrder } from './table-query';
 import { ariaSort, nextSort, type TableSort } from './table-sort';
 import { flipSwitch } from './table-switch';
+import {
+  DEFAULT_GRID_PREFERENCES,
+  GRID_PREFERENCE_SCOPE,
+  GRID_WIDTH_STEP,
+  GridPreferenceSync,
+  type GridTextStep,
+  gridTextMetrics,
+  stepGridText,
+  withWidth,
+} from './grid-preferences';
 
 export type TableDensity = 'comfortable' | 'compact';
 
@@ -166,6 +178,32 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           >
             {{ compact() ? 'Comfortable rows' : 'Compact rows' }}
           </button>
+          @if (gridId()) {
+            <span class="inline-flex" role="group" aria-label="Text size">
+              <button
+                arkaaButton
+                variant="ghost"
+                type="button"
+                aria-label="Smaller text"
+                data-testid="grid-text-smaller"
+                [disabled]="textStep() === -1"
+                (click)="stepText(-1)"
+              >
+                A-
+              </button>
+              <button
+                arkaaButton
+                variant="ghost"
+                type="button"
+                aria-label="Larger text"
+                data-testid="grid-text-larger"
+                [disabled]="textStep() === 1"
+                (click)="stepText(1)"
+              >
+                A+
+              </button>
+            </span>
+          }
         </div>
         <p class="text-caption text-text-muted" aria-live="polite">{{ summary() }}</p>
       }
@@ -192,6 +230,8 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               [class.px-2]="compact()"
               [class.py-1]="compact()"
               [class.text-right]="column.numeric"
+              [class.relative]="gridId()"
+              [style.width.px]="column.width"
               [attr.aria-sort]="column.ariaSort"
             >
               <button
@@ -222,6 +262,20 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                   <arkaa-icon name="sort" [size]="14" class="text-text-muted" />
                 }
               </button>
+              @if (gridId()) {
+                <span
+                  role="separator"
+                  tabindex="0"
+                  aria-orientation="vertical"
+                  class="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none hover:bg-border focus-visible:bg-primary focus-visible:outline-none"
+                  [attr.aria-label]="'Resize ' + column.header"
+                  [attr.aria-valuenow]="column.width"
+                  [attr.data-testid]="'resize-' + column.key"
+                  (pointerdown)="startResize($event, column.key)"
+                  (dblclick)="setWidth(column.key, null)"
+                  (keydown)="resizeKey($event, column.key)"
+                ></span>
+              }
             </th>
           }
           @if (rowActions().length) {
@@ -236,7 +290,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           [attr.tabindex]="i === active() ? 0 : -1"
           [attr.aria-selected]="view.selected"
           [attr.data-row]="i"
-          [style.height.px]="virtual() ? rowHeight() : null"
+          [style.height.px]="virtual() || textStep() !== 0 ? rowHeight() : null"
           (keydown)="onRowKey($event, i, row)"
           (focus)="active.set(i)"
           (dblclick)="open.emit(row)"
@@ -349,7 +403,8 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           (scrolledIndexChange)="syncHeader()"
         >
           <table
-            class="w-full border-collapse text-dense tabular-nums"
+            class="w-full border-collapse tabular-nums"
+            [class]="textClass()"
             [attr.aria-label]="label()"
             [attr.aria-busy]="loading()"
           >
@@ -384,7 +439,8 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           [style.max-height]="maxHeight()"
         >
           <table
-            class="w-full border-collapse text-dense tabular-nums"
+            class="w-full border-collapse tabular-nums"
+            [class]="textClass()"
             [attr.aria-label]="label()"
             [attr.aria-busy]="loading()"
           >
@@ -470,6 +526,11 @@ export class DataTable<T extends object> {
   /** Sort shown on first load, such as rows by number ascending. */
   readonly initialSort = input<TableSort | null>(null);
   readonly searchPlaceholder = input('Search');
+  /**
+   * Screen id of this grid (WEB-035). When set, A- / A+ is offered and the hidden columns, sort
+   * and text step are kept per user on this device as `grid:<id>:<user>`.
+   */
+  readonly gridId = input<string | null>(null);
   readonly rowAction = output<{ action: string; row: T }>();
   /** A switch column was flipped; the row keeps its value until the rows are reloaded. */
   readonly toggled = output<{ key: string; row: T; checked: boolean }>();
@@ -497,12 +558,21 @@ export class DataTable<T extends object> {
       actions: this.rowActions().length > 0,
     }),
   );
-  protected readonly rowHeight = computed(() => (this.compact() ? 32 : 40));
+  /** A- / A+ step of this grid (WEB-035); 0 keeps the shared dense text. */
+  protected readonly textStep = signal<GridTextStep>(0);
+  protected readonly textClass = computed(() =>
+    this.textStep() === 0 ? 'text-dense' : gridTextMetrics(this.textStep()).textClass,
+  );
+  protected readonly rowHeight = computed(
+    () => gridTextMetrics(this.textStep()).rowPx + (this.compact() ? 0 : 8),
+  );
   protected readonly headerOffset = signal(0);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
   protected readonly trackView = (_: number, view: { key: string }) => view.key;
   /** Keys of columns the user hid with the column chooser. */
   protected readonly hidden = signal<ReadonlySet<string>>(new Set());
+  /** Widths the user dragged to; a column without one sizes to its content. */
+  protected readonly widths = signal<Readonly<Record<string, number>>>({});
   protected readonly shown = computed(() => visibleColumns(this.columns(), this.hidden()));
   protected readonly columnItems = computed(() => columnMenu(this.columns(), this.hidden()));
   protected readonly headers = computed(() =>
@@ -510,6 +580,7 @@ export class DataTable<T extends object> {
       ...column,
       key: String(column.key),
       ariaSort: ariaSort(this.sort(), String(column.key)),
+      width: this.widths()[String(column.key)] ?? null,
     })),
   );
   /** Rows with key, label and selection derived once (no template method calls, §3.2). */
@@ -554,13 +625,83 @@ export class DataTable<T extends object> {
   private lastQuery: { query: TableQuery; reset: boolean } | null = null;
   private request = 0;
 
+  private readonly prefs = new GridPreferenceSync(
+    inject(GRID_PREFERENCE_SCOPE, { optional: true }),
+  );
+
   constructor() {
+    effect(() => {
+      const gridId = this.gridId();
+      const columns = this.columns().map((column) => ({ key: String(column.key) }));
+      untracked(() => void this.restore(gridId, columns));
+    });
+    effect(() => {
+      const prefs = {
+        ...DEFAULT_GRID_PREFERENCES,
+        hidden: [...this.hidden()],
+        widths: { ...this.widths() },
+        sort: this.sort(),
+        textStep: this.textStep(),
+      };
+      const gridId = this.gridId();
+      untracked(() => this.prefs.changed(gridId, prefs));
+    });
+    inject(DestroyRef).onDestroy(() => void this.prefs.flush());
     effect(() => {
       // Sort is read (and so refetches) only when the server sorts.
       const serverSort = this.serverSort();
       const query = this.query(null, serverSort ? this.sort() : null);
       untracked(() => void this.fetch(query, true));
     });
+  }
+
+  private async restore(gridId: string | null, columns: { key: string }[]) {
+    const prefs = await this.prefs.restore(gridId, columns);
+    if (!prefs) return;
+    this.hidden.set(new Set(prefs.hidden));
+    this.widths.set(prefs.widths);
+    if (prefs.sort) this.sort.set(prefs.sort);
+    this.textStep.set(prefs.textStep);
+  }
+
+  protected setWidth(key: string, width: number | null) {
+    this.widths.update((widths) => withWidth(widths, key, width));
+  }
+
+  /** Drag the header edge; the pointer is captured so the drag continues outside the header. */
+  protected startResize(event: PointerEvent, key: string) {
+    event.preventDefault();
+    const handle = event.currentTarget as HTMLElement;
+    const cell = handle.parentElement as HTMLElement;
+    const startX = event.clientX;
+    const startWidth = cell.getBoundingClientRect().width;
+    handle.setPointerCapture?.(event.pointerId);
+    const move = (next: PointerEvent) => this.setWidth(key, startWidth + next.clientX - startX);
+    const end = () => {
+      handle.removeEventListener('pointermove', move);
+      handle.removeEventListener('pointerup', end);
+      handle.removeEventListener('pointercancel', end);
+    };
+    handle.addEventListener('pointermove', move);
+    handle.addEventListener('pointerup', end);
+    handle.addEventListener('pointercancel', end);
+  }
+
+  protected resizeKey(event: KeyboardEvent, key: string) {
+    const delta = { ArrowLeft: -GRID_WIDTH_STEP, ArrowRight: GRID_WIDTH_STEP }[event.key];
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      this.setWidth(key, null);
+      return;
+    }
+    if (!delta) return;
+    event.preventDefault();
+    const cell = (event.currentTarget as HTMLElement).parentElement as HTMLElement;
+    this.setWidth(key, (this.widths()[key] ?? cell.getBoundingClientRect().width) + delta);
+  }
+
+  protected stepText(delta: -1 | 1) {
+    this.textStep.update((step) => stepGridText(step, delta));
   }
 
   protected typed(value: string) {

@@ -550,3 +550,12 @@ inside a `CHOICE_ROW` label of at least 32 px; the switch is 32 x 18 px and move
 adds `tertiary` (text button; `ghost` stays as the same look), darkens filled buttons 6 % on hover
 and 10 % pressed, and `busy` hides the content in place (same width), shows a 14 px spinner and
 stops further clicks in the capture phase before any screen handler.
+
+WEB-035 part 1 (data grid v2): `arkaa-data-table` takes a `gridId` (screen id). With it the grid
+offers A- / A+ (12, 13 or 14 px text with 28, 32 or 36 px compact rows; the default step keeps the
+shared dense text) and a resize handle on each header (drag, Left and Right arrows by 16 px,
+double-click or Enter to fit; 64 to 640 px). Hidden columns, widths, sort and text step are kept
+per user per grid on the device under `grid:<screen-id>:<user-id>` (`libs/ui/table/grid-preferences.ts`;
+stored values are checked against the grid's columns on read). The shell layout provides
+`GRID_PREFERENCE_SCOPE` with the signed-in user; a grid without a `gridId` or outside the layout
+keeps nothing. Grids without a `gridId` render exactly as before.
