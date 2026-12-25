@@ -9,10 +9,14 @@ export function formatAmount(value: number | null): string {
 
 /**
  * The amount typed, ignoring grouping commas and spaces: null when empty, NaN when it is not a
- * non-negative amount with at most two decimals (the field shows an error and keeps the text).
+ * non-negative amount with at most two decimals and at most 13 rupee digits (the field shows an
+ * error and keeps the text). The digit limit keeps every amount exact in paise, so a long digit
+ * string is refused instead of turning into Infinity or a rounded value.
  */
 export function parseAmount(text: string): number | null {
   const plain = text.replace(/[,\s]/g, '');
   if (!plain) return null;
-  return /^\d+(\.\d{1,2})?$/.test(plain) ? Number(plain) : Number.NaN;
+  if (!/^\d{1,13}(\.\d{1,2})?$/.test(plain)) return Number.NaN;
+  const value = Number(plain);
+  return Number.isFinite(value) ? value : Number.NaN;
 }
