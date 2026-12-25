@@ -197,6 +197,55 @@ test('a multi-select shows its choices as chips and toggles them', async ({ page
   await expect(clinics).toHaveText(/General medicine\s*Eye/);
 });
 
+test('a busy button keeps its width and a second click does nothing', async ({ page }) => {
+  await openForms(page);
+  const save = page.getByRole('button', { name: 'Save changes' });
+  const before = await save.boundingBox();
+  await save.click();
+  await expect(save).toHaveAttribute('aria-busy', 'true');
+  expect((await save.boundingBox())?.width).toBe(before?.width);
+  await save.click({ force: true });
+  await save.press('Enter');
+  await expect(page.getByText('Saved 1 times')).toBeVisible();
+  await expect(save).not.toHaveAttribute('aria-busy', 'true', { timeout: 5000 });
+  await save.click();
+  await expect(page.getByText('Saved 2 times')).toBeVisible();
+});
+
+test('buttons are 32 px, small ones 28 px; checkboxes are 16 px with a 32 px row', async ({
+  page,
+}) => {
+  await openForms(page);
+  const height = async (name: string) =>
+    (await page.getByRole('button', { name, exact: true }).boundingBox())?.height;
+  expect(await height('Primary')).toBe(32);
+  expect(await height('Small primary')).toBe(28);
+  expect(await height('Refresh')).toBe(32);
+  const box = page.getByRole('checkbox', { name: 'Checked', exact: true });
+  expect((await box.boundingBox())?.height).toBe(16);
+  const row = page.locator('label').filter({ has: box });
+  expect((await row.boundingBox())?.height).toBeGreaterThanOrEqual(32);
+  await row.getByText('Checked', { exact: true }).click();
+  await expect(box).not.toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Some selected' })).toHaveJSProperty(
+    'indeterminate',
+    true,
+  );
+});
+
+test('the switch is 32 x 18 px and the search field clears', async ({ page }) => {
+  await openForms(page);
+  const alerts = page.getByRole('switch', { name: 'Email alerts' });
+  const box = await alerts.boundingBox();
+  expect([box?.width, box?.height]).toEqual([32, 18]);
+  await alerts.click();
+  await expect(alerts).toHaveAttribute('aria-checked', 'false');
+  const search = page.getByRole('searchbox', { name: 'Search patients' });
+  await search.fill('Asha');
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(search).toHaveValue('');
+});
+
 for (const theme of ['light', 'dark']) {
   test(`every control state meets WCAG 2.2 AA in the ${theme} theme`, async ({ page }) => {
     await openForms(page, ['arkaa-compact', ...(theme === 'dark' ? ['arkaa-dark'] : [])]);

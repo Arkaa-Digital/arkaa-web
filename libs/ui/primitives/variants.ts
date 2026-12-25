@@ -1,39 +1,47 @@
 /** Class recipes for the libs/ui primitives. Colours come from tokens.css only. */
 
 export type ButtonVariant =
-  'primary' | 'secondary' | 'ghost' | 'quiet' | 'danger' | 'danger-outline';
+  'primary' | 'secondary' | 'tertiary' | 'ghost' | 'quiet' | 'danger' | 'danger-outline';
 export type ButtonSize = 'default' | 'compact';
 
 const BUTTON_BASE =
-  'inline-flex items-center justify-center gap-2 rounded-md font-medium text-body transition-colors ' +
+  'relative inline-flex items-center justify-center gap-2 rounded-control font-medium text-body ' +
+  'transition-colors duration-(--motion-instant) ease-(--ease-standard) ' +
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ' +
   'disabled:cursor-not-allowed disabled:opacity-50';
 
 const BUTTON_VARIANT: Record<ButtonVariant, string> = {
-  primary: 'bg-primary text-primary-contrast hover:bg-primary-dark',
+  primary:
+    'bg-primary text-primary-contrast hover:bg-[color-mix(in_srgb,var(--color-primary),black_6%)] ' +
+    'active:bg-[color-mix(in_srgb,var(--color-primary),black_10%)]',
   secondary:
     'border border-border-strong bg-surface text-text hover:bg-row-hover ' +
     'aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent-text ' +
     // A segment of a choice group (role=radio) shows its selection the same way (DOC-009).
     'aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:font-semibold aria-checked:text-accent-text',
-  ghost: 'bg-transparent text-primary hover:bg-row-hover',
+  /** Text button (standard 04 §4 tertiary); `ghost` is the same look kept for existing screens. */
+  tertiary: 'bg-transparent text-primary hover:bg-row-hover active:bg-accent-soft',
+  ghost: 'bg-transparent text-primary hover:bg-row-hover active:bg-accent-soft',
   /** Top bar and menu rows: text colour at rest, accent wash on hover and while its panel is open. */
   quiet:
     'bg-transparent text-text hover:bg-accent-soft hover:text-accent-text ' +
     'aria-expanded:bg-accent-soft aria-expanded:text-accent-text aria-pressed:bg-accent-soft aria-pressed:text-accent-text',
-  danger: 'bg-error text-primary-contrast hover:opacity-90',
+  danger:
+    'bg-error text-primary-contrast hover:bg-[color-mix(in_srgb,var(--color-error),black_6%)] ' +
+    'active:bg-[color-mix(in_srgb,var(--color-error),black_10%)]',
   /** A destructive action offered in a list (DOC-007 04c); its confirmation uses danger. */
   'danger-outline': 'border border-error bg-surface text-error hover:bg-row-hover',
 };
 
 export function buttonClasses(variant: ButtonVariant, size: ButtonSize, iconOnly: boolean): string {
+  // Literal class names, so the style build finds them.
   const box = iconOnly
     ? size === 'compact'
-      ? 'size-8'
-      : 'size-10'
+      ? 'size-(--size-control-small) shrink-0'
+      : 'size-(--size-control) shrink-0'
     : size === 'compact'
-      ? 'min-h-8 px-3'
-      : 'min-h-10 px-4';
+      ? 'min-h-(--size-control-small) px-2.5'
+      : 'min-h-(--size-control) px-3';
   return `${BUTTON_BASE} ${BUTTON_VARIANT[variant]} ${box}`;
 }
 

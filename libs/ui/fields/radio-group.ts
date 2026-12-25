@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
+import { CHOICE_ROW, Check } from './choice';
 
 export interface RadioOption {
   value: string;
@@ -11,19 +12,20 @@ let nextGroup = 0;
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-radio-group',
+  imports: [Check],
   template: `
-    <fieldset class="m-0 grid gap-2 border-0 p-0">
-      <legend class="mb-1 p-0 text-caption font-medium text-text">
+    <fieldset class="m-0 grid border-0 p-0">
+      <legend class="mb-1 p-0 text-label font-medium text-text">
         {{ label() }}
         @if (required()) {
           <span aria-hidden="true" class="text-error">*</span>
         }
       </legend>
       @for (option of options(); track option.value) {
-        <label class="flex items-center gap-2 text-body">
+        <label [class]="row">
           <input
             type="radio"
-            class="size-4 accent-primary"
+            arkaaCheck
             [name]="name"
             [value]="option.value"
             [checked]="value() === option.value"
@@ -41,4 +43,5 @@ export class RadioGroup {
   readonly required = input(false);
   readonly value = model<string | null>(null);
   protected readonly name = `arkaa-radio-${nextGroup++}`;
+  protected readonly row = CHOICE_ROW;
 }

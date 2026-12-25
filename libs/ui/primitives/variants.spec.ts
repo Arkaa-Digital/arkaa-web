@@ -10,6 +10,16 @@ describe('button classes', () => {
     expect(buttonClasses('ghost', 'default', false)).toContain('bg-transparent');
     expect(buttonClasses('danger', 'default', false)).toContain('bg-error');
     expect(buttonClasses('danger-outline', 'default', false)).toContain('border-error');
+    expect(buttonClasses('tertiary', 'default', false)).toContain('bg-transparent text-primary');
+  });
+
+  it('darkens filled buttons 6 % on hover and 10 % when pressed (standard 04 §4)', () => {
+    const primary = buttonClasses('primary', 'default', false);
+    expect(primary).toContain('hover:bg-[color-mix(in_srgb,var(--color-primary),black_6%)]');
+    expect(primary).toContain('active:bg-[color-mix(in_srgb,var(--color-primary),black_10%)]');
+    expect(buttonClasses('danger', 'default', false)).toContain(
+      'hover:bg-[color-mix(in_srgb,var(--color-error),black_6%)]',
+    );
   });
 
   it('keeps quiet buttons in text colour and marks an open panel with the accent wash', () => {
@@ -25,11 +35,11 @@ describe('button classes', () => {
     expect(secondary).toContain('aria-checked:border-accent');
   });
 
-  it('keeps a 40px target by default and a 32px one in compact density', () => {
-    expect(buttonClasses('primary', 'default', false)).toContain('min-h-10');
-    expect(buttonClasses('primary', 'compact', false)).toContain('min-h-8');
-    expect(buttonClasses('ghost', 'default', true)).toContain('size-10');
-    expect(buttonClasses('ghost', 'compact', true)).toContain('size-8');
+  it('takes the control height of the density, and the small control height when compact', () => {
+    expect(buttonClasses('primary', 'default', false)).toContain('min-h-(--size-control)');
+    expect(buttonClasses('primary', 'compact', false)).toContain('min-h-(--size-control-small)');
+    expect(buttonClasses('ghost', 'default', true)).toContain('size-(--size-control)');
+    expect(buttonClasses('ghost', 'compact', true)).toContain('size-(--size-control-small)');
   });
 
   it('shows a visible focus ring and a disabled state', () => {
