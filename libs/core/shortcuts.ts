@@ -2,7 +2,15 @@
 
 export type ShortcutEvent = Pick<
   KeyboardEvent,
-  'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey' | 'isComposing' | 'preventDefault'
+  | 'defaultPrevented'
+  | 'key'
+  | 'code'
+  | 'ctrlKey'
+  | 'metaKey'
+  | 'altKey'
+  | 'shiftKey'
+  | 'isComposing'
+  | 'preventDefault'
 >;
 
 export interface ShellShortcutActions {
@@ -67,6 +75,8 @@ export class ShortcutMap {
       this.shell.openSection(Number(digit[1]) - 1);
       return true;
     }
+    // An Escape a field or popup already handled (a select list, a calendar) closes nothing more.
+    if (event.key === 'Escape' && event.defaultPrevented) return false;
     if (event.key === 'Escape' && !event.ctrlKey && !event.metaKey && !event.altKey) {
       this.shell.closeDrawer();
       return true;

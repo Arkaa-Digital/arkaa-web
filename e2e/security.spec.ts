@@ -138,3 +138,29 @@ for (const [width, height] of [
     await expectAccessible(page);
   });
 }
+
+test('Escape on a drawer with typed input asks before discarding it (WEB-034 AC 1)', async ({
+  page,
+}) => {
+  await mockKeycloak(page, 'tenant-admin');
+  await page.goto('/admin/security');
+  await page.getByRole('button', { name: 'Main Hospital' }).click();
+  const providers = page.getByRole('region', { name: 'Identity providers' });
+  const add = providers.getByRole('button', { name: 'Add provider' });
+  await add.click();
+  const drawer = page.getByRole('dialog', { name: 'Add provider' });
+  const name = drawer.getByLabel('Name on the sign-in page');
+  await name.fill('Lab partners');
+  await page.keyboard.press('Escape');
+  const ask = page.getByRole('dialog', { name: 'Discard changes?' });
+  await expect(ask).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(ask).toBeHidden();
+  await expect(drawer).toBeVisible();
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue('Lab partners');
+  await page.keyboard.press('Escape');
+  await ask.getByRole('button', { name: 'Discard' }).click();
+  await expect(drawer).toBeHidden();
+  await expect(add).toBeFocused();
+});
