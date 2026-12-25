@@ -4,12 +4,13 @@
  */
 export type Density = 'compact' | 'comfortable';
 export type TextSize = 'small' | 'default' | 'large';
-export type MotionPreference = 'system' | 'reduced';
+/** `system` follows the device setting; `on` always reduces; `off` keeps standard motion. */
+export type ReducedMotion = 'system' | 'on' | 'off';
 
 export interface DisplayPreferences {
   density: Density;
   textSize: TextSize;
-  motion: MotionPreference;
+  reducedMotion: ReducedMotion;
 }
 
 export const DENSITY_CLASSES = {
@@ -23,7 +24,10 @@ export const TEXT_SIZE_CLASSES = {
   large: 'arkaa-text-large',
 } as const;
 
-export const REDUCED_MOTION_CLASS = 'arkaa-reduced-motion';
+export const MOTION_CLASSES = {
+  on: 'arkaa-reduced-motion',
+  off: 'arkaa-full-motion',
+} as const;
 
 interface PreferenceRoot {
   classList: { toggle(name: string, force: boolean): boolean };
@@ -37,10 +41,14 @@ export interface PreferenceStore {
 
 const DENSITIES: readonly Density[] = ['compact', 'comfortable'];
 const TEXT_SIZES: readonly TextSize[] = ['small', 'default', 'large'];
-const MOTIONS: readonly MotionPreference[] = ['system', 'reduced'];
+const MOTIONS: readonly ReducedMotion[] = ['system', 'on', 'off'];
 
 export function defaultDisplayPreferences(touch: boolean): DisplayPreferences {
-  return { density: touch ? 'comfortable' : 'compact', textSize: 'default', motion: 'system' };
+  return {
+    density: touch ? 'comfortable' : 'compact',
+    textSize: 'default',
+    reducedMotion: 'system',
+  };
 }
 
 export function displayPreferencesKey(userId: string): string {
@@ -53,7 +61,8 @@ export function applyDisplayPreferences(root: PreferenceRoot, prefs: DisplayPref
   }
   root.classList.toggle(TEXT_SIZE_CLASSES.small, prefs.textSize === 'small');
   root.classList.toggle(TEXT_SIZE_CLASSES.large, prefs.textSize === 'large');
-  root.classList.toggle(REDUCED_MOTION_CLASS, prefs.motion === 'reduced');
+  root.classList.toggle(MOTION_CLASSES.on, prefs.reducedMotion === 'on');
+  root.classList.toggle(MOTION_CLASSES.off, prefs.reducedMotion === 'off');
 }
 
 /** Keeps each known field, replacing anything unknown or damaged with the fallback. */
@@ -66,7 +75,7 @@ export function parseDisplayPreferences(
   return {
     density: pick(raw['density'], DENSITIES, fallback.density),
     textSize: pick(raw['textSize'], TEXT_SIZES, fallback.textSize),
-    motion: pick(raw['motion'], MOTIONS, fallback.motion),
+    reducedMotion: pick(raw['reducedMotion'], MOTIONS, fallback.reducedMotion),
   };
 }
 

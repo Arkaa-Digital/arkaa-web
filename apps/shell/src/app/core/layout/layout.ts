@@ -23,7 +23,17 @@ import {
   ShortcutMap,
   buildMenu,
 } from '@arkaa/core';
-import { Button, Icon, Menu, type MenuItem, Toaster } from '@arkaa/ui';
+import {
+  applyDisplayPreferences,
+  Button,
+  defaultDisplayPreferences,
+  devicePreferenceStore,
+  Icon,
+  loadDisplayPreferences,
+  Menu,
+  type MenuItem,
+  Toaster,
+} from '@arkaa/ui';
 import { filter, map } from 'rxjs';
 import { AdminHeader } from './admin-header';
 import { mediaQuery, PHONE, TABLET } from './media';
@@ -218,6 +228,7 @@ export class Layout {
   protected readonly loading = inject(LoadingIndicator);
   protected readonly idle = inject(IdleSession);
   private readonly router = inject(Router);
+  private readonly preferences = devicePreferenceStore();
   protected readonly error = signal('');
   protected readonly facility = this.session.facilities.current;
   private readonly remotes = inject(RemoteRegistry);
@@ -284,6 +295,16 @@ export class Layout {
 
   constructor() {
     void this.start();
+    // WEB-032: device defaults at once (compact on pointer devices), then the user's own choice.
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    applyDisplayPreferences(document.documentElement, defaultDisplayPreferences(touch));
+    effect(() => {
+      const userId = this.session.user()?.userId;
+      if (!userId) return;
+      void loadDisplayPreferences(this.preferences, userId, touch).then((prefs) =>
+        applyDisplayPreferences(document.documentElement, prefs),
+      );
+    });
     // BR-SHL-02: the idle countdown runs once a facility is chosen, and restarts per facility.
     effect(() => {
       if (this.facility()) this.idle.start();

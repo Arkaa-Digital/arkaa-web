@@ -6,7 +6,7 @@ import {
   displayPreferencesKey,
   loadDisplayPreferences,
   parseDisplayPreferences,
-  REDUCED_MOTION_CLASS,
+  MOTION_CLASSES,
   saveDisplayPreferences,
   TEXT_SIZE_CLASSES,
   type DisplayPreferences,
@@ -38,31 +38,46 @@ describe('display preferences', () => {
     expect(defaultDisplayPreferences(false)).toEqual({
       density: 'compact',
       textSize: 'default',
-      motion: 'system',
+      reducedMotion: 'system',
     });
     expect(defaultDisplayPreferences(true).density).toBe('comfortable');
   });
 
   it('sets exactly one density and one text size class so they never mix', () => {
     const el = root(DENSITY_CLASSES.comfortable, TEXT_SIZE_CLASSES.large);
-    applyDisplayPreferences(el, { density: 'compact', textSize: 'default', motion: 'system' });
+    applyDisplayPreferences(el, {
+      density: 'compact',
+      textSize: 'default',
+      reducedMotion: 'system',
+    });
     expect([...el.classes]).toEqual([DENSITY_CLASSES.compact]);
-    applyDisplayPreferences(el, { density: 'comfortable', textSize: 'large', motion: 'system' });
+    applyDisplayPreferences(el, {
+      density: 'comfortable',
+      textSize: 'large',
+      reducedMotion: 'system',
+    });
     expect([...el.classes].sort()).toEqual(
       [DENSITY_CLASSES.comfortable, TEXT_SIZE_CLASSES.large].sort(),
     );
-    applyDisplayPreferences(el, { density: 'compact', textSize: 'small', motion: 'system' });
+    applyDisplayPreferences(el, { density: 'compact', textSize: 'small', reducedMotion: 'system' });
     expect([...el.classes].sort()).toEqual(
       [DENSITY_CLASSES.compact, TEXT_SIZE_CLASSES.small].sort(),
     );
   });
 
-  it('adds the reduced motion class only when the user asks for it', () => {
+  it('follows the device motion setting unless the user turns reduction on or off', () => {
     const el = root();
-    applyDisplayPreferences(el, { density: 'compact', textSize: 'default', motion: 'reduced' });
-    expect(el.classes.has(REDUCED_MOTION_CLASS)).toBe(true);
-    applyDisplayPreferences(el, { density: 'compact', textSize: 'default', motion: 'system' });
-    expect(el.classes.has(REDUCED_MOTION_CLASS)).toBe(false);
+    applyDisplayPreferences(el, { density: 'compact', textSize: 'default', reducedMotion: 'on' });
+    expect(el.classes.has(MOTION_CLASSES.on)).toBe(true);
+    applyDisplayPreferences(el, { density: 'compact', textSize: 'default', reducedMotion: 'off' });
+    expect(el.classes.has(MOTION_CLASSES.on)).toBe(false);
+    expect(el.classes.has(MOTION_CLASSES.off)).toBe(true);
+    applyDisplayPreferences(el, {
+      density: 'compact',
+      textSize: 'default',
+      reducedMotion: 'system',
+    });
+    expect(el.classes.has(MOTION_CLASSES.off)).toBe(false);
   });
 
   it('keeps each user on the device apart under prefs:<user-id>', async () => {
@@ -70,7 +85,7 @@ describe('display preferences', () => {
     const chosen: DisplayPreferences = {
       density: 'comfortable',
       textSize: 'large',
-      motion: 'system',
+      reducedMotion: 'system',
     };
     await saveDisplayPreferences(store, 'user-a', chosen);
     expect(displayPreferencesKey('user-a')).toBe('prefs:user-a');
@@ -85,8 +100,11 @@ describe('display preferences', () => {
     expect(parseDisplayPreferences(undefined, fallback)).toEqual(fallback);
     expect(parseDisplayPreferences('compact', fallback)).toEqual(fallback);
     expect(
-      parseDisplayPreferences({ density: 'huge', textSize: 'large', motion: 'off' }, fallback),
-    ).toEqual({ density: 'compact', textSize: 'large', motion: 'system' });
+      parseDisplayPreferences(
+        { density: 'huge', textSize: 'large', reducedMotion: 'always' },
+        fallback,
+      ),
+    ).toEqual({ density: 'compact', textSize: 'large', reducedMotion: 'system' });
   });
 
   it('uses the defaults when the device store cannot be read', async () => {

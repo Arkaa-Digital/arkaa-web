@@ -111,9 +111,10 @@
   --motion-panel: 200ms;
   --motion-opacity: 70ms;
 }
-/* The one reduced motion block: every duration 0 except opacity fades (70 ms). */
+/* The one reduced motion block (device setting, or Preferences on): every duration 0 except
+   opacity fades (70 ms). Preferences off (arkaa-full-motion) keeps standard motion. */
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root:not(.arkaa-full-motion) {
     --motion-instant: 0ms;
     --motion-fast: 0ms;
     --motion-base: 0ms;
