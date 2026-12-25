@@ -270,6 +270,14 @@ test('an icon button tooltip shows on hover and keyboard focus, hides on leave, 
   await page.mouse.move(0, 0);
   await expect(tooltip).toBeHidden();
 
+  // Escape hides a tooltip opened by hover while focus is elsewhere (WCAG 2.2 SC 1.4.13).
+  await print.hover();
+  await expect(tooltip).toBeVisible();
+  await expect(print).not.toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+  await page.mouse.move(0, 0);
+
   await print.hover();
   await expect(tooltip).toBeVisible();
   await page.mouse.down();
@@ -302,4 +310,28 @@ test('cut-off text shows the whole text in a tooltip on hover; text that fits sh
   await expect(page.getByTestId('cut-off')).not.toHaveAttribute('aria-describedby');
   await page.mouse.move(0, 0);
   await expect(tooltip).toHaveCount(0);
+});
+
+for (const width of [1440, 768, 390]) {
+  test(`popover baseline at ${width} px: Ward type list open`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await openOverlays(page);
+    const section = page.getByRole('region', { name: 'Menus, popovers and tooltips' });
+    await section.scrollIntoViewIfNeeded();
+    await section.getByRole('combobox', { name: 'Ward type' }).click();
+    await expect(page.getByRole('listbox', { name: 'Ward type' })).toBeVisible();
+    await page.waitForTimeout(300);
+    await expect(page).toHaveScreenshot(`overlays-popover-${width}.png`, shot(page));
+  });
+}
+
+test('tooltip baseline at 1440 px: Print', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await openOverlays(page);
+  const section = page.getByRole('region', { name: 'Menus, popovers and tooltips' });
+  await section.scrollIntoViewIfNeeded();
+  await section.getByRole('button', { name: 'Print' }).hover();
+  await expect(page.getByRole('tooltip', { name: 'Print' })).toBeVisible();
+  await page.waitForTimeout(300);
+  await expect(page).toHaveScreenshot('overlays-tooltip-1440.png', shot(page));
 });

@@ -13,9 +13,11 @@ import {
   ElementRef,
   Injector,
   computed,
+  effect,
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { TOOLTIP_MOTION } from './motion';
 import { TOOLTIP_HOVER_DELAY_MS, TooltipState, type TooltipStep } from './tooltip-state';
@@ -55,7 +57,6 @@ export class TooltipPanel {
     '(focusin)': 'run(state.focus(fromKeyboard($event)))',
     '(focusout)': 'run(state.blur())',
     '(pointerdown)': 'run(state.press())',
-    '(keydown.escape)': 'run(state.escape())',
     '[attr.aria-describedby]': 'describedBy()',
   },
 })
@@ -74,7 +75,12 @@ export class Tooltip {
   private readonly id = `arkaa-tooltip-${nextId++}`;
   private readonly shown = signal(false);
   private overlay: OverlayRef | null = null;
+  private panel: TooltipPanel | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
+  /** Escape anywhere hides a shown tooltip, also one opened by hover (WCAG 2.2 SC 1.4.13). */
+  private readonly escapeAnywhere = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') this.run(this.state.escape());
+  };
 
   protected readonly text = computed(() => (this.arkaaTooltip() ?? this.fallback() ?? '').trim());
   protected readonly describedBy = computed(() => {
@@ -85,6 +91,11 @@ export class Tooltip {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.detach());
+    // A label that changes while shown (an icon button's state) changes the bubble too.
+    effect(() => {
+      const text = this.text();
+      if (this.shown() && !this.arkaaTooltipOverflow()) untracked(() => this.panel?.text.set(text));
+    });
   }
 
   /** Used by host components, e.g. `arkaaButton` with `iconOnly` shows its label. */
@@ -132,17 +143,24 @@ export class Tooltip {
       panelClass: 'pointer-events-none',
     });
     if (!this.overlay.hasAttached()) {
-      const panel = this.overlay.attach(new ComponentPortal(TooltipPanel)).instance;
-      panel.id.set(this.id);
-      panel.text.set(text);
+      this.panel = this.overlay.attach(new ComponentPortal(TooltipPanel)).instance;
+      this.panel.id.set(this.id);
+      this.host.nativeElement.ownerDocument?.addEventListener('keydown', this.escapeAnywhere, true);
     }
+    this.panel?.text.set(text);
     this.shown.set(true);
   }
 
   private detach() {
     clearTimeout(this.timer);
+    this.host.nativeElement.ownerDocument?.removeEventListener(
+      'keydown',
+      this.escapeAnywhere,
+      true,
+    );
     this.overlay?.dispose();
     this.overlay = null;
+    this.panel = null;
     this.shown.set(false);
   }
 }

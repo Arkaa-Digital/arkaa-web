@@ -577,4 +577,6 @@ reduced motion); the select list and calendar panels use `POPOVER_MOTION` and to
 500 ms hover or at once on keyboard focus, and hides it on leave, blur, Escape and press; icon-only
 `arkaaButton`s show their label this way instead of the browser `title`. With
 `[arkaaTooltipOverflow]="true"` it shows the element's own text, only while cut off (one-line grid
-cells, standard 04 §5).
+cells, standard 04 §5). Escape anywhere hides a shown tooltip. Known limit: the bubble lets the pointer
+through, so it hides when the pointer moves onto it; tooltips hold one-line captions that label
+the control or repeat text in the page.
