@@ -132,3 +132,25 @@ test('a row checkbox toggles with the pointer in both grids', async ({ page }) =
     await expect(box).not.toBeChecked();
   }
 });
+
+for (const width of [1440, 1280, 768, 390]) {
+  test(`grid with the bulk bar and range footer, baseline at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/ui');
+    const demo = page.getByTestId('grid-demo');
+    const rows = page.getByRole('table', { name: 'Example grid' }).locator('tbody tr');
+    await expect(rows).toHaveCount(20);
+    await rows.first().focus();
+    for (let i = 0; i < 3; i++) {
+      if (i) await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Space');
+    }
+    await expect(demo.getByTestId('grid-bulk-bar')).toContainText('3 selected');
+    await demo.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    await expect(demo).toHaveScreenshot(`grid-bulk-${width}.png`, {
+      animations: 'disabled',
+      caret: 'hide',
+    });
+  });
+}
