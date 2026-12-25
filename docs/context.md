@@ -562,4 +562,5 @@ the last field). `arkaa-confirm-dialog` adds a `cancelled` output. `Toasts.show(
 { undo })` hides success and info after 4 s and warnings after 6 s, keeps errors, shows at most
 three, and offers Undo for 8 s that runs once. Toasts render below an open modal drawer (top
 layer); screens show their toast after the drawer closes. `/kit/overlays` shows each of them.
-Tooltip, popover and menu motion follow in part 2.
+`arkaa-menu` enters with `MENU_MOTION` (160 ms fade and 4 px slide, `--motion-base`); tooltip
+and popover follow in part 2.
