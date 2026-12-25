@@ -179,6 +179,33 @@ describe('runExport: Cancel (WEB-036 AC 2)', () => {
     expect(audit.registered).toHaveLength(1);
   });
 
+  it('passes Cancel to the list request in flight and reports cancelled when it aborts', async () => {
+    const controller = new AbortController();
+    const seen: (AbortSignal | undefined)[] = [];
+    const source = vi.fn(
+      (query: ExportPageQuery) =>
+        new Promise<{ rows: Patient[]; nextCursor: string | null }>((_, reject) => {
+          seen.push(query.signal);
+          query.signal?.addEventListener('abort', () => reject(new Error('aborted')));
+          queueMicrotask(() => controller.abort());
+        }),
+    );
+    const result = await runExport(
+      request({ source, expectedRowCount: 10, signal: controller.signal }),
+    );
+    expect(result).toEqual({ status: 'cancelled' });
+    expect(seen).toEqual([controller.signal]);
+  });
+
+  it('a failing list request without Cancel fails the export', async () => {
+    const source = vi.fn(async () => Promise.reject(new Error('503')));
+    await expect(runExport(request({ source, expectedRowCount: 10 }))).rejects.toThrow('503');
+    const build = vi.fn(async () => Promise.reject(new Error('disk')));
+    await expect(runExport(request({ scope: 'PAGE', rows: patients(1), build }))).rejects.toThrow(
+      'disk',
+    );
+  });
+
   it('cancelled before it starts: nothing is registered or fetched', async () => {
     const controller = new AbortController();
     controller.abort();
@@ -254,10 +281,24 @@ describe('export values', () => {
   it('formats dates, times and amounts as the user sees them', () => {
     expect(exportValue({ format: 'date' }, '2026-01-09', 'CSV')).toBe('09-01-2026');
     expect(exportValue({ format: 'datetime' }, '2026-01-09T14:05:00Z', 'CSV')).toBe(
-      '09-01-2026 14:05',
+      '09-01-2026 19:35',
     );
+    // An instant after 18:30 UTC is the next day in the facility.
+    expect(exportValue({ format: 'datetime' }, '2026-01-09T20:00:00Z', 'CSV')).toBe(
+      '10-01-2026 01:30',
+    );
+    expect(exportValue({ format: 'date' }, '2026-01-09T20:00:00.123Z', 'CSV')).toBe('10-01-2026');
+    expect(exportValue({ format: 'datetime' }, '2026-01-09T20:00:00+05:30', 'CSV')).toBe(
+      '09-01-2026 20:00',
+    );
+    expect(exportValue({ format: 'datetime' }, '2026-01-09T20:00:00Z', 'CSV', 'UTC')).toBe(
+      '09-01-2026 20:00',
+    );
+    // A wall-clock time without an offset is written as it is.
+    expect(exportValue({ format: 'datetime' }, '2026-01-09T14:05', 'CSV')).toBe('09-01-2026 14:05');
     expect(exportValue({ format: 'datetime' }, '2026-01-09', 'CSV')).toBe('09-01-2026');
     expect(exportValue({ format: 'date' }, 'unknown', 'CSV')).toBe('unknown');
+    expect(exportValue({ format: 'date' }, '2026-13-45T99:99Z', 'CSV')).toBe('2026-13-45T99:99Z');
     expect(exportValue({ format: 'amount' }, -1500, 'CSV')).toBe('-1,500.00');
     expect(exportValue({ format: 'amount' }, -1500, 'XLSX')).toBe(-1500);
     expect(exportValue({ numeric: true }, 3, 'CSV')).toBe(3);
@@ -293,6 +334,12 @@ describe('export filters', () => {
       EXPORT_FILTERS_MAX_BYTES,
     );
     expect(sent).toHaveProperty('f0');
+    expect(sent['truncated']).toBe('true');
+    expect(
+      exportFilters({ searchType: 'n', text: '', filters: { truncated: 'x', a: 'b' } }),
+    ).toEqual({
+      a: 'b',
+    });
   });
 });
 
@@ -318,6 +365,17 @@ describe('workerBuilder', () => {
     const worker = new FakeWorker('file');
     const build = workerBuilder(() => worker as unknown as Worker);
     await expect(build('CSV', plain.columns, plain.rows)).resolves.toBe('rows:2');
+    expect(worker.terminate).toHaveBeenCalled();
+  });
+
+  it('ends the worker on Cancel', async () => {
+    const worker = new FakeWorker('file');
+    worker.postMessage = vi.fn();
+    const controller = new AbortController();
+    const build = workerBuilder(() => worker as unknown as Worker);
+    const running = build('CSV', plain.columns, plain.rows, controller.signal);
+    controller.abort();
+    await expect(running).rejects.toThrow('cancelled');
     expect(worker.terminate).toHaveBeenCalled();
   });
 

@@ -19,8 +19,15 @@ export type ExportColumn<T> = Pick<Column<T>, 'key' | 'header' | 'numeric'> & {
   format?: 'date' | 'datetime' | 'amount';
 };
 
-/** One list request of an export: the screen's query plus the export id and page size. */
-export type ExportPageQuery = TableQuery & { exportId: string; limit: number };
+/**
+ * One list request of an export: the screen's query plus the export id and page size, and the
+ * export's Cancel signal for the request itself.
+ */
+export type ExportPageQuery = TableQuery & {
+  exportId: string;
+  limit: number;
+  signal?: AbortSignal;
+};
 export type ExportSource<T> = (
   query: ExportPageQuery,
 ) => Promise<{ rows: T[]; nextCursor: string | null }>;
@@ -31,6 +38,7 @@ export type ExportBuilder = (
   format: ExportFormat,
   columns: ExportColumn<ExportRow>[],
   rows: ExportRow[],
+  signal?: AbortSignal,
 ) => Promise<Uint8Array | string>;
 
 export interface ExportRequest<T> {
@@ -52,8 +60,13 @@ export interface ExportRequest<T> {
   build?: ExportBuilder;
   /** File name without extension, e.g. `departments`. */
   fileName: string;
+  /** Time zone dates and times are written in: the facility's, as on the screen. */
+  timeZone?: string;
   today?: Date;
 }
+
+/** The product's default facility time zone. */
+export const EXPORT_TIME_ZONE = 'Asia/Kolkata';
 
 export type ExportResult =
   | {
@@ -73,20 +86,48 @@ const TYPES: Record<ExportFormat, { extension: string; type: string }> = {
   },
 };
 
-const ISO = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/;
+const ISO =
+  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
 const INR = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** A cell as the user sees it: DD-MM-YYYY dates, Indian grouping for CSV amounts. */
+/** Wall clock of an instant in a time zone: [year, month, day, hour, minute], zero-padded. */
+function wallClock(instant: Date, timeZone: string): string[] {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(instant);
+  const part = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? '';
+  return [part('year'), part('month'), part('day'), part('hour'), part('minute')];
+}
+
+/**
+ * A cell as the user sees it: DD-MM-YYYY dates, Indian grouping for CSV amounts. A plain
+ * `yyyy-mm-dd` is a calendar date; a value with `Z` or an offset is an instant, written in the
+ * facility time zone like on the screen; a time without an offset is written as it is.
+ */
 export function exportValue(
   column: Pick<ExportColumn<unknown>, 'format' | 'numeric'>,
   value: unknown,
   format: ExportFormat,
+  timeZone: string = EXPORT_TIME_ZONE,
 ): string | number {
   if (value === null || value === undefined) return '';
   if (column.format === 'date' || column.format === 'datetime') {
-    const match = ISO.exec(String(value));
-    if (!match) return String(value);
-    const [, y, m, d, hh, mm] = match;
+    const text = String(value);
+    const match = ISO.exec(text);
+    if (!match) return text;
+    let [, y, m, d, hh, mm] = match;
+    if (match[6]) {
+      const instant = new Date(text);
+      if (Number.isNaN(instant.getTime())) return text;
+      [y, m, d, hh, mm] = wallClock(instant, timeZone);
+    }
     const date = `${d}-${m}-${y}`;
     return column.format === 'datetime' && hh ? `${date} ${hh}:${mm}` : date;
   }
@@ -102,6 +143,7 @@ export function exportRows<T>(
   columns: ExportColumn<T>[],
   rows: T[],
   format: ExportFormat,
+  timeZone: string = EXPORT_TIME_ZONE,
 ): { columns: ExportColumn<ExportRow>[]; rows: ExportRow[] } {
   const plain = columns.map((c, i) => ({
     key: `c${i}`,
@@ -110,7 +152,7 @@ export function exportRows<T>(
   }));
   const out = rows.map((row) => {
     const record: ExportRow = {};
-    columns.forEach((c, i) => (record[`c${i}`] = exportValue(c, row[c.key], format)));
+    columns.forEach((c, i) => (record[`c${i}`] = exportValue(c, row[c.key], format, timeZone)));
     return record;
   });
   return { columns: plain, rows: out };
@@ -156,12 +198,19 @@ export async function runExport<T>(request: ExportRequest<T>): Promise<ExportRes
     let cursor: string | null = null;
     do {
       request.onProgress?.(rows.length, known);
-      const page = await request.source!({
-        ...request.query,
-        cursor,
-        exportId,
-        limit: EXPORT_PAGE_SIZE,
-      });
+      let page: Awaited<ReturnType<ExportSource<T>>>;
+      try {
+        page = await request.source!({
+          ...request.query,
+          cursor,
+          exportId,
+          limit: EXPORT_PAGE_SIZE,
+          signal,
+        });
+      } catch (error) {
+        if (signal?.aborted) return { status: 'cancelled' };
+        throw error;
+      }
       if (signal?.aborted) return { status: 'cancelled' };
       rows.push(...page.rows);
       if (rows.length > EXPORT_ROW_LIMIT) return { status: 'too-many', limit: EXPORT_ROW_LIMIT };
@@ -172,8 +221,14 @@ export async function runExport<T>(request: ExportRequest<T>): Promise<ExportRes
     rows = request.rows ?? [];
   }
 
-  const plain = exportRows(request.columns, rows, format);
-  const data = await (request.build ?? buildHere)(format, plain.columns, plain.rows);
+  const plain = exportRows(request.columns, rows, format, request.timeZone);
+  let data: Uint8Array | string;
+  try {
+    data = await (request.build ?? buildHere)(format, plain.columns, plain.rows, signal);
+  } catch (error) {
+    if (signal?.aborted) return { status: 'cancelled' };
+    throw error;
+  }
   if (signal?.aborted) return { status: 'cancelled' };
   const today = request.today ?? new Date();
   const stamp = `${pad(today.getDate())}-${pad(today.getMonth() + 1)}-${today.getFullYear()}`;
@@ -198,7 +253,7 @@ export interface ExportBuildMessage {
  * the worker; it is a parameter so the bundler sees the worker URL in the calling module.
  */
 export function workerBuilder(create: () => Worker | null): ExportBuilder {
-  return (format, columns, rows) => {
+  return (format, columns, rows, signal) => {
     let worker: Worker | null = null;
     try {
       worker = create();
@@ -208,6 +263,15 @@ export function workerBuilder(create: () => Worker | null): ExportBuilder {
     if (!worker) return buildHere(format, columns, rows);
     const running = worker;
     return new Promise((resolve, reject) => {
+      // Cancel ends the worker at once; the export then reports cancelled.
+      signal?.addEventListener(
+        'abort',
+        () => {
+          running.terminate();
+          reject(new Error('The export was cancelled.'));
+        },
+        { once: true },
+      );
       running.onmessage = ({ data }: MessageEvent<{ file?: Uint8Array | string }>) => {
         running.terminate();
         if (data.file === undefined) reject(new Error('The export file could not be built.'));

@@ -50,7 +50,8 @@ export const REDACTED = '[redacted]';
 
 /**
  * Filters recorded with an export: the search type and filter values; the typed search text is
- * never sent, only that there was one. Values are cut so the whole object stays within 4096 bytes.
+ * never sent, only that there was one. Above 4096 bytes whole filters are dropped from the end and
+ * `truncated: 'true'` is added.
  */
 export function exportFilters(query: Pick<TableQuery, 'searchType' | 'text' | 'filters'>) {
   const filters: Record<string, string> = {};
@@ -59,13 +60,16 @@ export function exportFilters(query: Pick<TableQuery, 'searchType' | 'text' | 'f
     filters['search'] = REDACTED;
   }
   for (const [key, value] of Object.entries(query.filters)) {
-    if (value === '' || key === 'search' || key === 'searchType') continue;
+    if (value === '' || key === 'search' || key === 'searchType' || key === 'truncated') continue;
     filters[key] = value;
   }
   const size = () => new TextEncoder().encode(JSON.stringify(filters)).length;
+  if (size() <= EXPORT_FILTERS_MAX_BYTES) return filters;
+  // Whole filters are dropped from the end, and the record says it is incomplete.
+  filters['truncated'] = 'true';
   for (const key of Object.keys(filters).reverse()) {
     if (size() <= EXPORT_FILTERS_MAX_BYTES) break;
-    delete filters[key];
+    if (key !== 'truncated') delete filters[key];
   }
   return filters;
 }
