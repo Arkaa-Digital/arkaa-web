@@ -1,0 +1,97 @@
+import { expect, type Page, test } from '@playwright/test';
+
+// WEB-035 acceptance criteria 2-4 on the catalog grid (gridId "ui-grid-demo", synthetic rows).
+
+/** The grid's kept choices in the device store (written a moment after a change). */
+const stored = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<string>((resolve) => {
+        const open = indexedDB.open('arkaa-preferences', 1);
+        open.onsuccess = () => {
+          const get = open.result
+            .transaction('preferences', 'readonly')
+            .objectStore('preferences')
+            .get('grid:ui-grid-demo:gallery');
+          get.onsuccess = () => resolve(JSON.stringify(get.result ?? null));
+          get.onerror = () => resolve('null');
+        };
+        open.onerror = () => resolve('null');
+      }),
+  );
+
+test('A+ gives this grid 14 px text with 36 px compact rows after a reload, other grids unchanged', async ({
+  page,
+}) => {
+  await page.goto('/ui');
+  const demo = page.getByTestId('grid-demo');
+  const grid = page.getByRole('table', { name: 'Example grid' });
+  const other = page.getByRole('table', { name: 'Example patients' });
+  await expect(grid.locator('tbody tr')).toHaveCount(20);
+  await demo.getByRole('button', { name: 'Compact rows' }).click();
+  await demo.getByRole('button', { name: 'Larger text' }).click();
+  await expect(demo.getByRole('button', { name: 'Larger text' })).toBeDisabled();
+  await expect.poll(() => stored(page)).toContain('"textStep":1');
+
+  await page.reload();
+  await expect(grid.locator('tbody tr')).toHaveCount(20);
+  await demo.getByRole('button', { name: 'Compact rows' }).click();
+  await expect(grid).toHaveCSS('font-size', '14px');
+  const row = await grid.locator('tbody tr').first().boundingBox();
+  expect(Math.round(row!.height)).toBe(36);
+  await expect(other).not.toHaveCSS('font-size', '14px');
+});
+
+test('a hidden column and a widened column are kept when the user returns', async ({ page }) => {
+  await page.goto('/ui');
+  const demo = page.getByTestId('grid-demo');
+  const grid = page.getByRole('table', { name: 'Example grid' });
+  await expect(grid.locator('tbody tr')).toHaveCount(20);
+  const name = grid.getByRole('columnheader', { name: 'Name' });
+  const before = (await name.boundingBox())!.width;
+
+  await demo.getByRole('button', { name: 'Columns' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Mobile' }).click();
+  await expect(grid.getByRole('columnheader', { name: 'Mobile' })).toHaveCount(0);
+  const handle = demo.getByTestId('resize-name');
+  await handle.focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight');
+  await expect.poll(() => stored(page)).toContain('"hidden":["mobile"]');
+  await expect.poll(() => stored(page)).toContain('"name":');
+
+  await page.goto('/ui/patient-selector');
+  await page.goto('/ui');
+  await expect(grid.locator('tbody tr')).toHaveCount(20);
+  await expect(grid.getByRole('columnheader', { name: 'Mobile' })).toHaveCount(0);
+  await expect.poll(async () => (await name.boundingBox())!.width).toBeGreaterThan(before + 32);
+});
+
+test('three selected rows show the bulk bar with its actions and Clear; search stays', async ({
+  page,
+}) => {
+  await page.goto('/ui');
+  const demo = page.getByTestId('grid-demo');
+  const grid = page.getByRole('table', { name: 'Example grid' });
+  const rows = grid.locator('tbody tr');
+  await expect(demo.getByTestId('grid-range')).toHaveText('1-20 of 45');
+
+  await demo.getByLabel('Search', { exact: true }).fill('Test Patient 1');
+  await expect(rows).toHaveCount(10);
+  await expect(demo.getByTestId('grid-range')).toHaveText('1-10 of 10');
+  await rows.first().focus();
+  for (let i = 0; i < 3; i++) {
+    if (i) await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+  }
+
+  const bar = demo.getByTestId('grid-bulk-bar');
+  await expect(bar).toContainText('3 selected');
+  await expect(demo.getByRole('search')).toBeHidden();
+  await bar.getByRole('button', { name: 'Print slips' }).click();
+  await expect(demo.getByTestId('grid-demo-note')).toHaveText('Print slips for 3');
+
+  await bar.getByRole('button', { name: 'Clear' }).click();
+  await expect(bar).toBeHidden();
+  await expect(demo.getByLabel('Search', { exact: true })).toHaveValue('Test Patient 1');
+  await expect(rows).toHaveCount(10);
+});

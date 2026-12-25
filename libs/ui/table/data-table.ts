@@ -32,6 +32,8 @@ import { bulkLabel, rangeLabel } from './grid-footer';
 import { flipSwitch } from './table-switch';
 import {
   DEFAULT_GRID_PREFERENCES,
+  GRID_MAX_WIDTH,
+  GRID_MIN_WIDTH,
   GRID_PREFERENCE_SCOPE,
   GRID_WIDTH_STEP,
   GridPreferenceSync,
@@ -211,23 +213,21 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                 arkaaButton
                 variant="ghost"
                 type="button"
-                aria-label="Smaller text"
                 data-testid="grid-text-smaller"
                 [disabled]="textStep() === -1"
                 (click)="stepText(-1)"
               >
-                A-
+                <span aria-hidden="true">A-</span><span class="sr-only">Smaller text</span>
               </button>
               <button
                 arkaaButton
                 variant="ghost"
                 type="button"
-                aria-label="Larger text"
                 data-testid="grid-text-larger"
                 [disabled]="textStep() === 1"
                 (click)="stepText(1)"
               >
-                A+
+                <span aria-hidden="true">A+</span><span class="sr-only">Larger text</span>
               </button>
             </span>
           }
@@ -250,6 +250,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           }
           @for (column of headers(); track column.key) {
             <th
+              #head
               class="font-medium"
               [class.p-2]="!compact() && !flush()"
               [class.px-4]="flush()"
@@ -296,7 +297,9 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                   aria-orientation="vertical"
                   class="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none hover:bg-border focus-visible:bg-primary focus-visible:outline-none"
                   [attr.aria-label]="'Resize ' + column.header"
-                  [attr.aria-valuenow]="column.width"
+                  [attr.aria-valuenow]="column.width ?? head.offsetWidth"
+                  [attr.aria-valuemin]="minWidth"
+                  [attr.aria-valuemax]="maxWidth"
                   [attr.data-testid]="'resize-' + column.key"
                   (pointerdown)="startResize($event, column.key)"
                   (dblclick)="setWidth(column.key, null)"
@@ -592,6 +595,8 @@ export class DataTable<T extends object> {
     }),
   );
   /** A- / A+ step of this grid (WEB-035); 0 keeps the shared dense text. */
+  protected readonly minWidth = GRID_MIN_WIDTH;
+  protected readonly maxWidth = GRID_MAX_WIDTH;
   protected readonly textStep = signal<GridTextStep>(0);
   protected readonly textClass = computed(() =>
     this.textStep() === 0 ? 'text-dense' : gridTextMetrics(this.textStep()).textClass,
