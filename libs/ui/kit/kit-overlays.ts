@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Drawer } from '../form/drawer';
+import { Select } from '../fields/select';
 import { Field, FieldInput } from '../form/field';
 import { Button } from '../primitives/button';
 import { ConfirmDialog } from '../primitives/confirm-dialog';
@@ -24,6 +25,7 @@ import { Toaster, Toasts } from '../primitives/toaster';
     ConfirmDialog,
     Field,
     FieldInput,
+    Select,
     Button,
     Icon,
     Toaster,
@@ -80,6 +82,9 @@ import { Toaster, Toasts } from '../primitives/toaster';
         <arkaa-field label="Ward name" [required]="true">
           <input arkaaInput formControlName="name" />
         </arkaa-field>
+        <arkaa-field label="Ward type">
+          <arkaa-select formControlName="type" [options]="wardTypes" />
+        </arkaa-field>
         <arkaa-field label="Beds">
           <input arkaaInput type="number" formControlName="beds" class="tabular-nums" />
         </arkaa-field>
@@ -114,9 +119,15 @@ import { Toaster, Toasts } from '../primitives/toaster';
 })
 export class KitOverlays {
   private readonly toasts = inject(Toasts);
-  protected readonly initial = { name: 'Ward 3B', beds: 24 };
+  protected readonly initial = { name: 'Ward 3B', type: 'general', beds: 24 };
+  protected readonly wardTypes = [
+    { value: 'general', label: 'General' },
+    { value: 'icu', label: 'Intensive care' },
+    { value: 'paediatric', label: 'Paediatric' },
+  ];
   protected readonly form = new FormGroup({
     name: new FormControl(this.initial.name, Validators.required),
+    type: new FormControl<string | null>(this.initial.type),
     beds: new FormControl<number | null>(this.initial.beds),
   });
   protected readonly drawerOpen = signal(false);

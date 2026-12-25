@@ -1,9 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   type ElementRef,
   computed,
   effect,
+  inject,
   input,
   model,
   output,
@@ -92,6 +94,7 @@ export class Drawer {
   protected readonly asking = signal(false);
   protected readonly classes = computed(() => `${DRAWER_MOTION} ${WIDTH[this.width()]}`);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly destroyRef = inject(DestroyRef);
   private lastField: HTMLElement | null = null;
   private opener: HTMLElement | null = null;
   private pressedOnScrim = false;
@@ -106,6 +109,12 @@ export class Drawer {
       if (listening) return;
       listening = true;
       element.addEventListener('click', (event) => this.outside(event));
+      // Escape is read on the window after fields and their popups (select list, calendar) had
+      // it, so closing a popup never closes the drawer too.
+      const view = element.ownerDocument.defaultView;
+      const onKey = (event: KeyboardEvent) => this.escapeKey(event);
+      view?.addEventListener('keydown', onKey);
+      this.destroyRef.onDestroy(() => view?.removeEventListener('keydown', onKey));
     });
     effect(() => {
       const dialog = this.dialog().nativeElement;
@@ -125,6 +134,20 @@ export class Drawer {
     if (this.asking()) return;
     if (this.dirty() || this.edited) this.asking.set(true);
     else this.open.set(false);
+  }
+
+  /**
+   * Escape is taken at the key press, before the browser's own close request: the browser stops
+   * letting a page cancel that request after repeated presses, which would drop typed input.
+   * While the confirmation is open, its own Escape handling closes it.
+   */
+  protected escapeKey(event: KeyboardEvent) {
+    if (event.key !== 'Escape' || event.defaultPrevented || this.asking() || !this.open()) return;
+    const dialog = this.dialog().nativeElement;
+    const open = dialog.ownerDocument.querySelectorAll('dialog[open]');
+    if (open.item(open.length - 1) !== dialog) return;
+    event.preventDefault();
+    this.requestClose();
   }
 
   protected escape(event: Event) {

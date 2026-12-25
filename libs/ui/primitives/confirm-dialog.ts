@@ -28,6 +28,7 @@ let nextId = 0;
       [class]="motion"
       [attr.aria-labelledby]="id + '-title'"
       [attr.aria-describedby]="id + '-text'"
+      (cancel)="escape($event)"
       (close)="closedNatively()"
     >
       <div class="grid gap-3 p-5">
@@ -62,6 +63,8 @@ export class ConfirmDialog {
   readonly cancelled = output<void>();
   protected readonly motion = DIALOG_MOTION;
   private confirming = false;
+  /** Escape already closed it; the browser's later close event is not news. */
+  private closedByEscape = false;
   protected readonly id = `arkaa-confirm-${nextId++}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -83,7 +86,23 @@ export class ConfirmDialog {
     this.confirmed.emit();
   }
 
+  /**
+   * Escape closes at once rather than on the browser's later close event, so a host that reads the
+   * next Escape straight away (the drawer asking again) sees the confirmation closed.
+   */
+  protected escape(event: Event) {
+    event.preventDefault();
+    this.closedByEscape = true;
+    this.open.set(false);
+    this.dialog().nativeElement.close();
+    this.cancelled.emit();
+  }
+
   protected closedNatively() {
+    if (this.closedByEscape) {
+      this.closedByEscape = false;
+      return;
+    }
     this.open.set(false);
     if (!this.confirming) this.cancelled.emit();
     this.confirming = false;
