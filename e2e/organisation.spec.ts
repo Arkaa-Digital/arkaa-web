@@ -24,6 +24,7 @@ test('adds a facility and rejects a duplicate code', async ({ page }) => {
   await drawer.getByRole('button', { name: 'Add facility' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'East Clinic saved' })).toBeVisible();
   await expect(facilities.getByRole('row', { name: /East Clinic/ })).toContainText('EAST');
+  await expect(drawer).toBeHidden();
 
   await page.getByRole('button', { name: 'Add facility' }).click();
   await drawer.getByLabel('Facility code').fill('main');
