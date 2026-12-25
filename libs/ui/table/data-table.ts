@@ -9,7 +9,7 @@ import {
   Component,
   computed,
   DestroyRef,
-  type ElementRef,
+  ElementRef,
   effect,
   inject,
   input,
@@ -67,6 +67,13 @@ export interface TablePage<T> {
 
 let nextTableId = 0;
 
+/**
+ * Tables on the page, for the `/` shortcut. With more than one grid, `/` goes to the grid that
+ * holds focus, else the one used last, else the first on the page; exactly one search is focused.
+ */
+const shortcutTables = new Set<DataTable<never>>();
+let lastUsedTable: DataTable<never> | null = null;
+
 export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
 
 /**
@@ -88,7 +95,11 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
     CdkFixedSizeVirtualScroll,
     CdkVirtualForOf,
   ],
-  host: { '(document:keydown)': 'shortcut($event)' },
+  host: {
+    '(document:keydown)': 'shortcut($event)',
+    '(focusin)': 'markUsed()',
+    '(pointerdown)': 'markUsed()',
+  },
   template: `
     <div class="grid gap-3">
       @if (!plain()) {
@@ -573,6 +584,7 @@ export class DataTable<T extends object> {
   readonly selectionChange = output<T[]>();
 
   private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('search');
+  private readonly element: HTMLElement = inject(ElementRef).nativeElement;
   protected readonly searchType = signal('');
   protected readonly text = signal('');
   protected readonly filterValues = signal<Record<string, string>>({});
@@ -691,6 +703,12 @@ export class DataTable<T extends object> {
       untracked(() => this.prefs.changed(gridId, prefs));
     });
     inject(DestroyRef).onDestroy(() => void this.prefs.flush());
+    const self = this as unknown as DataTable<never>;
+    shortcutTables.add(self);
+    inject(DestroyRef).onDestroy(() => {
+      shortcutTables.delete(self);
+      if (lastUsedTable === self) lastUsedTable = null;
+    });
     effect(() => {
       // Sort is read (and so refetches) only when the server sorts.
       const serverSort = this.serverSort();
@@ -893,9 +911,29 @@ export class DataTable<T extends object> {
     const typing =
       ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable;
     if (event.key === '/' && this.searchShortcut() && !typing && !event.ctrlKey && !event.metaKey) {
+      if (event.defaultPrevented || this.shortcutTarget() !== (this as unknown)) return;
       event.preventDefault();
       this.searchBox()?.nativeElement.focus();
     }
+  }
+
+  protected markUsed() {
+    lastUsedTable = this as unknown as DataTable<never>;
+  }
+
+  /** The one table that takes `/`: the one holding focus, else the one used last, else the first. */
+  private shortcutTarget(): DataTable<never> | undefined {
+    const tables = [...shortcutTables]
+      .filter((table) => table.searchShortcut() && table.searchBox() && table.element.isConnected)
+      .sort((a, b) =>
+        a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      );
+    const active = this.element.ownerDocument.activeElement;
+    return (
+      tables.find((table) => active && table.element.contains(active)) ??
+      tables.find((table) => table === lastUsedTable) ??
+      tables[0]
+    );
   }
 
   protected export(format: 'csv' | 'xlsx') {

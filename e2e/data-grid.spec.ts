@@ -95,3 +95,26 @@ test('three selected rows show the bulk bar with its actions and Clear; search s
   await expect(demo.getByLabel('Search', { exact: true })).toHaveValue('Test Patient 1');
   await expect(rows).toHaveCount(10);
 });
+
+test('with two grids on a page, / focuses the search of the grid in use, else the first', async ({
+  page,
+}) => {
+  await page.goto('/ui');
+  const first = page.getByTestId('table-demo').getByLabel('Search', { exact: true });
+  const second = page.getByTestId('grid-demo').getByLabel('Search', { exact: true });
+  await expect(page.getByRole('table', { name: 'Example grid' }).locator('tbody tr')).toHaveCount(
+    20,
+  );
+  await page.keyboard.press('/');
+  await expect(first).toBeFocused();
+
+  await page.getByRole('table', { name: 'Example grid' }).locator('tbody tr').first().focus();
+  await page.keyboard.press('/');
+  await expect(second).toBeFocused();
+  await expect(second).toHaveValue('');
+
+  // Used last, even after focus has left both grids.
+  await page.getByRole('heading').first().click();
+  await page.keyboard.press('/');
+  await expect(second).toBeFocused();
+});
