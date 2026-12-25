@@ -88,6 +88,15 @@ test('three selected rows show the bulk bar with its actions and Clear; search s
   const bar = demo.getByTestId('grid-bulk-bar');
   await expect(bar).toContainText('3 selected');
   await expect(demo.getByRole('search')).toBeHidden();
+  // Selected rows are tinted with a 2 px accent on the left; an unselected row is not.
+  for (const index of [0, 1, 2]) {
+    await expect(rows.nth(index)).toHaveAttribute('aria-selected', 'true');
+    await expect(rows.nth(index)).toHaveCSS('box-shadow', /inset/);
+  }
+  await expect(rows.nth(3)).toHaveCSS('box-shadow', 'none');
+  expect(await rows.nth(0).evaluate((row) => getComputedStyle(row).backgroundColor)).not.toBe(
+    await rows.nth(3).evaluate((row) => getComputedStyle(row).backgroundColor),
+  );
   await bar.getByRole('button', { name: 'Print slips' }).click();
   await expect(demo.getByTestId('grid-demo-note')).toHaveText('Print slips for 3');
 
@@ -152,6 +161,8 @@ test('at 390 px grid cells stay on one line; a cut-short cell shows its full tex
   });
   expect(lines).toBe(1);
 
+  // Amounts: two decimals, Indian grouping.
+  await expect(grid.locator('tbody tr').nth(1).locator('td').last()).toHaveText('125.50');
   await cell.hover();
   await expect(cell).not.toHaveAttribute('title');
   const handle = page.getByTestId('grid-demo').locator('[data-testid="resize-name"]');

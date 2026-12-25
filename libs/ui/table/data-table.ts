@@ -330,6 +330,10 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
           [attr.tabindex]="i === active() ? 0 : -1"
           [attr.aria-selected]="view.selected"
+          [class.bg-row-selected]="gridId() && view.selected"
+          [style.box-shadow]="
+            gridId() && view.selected ? 'inset 2px 0 0 var(--color-primary)' : null
+          "
           [attr.data-row]="i"
           [style.height.px]="virtual() || textStep() !== 0 ? rowHeight() : null"
           (keydown)="onRowKey($event, i, row)"
@@ -659,7 +663,7 @@ export class DataTable<T extends object> {
       row,
       cells: columns.map((column) => ({
         key: column.key,
-        value: row[column.key],
+        value: column.format ? column.format(row[column.key]) : row[column.key],
         numeric: !!column.numeric,
         tone: column.tone?.(row[column.key]) ?? null,
         sub: column.sub ? row[column.sub] : null,

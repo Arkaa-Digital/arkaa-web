@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { devicePreferenceStore } from '../device-preference-store';
 import { Button } from '../primitives/button';
 import { DataTable, type TableQuery } from './data-table';
+import { formatAmount } from '../fields/amount';
 import type { Column } from './export';
 import { GRID_PREFERENCE_SCOPE } from './grid-preferences';
 
@@ -225,7 +226,12 @@ export class GridDemo {
     { key: 'name', header: 'Name' },
     { key: 'mobile', header: 'Mobile' },
     { key: 'status', header: 'Status', tone: (value) => (value === 'Billed' ? 'done' : 'waiting') },
-    { key: 'due', header: 'Due (₹)', numeric: true },
+    {
+      key: 'due',
+      header: 'Due (₹)',
+      numeric: true,
+      format: (value) => formatAmount(Number(value)),
+    },
   ];
   protected readonly searchTypes = [{ code: 'name', label: 'Name' }];
   protected readonly source = async (query: TableQuery) => {

@@ -18,6 +18,8 @@
   --color-text-muted: #6e625b;
   --color-text-subtle: #7a6e66;
   --color-row-hover: #fff4e8;
+  /* WEB-035 selected grid row (standard 04 §5): tint plus a 2 px primary accent on the left. */
+  --color-row-selected: #fde6cc;
   --color-success: #2e6b3a;
   --color-warning: #8a4100;
   --color-error: #9b1c1c;
@@ -166,6 +168,7 @@
   --color-text-muted: #cfc3b8;
   --color-text-subtle: #bfb2a6;
   --color-row-hover: #3a2e24;
+  --color-row-selected: #4a3726;
   --color-success: #b5e3be;
   --color-warning: #ffd3a6;
   --color-error: #ffc4c4;
