@@ -310,7 +310,10 @@ export class Layout {
         return;
       }
       const open = document.querySelectorAll<HTMLDialogElement>('dialog[open]');
-      open.item(open.length - 1)?.close();
+      const top = open.item(open.length - 1);
+      // The dialog's own cancel handling decides first, so a drawer with unsaved input asks
+      // "Discard changes?" instead of closing (WEB-034).
+      if (top?.dispatchEvent(new Event('cancel', { cancelable: true }))) top.close();
     },
   });
 

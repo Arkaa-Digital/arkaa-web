@@ -42,7 +42,10 @@ const WIDTH = {
       [attr.aria-labelledby]="id"
       (cancel)="escape($event)"
       (focusin)="remember($event)"
-      (close)="open.set(false); closed.emit()"
+      (input)="edited = true"
+      (change)="edited = true"
+      (mousedown)="pressed($event)"
+      (close)="whenClosed()"
     >
       <div class="flex h-full flex-col">
         <header class="flex items-center gap-4 border-b border-border px-4 py-3">
@@ -90,6 +93,10 @@ export class Drawer {
   protected readonly classes = computed(() => `${DRAWER_MOTION} ${WIDTH[this.width()]}`);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private lastField: HTMLElement | null = null;
+  private opener: HTMLElement | null = null;
+  private pressedOnScrim = false;
+  /** Any typing or choice inside counts as unsaved, also on screens that bind no `dirty`. */
+  protected edited = false;
 
   constructor() {
     // The scrim has no keyboard counterpart of its own (Escape is it), so it listens directly.
@@ -104,6 +111,9 @@ export class Drawer {
       const dialog = this.dialog().nativeElement;
       if (this.open() && !dialog.open) {
         this.lastField = null;
+        this.edited = false;
+        const active = dialog.ownerDocument.activeElement;
+        this.opener = active instanceof HTMLElement ? active : null;
         dialog.showModal();
       }
       if (!this.open() && dialog.open) dialog.close();
@@ -113,7 +123,7 @@ export class Drawer {
   /** Close unless there are unsaved changes, which are confirmed first. */
   requestClose() {
     if (this.asking()) return;
-    if (this.dirty()) this.asking.set(true);
+    if (this.dirty() || this.edited) this.asking.set(true);
     else this.open.set(false);
   }
 
@@ -122,9 +132,18 @@ export class Drawer {
     this.requestClose();
   }
 
-  /** A click on the dialog element itself is a click on the scrim outside the panel. */
+  /**
+   * A click on the dialog element itself is a click on the scrim outside the panel; it counts only
+   * when it also started there, so dragging a text selection out of a field closes nothing.
+   */
   protected outside(event: MouseEvent) {
-    if (event.target === this.dialog().nativeElement) this.requestClose();
+    const onScrim = event.target === this.dialog().nativeElement;
+    if (onScrim && this.pressedOnScrim) this.requestClose();
+    this.pressedOnScrim = false;
+  }
+
+  protected pressed(event: MouseEvent) {
+    this.pressedOnScrim = event.target === this.dialog().nativeElement;
   }
 
   protected remember(event: FocusEvent) {
@@ -134,6 +153,17 @@ export class Drawer {
 
   protected discard() {
     this.open.set(false);
+  }
+
+  protected whenClosed() {
+    this.open.set(false);
+    this.closed.emit();
+    // A confirmation inside can hand focus back into the closed drawer; the opener gets it.
+    const opener = this.opener;
+    setTimeout(() => {
+      const active = opener?.ownerDocument.activeElement;
+      if (opener?.isConnected && (!active || active === opener.ownerDocument.body)) opener.focus();
+    });
   }
 
   protected keepEditing() {
