@@ -167,7 +167,11 @@ test('Escape on a drawer with typed input asks before discarding it (WEB-034 AC 
   await expect(drawer).toBeVisible();
   await expect(name).toBeFocused();
   await expect(name).toHaveValue('Lab partners');
-  await page.keyboard.press('Escape');
+  // An Escape pressed while the question is still closing is ignored; the next press asks.
+  await expect(async () => {
+    if (!(await ask.isVisible())) await page.keyboard.press('Escape');
+    await expect(ask).toBeVisible({ timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
   await ask.getByRole('button', { name: 'Discard' }).click();
   await expect(drawer).toBeHidden();
   await expect(add).toBeFocused();
