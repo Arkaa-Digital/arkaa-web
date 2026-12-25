@@ -1,5 +1,6 @@
 import type { HttpCall, HttpSend } from './organisation-http';
 import {
+  abhaDigits,
   PATIENT_PAGE_SIZE,
   PatientDirectoryApi,
   PatientDirectoryError,
@@ -162,7 +163,9 @@ export class HttpPatientDirectory extends PatientDirectoryApi {
     cursor: string | null = null,
     limit = PATIENT_PAGE_SIZE,
   ): Promise<PatientPage> {
-    const text = query.text?.trim();
+    const typed = query.text?.trim();
+    const text = query.searchType === 'ABHA_NUMBER' ? abhaDigits(typed ?? '') : typed;
+    if (query.searchType === 'ABHA_NUMBER' && !text) return { items: [], nextCursor: null };
     const { body } = await this.call({
       method: 'POST',
       url: this.url('/search'),

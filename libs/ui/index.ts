@@ -23,6 +23,7 @@ export { DateAgeField, type DateAge } from './fields/date-age-field';
 export * from './fields/rules';
 export { FileRepeater, type DocumentRow } from './fields/file-repeater';
 export { PhotoCapture } from './fields/photo-capture';
+export { RadioGroup, type RadioOption } from './fields/radio-group';
 export { Drawer } from './form/drawer';
 export { FormSection } from './form/form-section';
 export {

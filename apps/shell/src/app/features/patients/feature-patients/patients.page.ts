@@ -449,12 +449,16 @@ export class PatientsPage {
     { key: 'status', header: 'Status', tone: (value) => patientTone(String(value)) },
     { key: 'flags', header: 'Flags', tone: () => flagTone() },
   ];
-  protected readonly searchTypes = [{ code: 'ALL', label: 'Name, UHID or mobile' }];
+  protected readonly searchTypes = [
+    { code: 'ALL', label: 'Name, UHID or mobile' },
+    { code: 'ABHA_NUMBER', label: 'ABHA number' },
+  ];
   protected readonly rowActions: MenuItem[] = [{ id: 'open', label: 'Open' }];
   /** One page for the current chip and search text, newest registration first (WEB-030). */
-  protected readonly source = async ({ text, cursor }: TableQuery) => {
+  protected readonly source = async ({ text, cursor, searchType }: TableQuery) => {
     const now = new Date();
-    const page = await this.store.search(patientSearch(this.chip(), text, now), cursor);
+    const query = patientSearch(this.chip(), text, now, searchType);
+    const page = await this.store.search(query, cursor);
     return {
       rows: listablePatients(page.items).map((p) => patientRow(p, now)),
       nextCursor: page.nextCursor,

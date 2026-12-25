@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  abhaDigits,
   InMemoryPatientDirectory,
   PatientDirectoryError,
   type PatientRegistration,
@@ -172,6 +173,28 @@ describe('InMemoryPatientDirectory (WEB-007, until CORE-019 merges)', () => {
       cursor = page.nextCursor;
     } while (cursor);
     expect(seen).toEqual(all.map((p) => p.id));
+  });
+
+  it('finds a patient by the full ABHA number with or without dashes, never listing it (PAT-102)', async () => {
+    const dir = new InMemoryPatientDirectory(now);
+    for (const text of ['91-1234-5678-9012', '91123456789012', ' 91 1234 5678 9012 ']) {
+      const page = await dir.search({ text, searchType: 'ABHA_NUMBER' });
+      expect(page.items.map((p) => p.uhid)).toEqual(['100322']);
+      expect(JSON.stringify(page.items)).not.toContain('5678');
+    }
+    expect(
+      (await dir.search({ text: '91-1234-5678-901', searchType: 'ABHA_NUMBER' })).items,
+    ).toEqual([]);
+    expect((await dir.search({ text: '1234', searchType: 'ABHA_NUMBER' })).items).toEqual([]);
+    expect((await dir.search({ text: '', searchType: 'ABHA_NUMBER' })).items).toEqual([]);
+  });
+
+  it('reads an ABHA number only as 14 digits, dashes and spaces ignored (AC-PAT1-09)', () => {
+    expect(abhaDigits('91-1234-5678-9012')).toBe('91123456789012');
+    expect(abhaDigits('9112 3456 7890 12')).toBe('91123456789012');
+    expect(abhaDigits('9112345678901')).toBeNull();
+    expect(abhaDigits('911234567890123')).toBeNull();
+    expect(abhaDigits('91-1234-5678-90AB')).toBeNull();
   });
 
   it('filters by status and registration dates and never returns restricted records', async () => {

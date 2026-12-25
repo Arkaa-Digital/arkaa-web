@@ -67,7 +67,8 @@ const ADMIN = [
   'HUB.S04.VIEW',
 ];
 
-const FRONT_OFFICE = ['HUB.S04.VIEW', 'PAT.PATIENT.READ', 'PAT.PATIENT.CREATE'];
+/** Front office registers patients and prints their card and slip (FRONT_DESK role). */
+const FRONT_OFFICE = ['HUB.S04.VIEW', 'PAT.PATIENT.READ', 'PAT.PATIENT.CREATE', 'PAT.CARD.PRINT'];
 /** Medical records imports patients from earlier systems (PAT-S07); it does not register at the desk. */
 const MEDICAL_RECORDS = ['HUB.S04.VIEW', 'PAT.PATIENT.READ', 'PAT.PATIENT.IMPORT'];
 

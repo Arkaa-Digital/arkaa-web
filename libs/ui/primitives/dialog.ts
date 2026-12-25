@@ -24,7 +24,10 @@ let nextId = 0;
   template: `
     <dialog
       #dialog
-      class="m-auto max-h-[calc(100dvh-2rem)] w-[min(880px,calc(100vw-2rem))] max-w-none rounded-card border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/40 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:rounded-none max-sm:border-0"
+      class="m-auto max-h-[calc(100dvh-2rem)] max-w-none rounded-card border border-border bg-surface p-0 text-text shadow-xl backdrop:bg-black/40 max-sm:m-0 max-sm:h-dvh max-sm:max-h-none max-sm:w-screen max-sm:rounded-none max-sm:border-0"
+      [class]="
+        size() === 'narrow' ? 'w-[min(520px,calc(100vw-2rem))]' : 'w-[min(880px,calc(100vw-2rem))]'
+      "
       [attr.aria-labelledby]="id"
       (close)="open.set(false); closed.emit()"
     >
@@ -43,7 +46,10 @@ let nextId = 0;
           </button>
         </header>
         <div class="min-h-0 flex-1 overflow-y-auto"><ng-content /></div>
-        <footer class="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
+        <footer
+          class="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3"
+          [class.justify-end]="size() === 'narrow'"
+        >
           <ng-content select="[dialog-actions]" />
         </footer>
       </div>
@@ -52,6 +58,8 @@ let nextId = 0;
 })
 export class Dialog {
   readonly title = input.required<string>();
+  /** Narrow (520 px) for a short form such as a reason (12h); its actions sit at the end. */
+  readonly size = input<'default' | 'narrow'>('default');
   readonly open = model(false);
   readonly closed = output<void>();
   protected readonly id = `arkaa-dialog-${nextId++}`;

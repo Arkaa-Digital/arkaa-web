@@ -49,3 +49,19 @@ export function typeahead(
   }
   return null;
 }
+
+/**
+ * Side the menu opens to: the preferred one, unless the menu would leave the screen there and
+ * fits on the other side (e.g. an end-aligned menu whose trigger wraps to the left on a phone).
+ */
+export function menuAlign(
+  preferred: 'start' | 'end',
+  trigger: { left: number; right: number },
+  width: number,
+  viewport: number,
+): 'start' | 'end' {
+  const fitsStart = trigger.left + width <= viewport;
+  const fitsEnd = trigger.right - width >= 0;
+  if (preferred === 'end') return !fitsEnd && fitsStart ? 'start' : 'end';
+  return !fitsStart && fitsEnd ? 'end' : 'start';
+}

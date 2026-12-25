@@ -279,6 +279,8 @@ export * from './global-indicators-http';
 export * from './pipelines-http';
 export * from './run-monitor-http';
 export * from './patient-directory-http';
+export * from './patient-documents';
+export * from './patient-documents-http';
 export { HttpIdentitySettingsApi } from './identity-settings-http';
 export { HttpIdentityProvidersApi } from './identity-providers-http';
 export { HttpUserApi } from './users-http';
@@ -304,6 +306,7 @@ export {
   type IdentitySettingsDetail,
 } from './identity-settings';
 export {
+  abhaDigits,
   type BloodGroup,
   InMemoryPatientDirectory,
   PATIENT_PAGE_SIZE,

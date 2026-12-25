@@ -1,16 +1,19 @@
 import {
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   inject,
   input,
   output,
   signal,
+  viewChild,
   viewChildren,
 } from '@angular/core';
 import { Button } from './button';
 import { Icon } from './icon';
-import { type MenuKeyItem, menuIndex, typeahead } from './menu-keys';
+import { type MenuKeyItem, menuAlign, menuIndex, typeahead } from './menu-keys';
+import type { IconName } from './icons';
 import type { ButtonVariant } from './variants';
 
 export interface MenuItem extends MenuKeyItem {
@@ -18,9 +21,13 @@ export interface MenuItem extends MenuKeyItem {
   danger?: boolean;
   /** Set (true or false) to make the item a checkbox (menuitemcheckbox), e.g. a column chooser. */
   checked?: boolean;
+  /** Decorative icon before the label. */
+  icon?: IconName;
 }
 
 let nextId = 0;
+/** `min-w-44` of the menu list, in pixels. */
+const MENU_MIN_WIDTH = 176;
 
 /**
  * Dropdown menu (WAI-ARIA menu button): the trigger is a kit button, arrow keys and the first
@@ -61,12 +68,14 @@ let nextId = 0;
     </button>
     @if (open()) {
       <ul
+        #list
         role="menu"
         [id]="id"
         [attr.aria-labelledby]="id + '-trigger'"
         class="absolute z-20 mt-1 min-w-44 list-none rounded-card border border-border bg-surface p-1 shadow-lg"
-        [class.right-0]="align() === 'end'"
-        [class.left-0]="align() === 'start'"
+        [class.right-0]="side() === 'end'"
+        [class.left-0]="side() === 'start'"
+        [class.invisible]="!placed()"
       >
         @for (item of items(); track item.id; let i = $index) {
           <li role="none">
@@ -91,6 +100,11 @@ let nextId = 0;
                   }
                 </span>
               }
+              @if (item.icon) {
+                <span class="mr-2 inline-flex" aria-hidden="true">
+                  <arkaa-icon [name]="item.icon" [size]="16" />
+                </span>
+              }
               {{ item.label }}
             </button>
           </li>
@@ -113,8 +127,14 @@ export class Menu {
 
   protected readonly id = `arkaa-menu-${nextId++}`;
   protected readonly open = signal(false);
+  /** Side the open menu is aligned to: `align`, unless that would put it off the screen. */
+  protected readonly side = signal<'start' | 'end'>('start');
+  /** False until the open menu has its final side, so it is never drawn on the wrong side. */
+  protected readonly placed = signal(false);
+  private readonly changes = inject(ChangeDetectorRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly buttons = viewChildren<ElementRef<HTMLButtonElement>>('menuItem');
+  private readonly list = viewChild<ElementRef<HTMLUListElement>>('list');
 
   protected toggle() {
     if (this.open()) this.close();
@@ -151,10 +171,25 @@ export class Menu {
   }
 
   private show(key: 'ArrowDown' | 'ArrowUp') {
+    this.place(MENU_MIN_WIDTH);
+    this.placed.set(false);
     this.open.set(true);
     const start = menuIndex(key === 'ArrowDown' ? 'Home' : 'End', 0, this.items());
-    // Items render in the next change detection; focus them after it.
-    setTimeout(() => this.focus(start ?? 0));
+    // Items render in the next change detection; place the menu by its rendered width (longer
+    // labels make it wider than the minimum) while it is still invisible, show it on that side
+    // and focus the first item after it.
+    setTimeout(() => {
+      const width = this.list()?.nativeElement.offsetWidth ?? 0;
+      if (width > MENU_MIN_WIDTH) this.place(width);
+      this.placed.set(true);
+      this.changes.detectChanges();
+      this.focus(start ?? 0);
+    });
+  }
+
+  private place(width: number) {
+    const trigger = this.host.nativeElement.getBoundingClientRect();
+    this.side.set(menuAlign(this.align(), trigger, width, document.documentElement.clientWidth));
   }
 
   private focus(index: number) {
