@@ -31,7 +31,7 @@ jobs:
         run: |
           git config user.name "Arkaa Engineering"
           git config user.email engineering@arkaadigital.com
-          git add -- 'e2e/**/*-snapshots/*.png'
+          git add -A -- e2e
           git diff --cached --quiet && exit 0
           git commit -m "test(ui): WEB-032 visual baselines rendered on the CI runner"
           git push origin HEAD:${{ github.head_ref }}
