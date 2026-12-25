@@ -37,6 +37,7 @@ test('Escape on a drawer with unsaved input asks first; Keep editing returns to 
     .getByRole('button', { name: 'Discard' })
     .click();
   await expect(drawer).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Edit Ward 3B' })).toBeFocused();
 });
 
 test('a drawer without changes closes on Escape and on a click outside', async ({ page }) => {
@@ -52,6 +53,27 @@ test('a drawer without changes closes on Escape and on a click outside', async (
   await page.mouse.click(40, 400);
   await expect(drawer).toBeHidden();
   await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeHidden();
+});
+
+test('a click outside asks once something was typed; a dragged selection closes nothing', async ({
+  page,
+}) => {
+  await openOverlays(page);
+  await page.getByRole('button', { name: 'Open dialog' }).focus();
+  await page.getByRole('button', { name: 'Edit Ward 3B' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Edit ward' });
+  const name = drawer.getByLabel('Ward name');
+  await name.fill('Ward 3C');
+  // A text selection dragged from the field out to the scrim closes nothing.
+  const box = await name.boundingBox();
+  await page.mouse.move((box?.x ?? 0) + 20, (box?.y ?? 0) + 10);
+  await page.mouse.down();
+  await page.mouse.move(40, 400);
+  await page.mouse.up();
+  await expect(drawer).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeHidden();
+  await page.mouse.click(40, 400);
+  await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeVisible();
 });
 
 test('closing a drawer returns focus to the button that opened it', async ({ page }) => {
