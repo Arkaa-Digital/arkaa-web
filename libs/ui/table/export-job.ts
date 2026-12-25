@@ -94,8 +94,15 @@ const INR = new Intl.NumberFormat('en-IN', { minimumFractionDigits: 2, maximumFr
 
 /** Wall clock of an instant in a time zone: [year, month, day, hour, minute], zero-padded. */
 function wallClock(instant: Date, timeZone: string): string[] {
+  let zone = timeZone;
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: zone });
+  } catch {
+    // A facility setting with an unknown zone name falls back to the product default.
+    zone = EXPORT_TIME_ZONE;
+  }
   const parts = new Intl.DateTimeFormat('en-GB', {
-    timeZone,
+    timeZone: zone,
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -207,7 +214,7 @@ export async function runExport<T>(request: ExportRequest<T>): Promise<ExportRes
           cursor,
           exportId,
           limit: EXPORT_PAGE_SIZE,
-          signal,
+          ...(signal ? { signal } : {}),
         });
       } catch (error) {
         if (signal?.aborted) return { status: 'cancelled' };
@@ -266,21 +273,22 @@ export function workerBuilder(create: () => Worker | null): ExportBuilder {
     const running = worker;
     return new Promise((resolve, reject) => {
       // Cancel ends the worker at once; the export then reports cancelled.
-      signal?.addEventListener(
-        'abort',
-        () => {
-          running.terminate();
-          reject(new Error('The export was cancelled.'));
-        },
-        { once: true },
-      );
-      running.onmessage = ({ data }: MessageEvent<{ file?: Uint8Array | string }>) => {
+      const cancel = () => {
         running.terminate();
+        reject(new Error('The export was cancelled.'));
+      };
+      signal?.addEventListener('abort', cancel, { once: true });
+      const done = () => {
+        running.terminate();
+        signal?.removeEventListener('abort', cancel);
+      };
+      running.onmessage = ({ data }: MessageEvent<{ file?: Uint8Array | string }>) => {
+        done();
         if (data.file === undefined) reject(new Error('The export file could not be built.'));
         else resolve(data.file);
       };
       running.onerror = () => {
-        running.terminate();
+        done();
         reject(new Error('The export file could not be built.'));
       };
       running.postMessage({ format, columns, rows } satisfies ExportBuildMessage);

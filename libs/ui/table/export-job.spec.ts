@@ -309,6 +309,12 @@ describe('export values', () => {
     expect(exportValue({}, 7, 'CSV')).toBe('7');
   });
 
+  it('falls back to the default time zone for an unknown zone name', () => {
+    expect(exportValue({ format: 'datetime' }, '2026-01-09T20:00:00Z', 'CSV', 'Mars/Base')).toBe(
+      '10-01-2026 01:30',
+    );
+  });
+
   it('keeps only the visible columns', () => {
     const plain = exportRows(columns.slice(1, 2), patients(1), 'CSV');
     expect(plain.columns).toEqual([{ key: 'c0', header: 'Name', numeric: false }]);
@@ -382,6 +388,11 @@ describe('workerBuilder', () => {
     const build = workerBuilder(() => worker as unknown as Worker);
     await expect(build('CSV', plain.columns, plain.rows)).resolves.toBe('rows:2');
     expect(worker.terminate).toHaveBeenCalled();
+    const controller = new AbortController();
+    const remove = vi.spyOn(controller.signal, 'removeEventListener');
+    const second = workerBuilder(() => new FakeWorker('file') as unknown as Worker);
+    await second('CSV', plain.columns, plain.rows, controller.signal);
+    expect(remove).toHaveBeenCalledWith('abort', expect.any(Function));
   });
 
   it('ends the worker on Cancel', async () => {
