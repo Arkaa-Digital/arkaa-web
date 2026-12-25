@@ -5,14 +5,17 @@ import { Select } from '../fields/select';
 import { Field, FieldInput } from '../form/field';
 import { Button } from '../primitives/button';
 import { ConfirmDialog } from '../primitives/confirm-dialog';
+import { DateInput } from '../fields/date-input';
 import { Dialog } from '../primitives/dialog';
+import { Menu, type MenuItem } from '../primitives/menu';
 import { Icon } from '../primitives/icon';
 import { PageHeader } from '../primitives/page-header';
 import { Toaster, Toasts } from '../primitives/toaster';
 
 /**
  * WEB-034 `/kit/overlays`: the drawer with its unsaved-changes question, the dialog, a
- * confirmation that names the record, and toasts with Undo (standard 04 §6, §9).
+ * confirmation that names the record, and toasts with Undo (standard 04 §6, §9), and
+ * the menu, popover and tooltip entrance.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +31,8 @@ import { Toaster, Toasts } from '../primitives/toaster';
     Select,
     Button,
     Icon,
+    Menu,
+    DateInput,
     Toaster,
   ],
   template: `
@@ -67,6 +72,23 @@ import { Toaster, Toasts } from '../primitives/toaster';
           <span class="text-caption text-text-muted" aria-live="polite"
             >Ward 3B is {{ active() ? 'active' : 'inactive' }}; undone {{ undos() }} times</span
           >
+        </div>
+      </section>
+      <section aria-labelledby="kit-popovers">
+        <h2 id="kit-popovers" class="mb-3 text-section font-semibold">
+          Menus, popovers and tooltips
+        </h2>
+        <div class="flex flex-wrap items-end gap-4">
+          <arkaa-menu label="Ward actions" [items]="wardActions" />
+          <button arkaaButton type="button" variant="secondary" [iconOnly]="true" label="Print">
+            <arkaa-icon name="printer" [size]="16" />
+          </button>
+          <arkaa-field label="Admission date" class="w-48">
+            <arkaa-date-input [formControl]="admitted" />
+          </arkaa-field>
+          <arkaa-field label="Ward type" class="w-48">
+            <arkaa-select [formControl]="kind" [options]="wardTypes" />
+          </arkaa-field>
         </div>
       </section>
     </div>
@@ -130,6 +152,12 @@ export class KitOverlays {
     type: new FormControl<string | null>(this.initial.type),
     beds: new FormControl<number | null>(this.initial.beds),
   });
+  protected readonly wardActions: MenuItem[] = [
+    { id: 'edit', label: 'Edit', icon: 'edit' },
+    { id: 'deactivate', label: 'Deactivate', danger: true },
+  ];
+  protected readonly admitted = new FormControl<string | null>(null);
+  protected readonly kind = new FormControl<string | null>('general');
   protected readonly drawerOpen = signal(false);
   protected readonly dialogOpen = signal(false);
   protected readonly confirmOpen = signal(false);

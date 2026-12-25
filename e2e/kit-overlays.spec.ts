@@ -207,3 +207,84 @@ test('confirmation baseline at 1440 px', async ({ page }) => {
   await page.waitForTimeout(300);
   await expect(page).toHaveScreenshot('overlays-confirm-1440.png', shot(page));
 });
+
+/** Entrance of an overlay as drawn: transition duration of transform and opacity, in seconds. */
+async function entrance(locator: import('@playwright/test').Locator) {
+  return locator.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return { property: style.transitionProperty, duration: style.transitionDuration };
+  });
+}
+
+for (const reduced of [false, true]) {
+  const motion = reduced ? 'reduced motion' : 'standard motion';
+  const duration = reduced ? '0s' : '0.16s';
+
+  test(`menu, select list, calendar and tooltip enter with ${motion}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });
+    await openOverlays(page);
+    const section = page.getByRole('region', { name: 'Menus, popovers and tooltips' });
+
+    await section.getByRole('button', { name: 'Ward actions' }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    expect(await entrance(menu)).toEqual({ property: 'translate, opacity', duration });
+    await page.keyboard.press('Escape');
+
+    await section.getByRole('combobox', { name: 'Ward type' }).click();
+    const list = page.getByRole('listbox', { name: 'Ward type' });
+    await expect(list).toBeVisible();
+    expect(await entrance(list.locator('xpath=..'))).toEqual({
+      property: 'translate, opacity',
+      duration,
+    });
+    await page.keyboard.press('Escape');
+
+    await section.getByRole('button', { name: 'Choose admission date' }).click();
+    const calendar = page.getByRole('dialog', { name: 'Choose admission date' });
+    await expect(calendar).toBeVisible();
+    expect(await entrance(calendar)).toEqual({ property: 'translate, opacity', duration });
+    await page.keyboard.press('Escape');
+
+    const print = section.getByRole('button', { name: 'Print' });
+    await print.hover();
+    const tooltip = page.getByRole('tooltip', { name: 'Print' });
+    await expect(tooltip).toBeVisible();
+    expect(await entrance(tooltip)).toEqual({ property: 'translate, opacity', duration });
+  });
+}
+
+test('an icon button tooltip shows on hover and keyboard focus, hides on leave, Escape and press', async ({
+  page,
+}) => {
+  await openOverlays(page);
+  const section = page.getByRole('region', { name: 'Menus, popovers and tooltips' });
+  const print = section.getByRole('button', { name: 'Print' });
+  const tooltip = page.getByRole('tooltip');
+  await expect(print).not.toHaveAttribute('title');
+
+  await print.hover();
+  await expect(tooltip).toHaveText('Print');
+  // The tooltip repeats the accessible name, so it does not describe the button a second time.
+  await expect(print).not.toHaveAttribute('aria-describedby');
+  await page.mouse.move(0, 0);
+  await expect(tooltip).toBeHidden();
+
+  await print.hover();
+  await expect(tooltip).toBeVisible();
+  await page.mouse.down();
+  await expect(tooltip).toBeHidden();
+  await page.mouse.up();
+  await page.waitForTimeout(700);
+  await expect(tooltip).toBeHidden();
+  await page.mouse.move(0, 0);
+
+  await section.getByRole('button', { name: 'Ward actions' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(print).toBeFocused();
+  await expect(tooltip).toHaveText('Print');
+  await page.keyboard.press('Escape');
+  await expect(tooltip).toBeHidden();
+  await page.keyboard.press('Shift+Tab');
+  await expect(tooltip).toBeHidden();
+});
