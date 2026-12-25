@@ -52,6 +52,8 @@ export interface ExportRequest<T> {
   /** ALL_MATCHING: the list port, the screen's current query and the matching count. */
   source?: ExportSource<T>;
   query: Pick<TableQuery, 'searchType' | 'text' | 'filters' | 'sort'>;
+  /** Filter keys whose values may be recorded with the export (codes, not typed text). */
+  recordableFilters?: readonly string[];
   expectedRowCount?: number;
   audit: ExportAuditApi;
   signal?: AbortSignal;
@@ -186,7 +188,7 @@ export async function runExport<T>(request: ExportRequest<T>): Promise<ExportRes
     ...request.screen,
     scope,
     format,
-    filters: exportFilters(request.query),
+    filters: exportFilters(request.query, request.recordableFilters),
     ...(all ? { expectedRowCount: known } : { rowCount: known }),
   };
   const { exportId } = await request.audit.register(registration);

@@ -89,7 +89,9 @@ describe('runExport: all matching rows (WEB-036 AC 1)', () => {
   it('writes 1,234 rows in the visible columns and order with DD-MM-YYYY dates and registers one export', async () => {
     const audit = new InMemoryExportAuditApi();
     const { source, calls } = listPort(patients(1234));
-    const result = await runExport(request({ source, expectedRowCount: 1234 }, audit));
+    const result = await runExport(
+      request({ source, expectedRowCount: 1234, recordableFilters: ['status'] }, audit),
+    );
 
     expect(result.status).toBe('done');
     if (result.status !== 'done') return;
@@ -109,6 +111,7 @@ describe('runExport: all matching rows (WEB-036 AC 1)', () => {
       scope: 'ALL_MATCHING',
       format: 'XLSX',
       expectedRowCount: 1234,
+      filters: { searchType: 'name', search: REDACTED, status: 'ACTIVE' },
     });
     // Pages of 500, each carrying the export id.
     expect(calls.map((c) => c.cursor)).toEqual([null, '500', '1000']);
@@ -314,21 +317,31 @@ describe('export values', () => {
 });
 
 describe('export filters', () => {
-  it('never sends the typed search text', () => {
-    expect(exportFilters(query)).toEqual({
+  it('never sends the typed search text, and filter values only when recordable', () => {
+    expect(
+      exportFilters({
+        searchType: 'name',
+        text: '',
+        filters: { mobile: '98765', status: 'ACTIVE' },
+      }),
+    ).toEqual({
+      mobile: REDACTED,
+      status: REDACTED,
+    });
+    expect(exportFilters(query, ['status'])).toEqual({
       searchType: 'name',
       search: REDACTED,
       status: 'ACTIVE',
     });
-    expect(exportFilters({ searchType: 'name', text: ' ', filters: { a: '', b: 'x' } })).toEqual({
-      b: 'x',
-    });
+    expect(
+      exportFilters({ searchType: 'name', text: ' ', filters: { a: '', b: 'x' } }, ['b']),
+    ).toEqual({ b: 'x' });
   });
 
   it('drops filter values a screen named search, and stays within 4096 bytes', () => {
     const filters: Record<string, string> = { search: 'Ravi Kumar', searchType: 'x' };
     for (let i = 0; i < 20; i++) filters[`f${i}`] = 'v'.repeat(300);
-    const sent = exportFilters({ searchType: 'name', text: '', filters });
+    const sent = exportFilters({ searchType: 'name', text: '', filters }, Object.keys(filters));
     expect(sent).not.toHaveProperty('search');
     expect(new TextEncoder().encode(JSON.stringify(sent)).length).toBeLessThanOrEqual(
       EXPORT_FILTERS_MAX_BYTES,

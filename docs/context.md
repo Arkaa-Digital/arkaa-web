@@ -576,7 +576,8 @@ and popover follow in part 2.
 
 WEB-036 part 1 (standard 04 §7): `runExport` in `libs/ui/table/export-job.ts` registers the export
 through the `ExportAuditApi` port (`POST /api/v1/audit/exports`; screen, scope, format, filters with
-the typed search text replaced by `[redacted]`, row count or expected row count; never row data)
+the typed search text and every filter value not named in `recordableFilters` replaced by
+`[redacted]`, row count or expected row count; never row data)
 before any row is fetched; if that fails nothing is fetched. "All matching rows" pages the screen's
 list port at 500 rows with `exportId`, `limit` and the Cancel `signal` on every request, reports progress, stops on
 Cancel with no file, and refuses more than 50,000 rows (before registering when the count is

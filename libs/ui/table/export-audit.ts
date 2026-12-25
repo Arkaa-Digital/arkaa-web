@@ -49,11 +49,15 @@ export const EXPORT_FILTERS_MAX_BYTES = 4096;
 export const REDACTED = '[redacted]';
 
 /**
- * Filters recorded with an export: the search type and filter values; the typed search text is
- * never sent, only that there was one. Above 4096 bytes whole filters are dropped from the end and
+ * Filters recorded with an export: the search type, and the values only of filters the screen
+ * names as recordable (codes such as a status); any other value, which may be typed text such as
+ * a name or mobile number, is sent as `[redacted]`. The typed search text is never sent. Above 4096 bytes whole filters are dropped from the end and
  * `truncated: 'true'` is added.
  */
-export function exportFilters(query: Pick<TableQuery, 'searchType' | 'text' | 'filters'>) {
+export function exportFilters(
+  query: Pick<TableQuery, 'searchType' | 'text' | 'filters'>,
+  recordable: readonly string[] = [],
+) {
   const filters: Record<string, string> = {};
   if (query.text.trim()) {
     filters['searchType'] = query.searchType;
@@ -61,7 +65,7 @@ export function exportFilters(query: Pick<TableQuery, 'searchType' | 'text' | 'f
   }
   for (const [key, value] of Object.entries(query.filters)) {
     if (value === '' || key === 'search' || key === 'searchType' || key === 'truncated') continue;
-    filters[key] = value;
+    filters[key] = recordable.includes(key) ? value : REDACTED;
   }
   const size = () => new TextEncoder().encode(JSON.stringify(filters)).length;
   if (size() <= EXPORT_FILTERS_MAX_BYTES) return filters;
