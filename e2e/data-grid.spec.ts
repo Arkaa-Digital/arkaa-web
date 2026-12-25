@@ -189,13 +189,6 @@ for (const width of [1440, 1280, 768, 390]) {
     await expect(demo.getByTestId('grid-bulk-bar')).toContainText('3 selected');
     await demo.scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
-    // Temporary: print the CI rendering so the 768 and 390 px baselines can be taken from it.
-    if (process.env['CI'] && width <= 768) {
-      const png = (await demo.screenshot({ animations: 'disabled' })).toString('base64');
-      for (let i = 0; i < png.length; i += 4000) {
-        console.log(`GRIDSHOT ${width} ${i / 4000} ${png.slice(i, i + 4000)}`);
-      }
-    }
     await expect(demo).toHaveScreenshot(`grid-bulk-${width}.png`, shot(page));
   });
 }
