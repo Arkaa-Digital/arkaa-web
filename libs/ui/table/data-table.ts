@@ -370,6 +370,9 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               [class.py-1]="compact()"
               [class.text-right]="cell.numeric"
               [class.tabular-nums]="cell.numeric"
+              [class.whitespace-nowrap]="gridId()"
+              (mouseenter)="gridId() && hint($event)"
+              (focusin)="gridId() && hint($event)"
             >
               @if (cell.toggle) {
                 <arkaa-switch
@@ -383,6 +386,16 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                 <arkaa-status-chip [tone]="cell.tone">{{ cell.value }}</arkaa-status-chip>
                 @if (cell.sub) {
                   <span class="block text-caption text-text-muted">{{ cell.sub }}</span>
+                }
+              } @else if (gridId()) {
+                <span
+                  class="block truncate"
+                  data-cell-text
+                  [style.max-width.px]="widths()[cell.key] ?? null"
+                  >{{ cell.value }}</span
+                >
+                @if (cell.sub) {
+                  <span class="block truncate text-caption text-text-muted">{{ cell.sub }}</span>
                 }
               } @else {
                 {{ cell.value }}
@@ -724,6 +737,17 @@ export class DataTable<T extends object> {
     this.widths.set(prefs.widths);
     if (prefs.sort) this.sort.set(prefs.sort);
     this.textStep.set(prefs.textStep);
+  }
+
+  /**
+   * Standard 04 §5: grid cells stay on one line; a cell cut short by its column width shows its
+   * full text as a tooltip, and a cell that fits has none.
+   */
+  protected hint(event: Event) {
+    const cell = event.currentTarget as HTMLElement;
+    const text = cell.querySelector<HTMLElement>('[data-cell-text]');
+    if (text && text.scrollWidth > text.clientWidth) cell.title = text.textContent?.trim() ?? '';
+    else cell.removeAttribute('title');
   }
 
   protected setWidth(key: string, width: number | null) {
