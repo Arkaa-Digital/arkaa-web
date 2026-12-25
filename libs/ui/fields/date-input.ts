@@ -18,6 +18,7 @@ import {
 import { type ControlValueAccessor, NgControl, type ValidationErrors } from '@angular/forms';
 import { Field, controlClasses, followControl } from '../form/field';
 import { Icon } from '../primitives/icon';
+import { POPOVER_MOTION } from '../primitives/motion';
 import {
   displayDate,
   isoFromDisplay,
@@ -123,6 +124,7 @@ export function caretAfterDigits(masked: string, digits: number): number {
         aria-modal="false"
         [attr.aria-label]="calendarLabel()"
         class="w-[264px] rounded-card border border-border bg-surface p-3 text-body text-text shadow-raised"
+        [class]="motion"
         (keydown.escape)="close(true)"
       >
         <div class="mb-2 flex items-center justify-between">
@@ -208,6 +210,7 @@ export class DateInput implements ControlValueAccessor, OnInit {
 
   protected readonly inputClasses = `${controlClasses('input')} pr-9 tabular-nums`;
   protected readonly positions = BELOW;
+  protected readonly motion = POPOVER_MOTION;
   protected readonly weekdays = WEEKDAYS;
   protected readonly shown = signal('');
   protected readonly value = signal<string | null>(null);
