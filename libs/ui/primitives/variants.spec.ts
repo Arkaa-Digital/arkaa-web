@@ -19,6 +19,12 @@ describe('button classes', () => {
     expect(quiet).toContain('aria-pressed:text-accent-text');
   });
 
+  it('marks the chosen segment of a choice group like a pressed button (DOC-009)', () => {
+    const secondary = buttonClasses('secondary', 'compact', false);
+    expect(secondary).toContain('aria-checked:bg-accent-soft');
+    expect(secondary).toContain('aria-checked:border-accent');
+  });
+
   it('keeps a 40px target by default and a 32px one in compact density', () => {
     expect(buttonClasses('primary', 'default', false)).toContain('min-h-10');
     expect(buttonClasses('primary', 'compact', false)).toContain('min-h-8');

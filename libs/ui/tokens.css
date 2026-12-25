@@ -41,17 +41,91 @@
   --color-flag-insurance: #1f4e8c;
   --font-sans: 'Inter Variable', Arial, sans-serif;
   --spacing: 4px;
-  --radius-card: 10px;
-  --text-page: 22px;
-  --text-page--line-height: 30px;
-  --text-section: 16px;
-  --text-section--line-height: 24px;
-  --text-body: 14px;
+  /* WEB-032 type scale (standard 04 §2); body and dense follow density and text size. */
+  --radius-card: 8px;
+  --radius-control: 6px;
+  --radius-dialog: 10px;
+  --text-page: 18px;
+  --text-page--line-height: 26px;
+  --text-section: 14px;
+  --text-section--line-height: 20px;
+  --text-body: calc(13px + var(--arkaa-density-text-step) + var(--arkaa-text-step));
   --text-body--line-height: 20px;
-  --text-dense: 13px;
+  --text-dense: calc(13px + var(--arkaa-density-text-step) + var(--arkaa-text-step));
   --text-dense--line-height: 18px;
+  --text-label: 12px;
+  --text-label--line-height: 16px;
   --text-caption: 12px;
   --text-caption--line-height: 16px;
+  /* Elevation (standard 04 §3): flat has no shadow. */
+  --shadow-raised: 0 4px 12px rgb(42 35 32 / 0.12);
+  --shadow-overlay: 0 12px 32px rgb(42 35 32 / 0.18);
+  --color-scrim: rgb(28 23 20 / 0.32);
+  /* Motion (standard 04 §9). */
+  --ease-standard: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --ease-entrance: cubic-bezier(0, 0, 0.38, 0.9);
+  --ease-exit: cubic-bezier(0.2, 0, 1, 0.9);
+}
+/* Density (standard 04 §1): compact is the default; one class on <html> switches sizes only. */
+:root,
+.arkaa-compact {
+  --arkaa-density-text-step: 0px;
+  --arkaa-text-step: 0px;
+  --size-topbar: 48px;
+  --size-nav: 224px;
+  --size-nav-collapsed: 56px;
+  --size-nav-item: 32px;
+  --size-control: 32px;
+  --size-control-small: 28px;
+  --size-row: 32px;
+  --space-page: 20px;
+  --space-card: 16px;
+  --space-field-y: 12px;
+  --space-field-x: 16px;
+}
+.arkaa-comfortable {
+  --arkaa-density-text-step: 1px;
+  --size-topbar: 56px;
+  --size-nav: 240px;
+  --size-nav-collapsed: 64px;
+  --size-nav-item: 40px;
+  --size-control: 36px;
+  --size-control-small: 32px;
+  --size-row: 40px;
+  --space-page: 24px;
+  --space-card: 20px;
+  --space-field-y: 16px;
+  --space-field-x: 20px;
+}
+/* Text size preference (Small / Default / Large) on top of density. */
+.arkaa-text-small {
+  --arkaa-text-step: -1px;
+}
+.arkaa-text-large {
+  --arkaa-text-step: 1px;
+}
+:root {
+  --motion-instant: 70ms;
+  --motion-fast: 120ms;
+  --motion-base: 160ms;
+  --motion-panel: 200ms;
+  --motion-opacity: 70ms;
+}
+/* The one reduced motion block (device setting, or Preferences on): every duration 0 except
+   opacity fades (70 ms). Preferences off (arkaa-full-motion) keeps standard motion. */
+@media (prefers-reduced-motion: reduce) {
+  :root:not(.arkaa-full-motion) {
+    --motion-instant: 0ms;
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+    --motion-panel: 0ms;
+  }
+}
+.arkaa-reduced-motion {
+  --motion-instant: 0ms;
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-panel: 0ms;
 }
 @custom-variant dark (&:where(.arkaa-dark, .arkaa-dark *));
 

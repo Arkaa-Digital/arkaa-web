@@ -83,11 +83,47 @@ describe('WEB-024 approved theme tokens', () => {
     });
   });
 
-  it('uses the compact type scale (body 14, dense 13, page title 22)', () => {
-    expect(light['text-body']).toBe('14px');
-    expect(light['text-dense']).toBe('13px');
-    expect(light['text-page']).toBe('22px');
-    expect(light['radius-card']).toBe('10px');
+  it('uses the v2 type scale (WEB-032: page 18, section 14, body and dense 13, label and caption 12)', () => {
+    expect(light['text-page']).toBe('18px');
+    expect(light['text-section']).toBe('14px');
+    expect(light['text-body']).toBe(
+      'calc(13px + var(--arkaa-density-text-step) + var(--arkaa-text-step))',
+    );
+    expect(light['text-dense']).toBe(light['text-body']);
+    expect(light['text-label']).toBe('12px');
+    expect(light['text-caption']).toBe('12px');
+    expect([light['radius-control'], light['radius-card'], light['radius-dialog']]).toEqual([
+      '6px',
+      '8px',
+      '10px',
+    ]);
+  });
+
+  it('switches only sizes between compact and comfortable density (standard 04 §1)', () => {
+    const compact = block('.arkaa-compact');
+    const comfortable = block('.arkaa-comfortable');
+    expect(compact).toMatchObject({
+      'size-topbar': '48px',
+      'size-nav': '224px',
+      'size-nav-item': '32px',
+      'arkaa-density-text-step': '0px',
+    });
+    expect(comfortable).toMatchObject({
+      'size-topbar': '56px',
+      'size-nav': '240px',
+      'size-nav-item': '40px',
+      'arkaa-density-text-step': '1px',
+    });
+    expect(Object.keys(comfortable).every((key) => key in compact)).toBe(true);
+    expect(block('.arkaa-text-small')['arkaa-text-step']).toBe('-1px');
+    expect(block('.arkaa-text-large')['arkaa-text-step']).toBe('1px');
+  });
+
+  it('reduces every motion duration to 0 ms except opacity (70 ms)', () => {
+    const reduced = block('.arkaa-reduced-motion');
+    expect(Object.values(reduced)).toEqual(['0ms', '0ms', '0ms', '0ms']);
+    expect(tokens).toContain('--motion-opacity: 70ms;');
+    expect(tokens.match(/@media \(prefers-reduced-motion: reduce\)/g)).toHaveLength(1);
   });
 
   for (const [name, scheme] of [

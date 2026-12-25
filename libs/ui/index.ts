@@ -1,5 +1,24 @@
 export { ThemeToggle } from './theme-toggle';
 export { applyThemeMode, readThemeMode, type ThemeMode } from './theme-mode';
+export {
+  applyDisplayPreferences,
+  defaultDisplayPreferences,
+  DENSITY_CLASSES,
+  displayPreferencesKey,
+  loadDisplayPreferences,
+  MOTION_CLASSES,
+  DisplayPreferenceLoader,
+  parseDisplayPreferences,
+  saveDisplayPreferences,
+  TEXT_SIZE_CLASSES,
+  type Density,
+  type DisplayPreferences,
+  type PreferenceStore,
+  type ReducedMotion,
+  type TextSize,
+} from './display-preferences';
+export { devicePreferenceStore } from './device-preference-store';
+export { kitRoutes } from './kit/kit-routes';
 export { DigitsField } from './fields/digits-field';
 export { DateAgeField, type DateAge } from './fields/date-age-field';
 export * from './fields/rules';

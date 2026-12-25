@@ -28,7 +28,7 @@ import { Notifications } from './notifications';
   host: { class: 'sticky top-0 z-20 block' },
   template: `
     <header
-      class="flex h-14 items-center gap-3 border-b border-border bg-surface px-4 max-[640px]:gap-1 max-[640px]:px-2"
+      class="flex h-(--size-topbar) items-center gap-3 border-b border-border bg-surface px-4 max-[640px]:gap-1 max-[640px]:px-2"
     >
       @if (phone()) {
         <button
@@ -119,6 +119,8 @@ import { Notifications } from './notifications';
       <arkaa-account-menu
         [name]="session.displayName()"
         [detail]="accountDetail()"
+        [densityLabel]="densityLabel()"
+        (preferences)="preferences.emit()"
         (shortcuts)="help.emit()"
         (signOut)="session.signOut()"
       />
@@ -146,6 +148,8 @@ export class TopBar {
   readonly phone = input(false);
   readonly openNav = output();
   readonly help = output();
+  readonly preferences = output();
+  readonly densityLabel = input('');
   /** The facility the user picked in the switcher. */
   readonly facility = output<string>();
 

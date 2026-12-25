@@ -13,7 +13,9 @@ const BUTTON_VARIANT: Record<ButtonVariant, string> = {
   primary: 'bg-primary text-primary-contrast hover:bg-primary-dark',
   secondary:
     'border border-border-strong bg-surface text-text hover:bg-row-hover ' +
-    'aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent-text',
+    'aria-pressed:border-accent aria-pressed:bg-accent-soft aria-pressed:font-semibold aria-pressed:text-accent-text ' +
+    // A segment of a choice group (role=radio) shows its selection the same way (DOC-009).
+    'aria-checked:border-accent aria-checked:bg-accent-soft aria-checked:font-semibold aria-checked:text-accent-text',
   ghost: 'bg-transparent text-primary hover:bg-row-hover',
   /** Top bar and menu rows: text colour at rest, accent wash on hover and while its panel is open. */
   quiet:

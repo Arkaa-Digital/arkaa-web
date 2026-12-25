@@ -117,6 +117,78 @@ test('the shell has no serious or critical accessibility violations', async ({ p
 /** Same tolerance as the catalog baselines: font anti-aliasing differs slightly between hosts. */
 const SHOT = { animations: 'disabled', maxDiffPixelRatio: 0.02 } as const;
 
+test('Preferences keeps Comfortable and Large for the user after a reload (WEB-032 AC 2)', async ({
+  page,
+}) => {
+  await signIn(page, 'tenant-admin');
+  const size = (selector: string, property: string) =>
+    page
+      .locator(selector)
+      .first()
+      .evaluate((el, prop) => getComputedStyle(el).getPropertyValue(prop), property);
+  expect(await size('html', '--size-topbar')).toBe('48px');
+
+  await page.getByRole('button', { name: 'Account menu' }).click();
+  await page
+    .getByRole('region', { name: 'Account' })
+    .getByRole('button', { name: /Preferences/ })
+    .click();
+  const dialog = page.getByRole('dialog', { name: 'Preferences' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('radio', { name: 'Comfortable' }).click();
+  await dialog.getByRole('radio', { name: 'Large' }).click();
+  await expect(dialog.getByRole('radio', { name: 'Large' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.locator('html')).toHaveClass(/arkaa-comfortable/);
+
+  await page.reload();
+  const welcome = page.getByRole('heading', { name: 'Welcome, tenant-admin' });
+  const picker = page.getByRole('button', { name: 'Main Hospital' });
+  await expect(welcome.or(picker).first()).toBeVisible();
+  if (!(await welcome.isVisible())) await picker.click();
+  await expect(page.locator('html')).toHaveClass(/arkaa-comfortable/);
+  await expect(page.locator('html')).toHaveClass(/arkaa-text-large/);
+  expect(await size('html', '--size-topbar')).toBe('56px');
+  expect(await size('.text-body', 'font-size')).toBe('15px');
+
+  // Another account on the same device starts from the defaults and keeps its own choice.
+  const other = await page.context().newPage();
+  await signIn(other, 'doctor');
+  await expect(other.locator('html')).not.toHaveClass(/arkaa-comfortable/);
+  await expect(other.locator('html')).not.toHaveClass(/arkaa-text-large/);
+  await other.getByRole('button', { name: 'Account menu' }).click();
+  await other
+    .getByRole('region', { name: 'Account' })
+    .getByRole('button', { name: /Preferences/ })
+    .click();
+  const otherDialog = other.getByRole('dialog', { name: 'Preferences' });
+  await otherDialog.getByRole('radio', { name: 'Small' }).click();
+  await otherDialog.getByRole('button', { name: 'Save' }).click();
+  await expect(otherDialog).toBeHidden();
+  await expect(other.locator('html')).toHaveClass(/arkaa-text-small/);
+  await other.reload();
+  await expect(
+    other
+      .getByRole('heading', { name: 'Welcome, doctor' })
+      .or(other.getByRole('button', { name: 'Main Hospital' }))
+      .first(),
+  ).toBeVisible();
+  await expect(other.locator('html')).toHaveClass(/arkaa-text-small/);
+  await expect(other.locator('html')).not.toHaveClass(/arkaa-comfortable/);
+  await other.close();
+
+  // Back on the first account, its own choice is unchanged.
+  await page.reload();
+  await expect(welcome.or(picker).first()).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/arkaa-comfortable/);
+  await expect(page.locator('html')).toHaveClass(/arkaa-text-large/);
+  await expect(page.locator('html')).not.toHaveClass(/arkaa-text-small/);
+});
+
 for (const [width, height] of [
   [1440, 900],
   [768, 900],
@@ -139,5 +211,23 @@ for (const [width, height] of [
     await page.getByRole('button', { name: 'Administration' }).click();
     await page.mouse.move(0, height - 1);
     await expect(page).toHaveScreenshot(`administration-panel-${width}.png`, SHOT);
+  });
+}
+
+for (const [width, height] of [
+  [1440, 900],
+  [768, 900],
+  [390, 844],
+] as const) {
+  test(`Preferences dialog visual baseline at ${width} px (DOC-009 01b)`, async ({ page }) => {
+    await signIn(page, 'tenant-admin', width, height);
+    await page.evaluate(() => document.fonts.ready);
+    await page.getByRole('button', { name: 'Account menu' }).click();
+    await page
+      .getByRole('region', { name: 'Account' })
+      .getByRole('button', { name: /Preferences/ })
+      .click();
+    await expect(page.getByRole('dialog', { name: 'Preferences' })).toBeVisible();
+    await expect(page).toHaveScreenshot(`preferences-${width}.png`, SHOT);
   });
 }

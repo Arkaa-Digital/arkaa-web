@@ -6,7 +6,10 @@ RUN corepack enable pnpm
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
-RUN pnpm exec ng build shell
+# ARKAA_BUILD=demo builds the demo configuration (adds the /kit gallery, WEB-032); default production.
+ARG ARKAA_BUILD=production
+RUN pnpm exec ng build shell --configuration "$ARKAA_BUILD" && \
+    if [ "$ARKAA_BUILD" = demo ]; then rm -rf dist/shell && mv dist/shell-demo dist/shell; fi
 
 # Alpine's own nginx package, so a rebuild picks up every security fix.
 FROM alpine:3

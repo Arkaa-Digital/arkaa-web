@@ -9,7 +9,7 @@ import {
   type RemoteModule,
   runtimeConfig,
 } from '@arkaa/core';
-import { ThemeToggle, unsavedChangesGuard } from '@arkaa/ui';
+import { kitRoutes, ThemeToggle, unsavedChangesGuard } from '@arkaa/ui';
 import { autoLoginPartialRoutesGuard } from 'angular-auth-oidc-client';
 import { AdminOverview, Home, Layout, NotReady } from './src/app/core/layout';
 import {
@@ -83,6 +83,12 @@ const loadRemote = (remote: RemoteModule): Promise<Routes> =>
     exposedModule: remote.exposedModule,
   }).then((exposed) => exposed.REMOTE_ROUTES);
 
+/**
+ * WEB-032: `true` in the development and demo builds, `false` in production; set by the `define`
+ * option of each shell build configuration in angular.json.
+ */
+declare const ARKAA_KIT: boolean;
+
 bootstrapApplication(Shell, {
   providers: [
     provideZonelessChangeDetection(),
@@ -98,6 +104,9 @@ bootstrapApplication(Shell, {
         path: 'sign-in',
         loadComponent: () => import('./src/app/core/auth').then((m) => m.SignIn),
       },
+      // WEB-032: development and demo builds only. ARKAA_KIT is a build constant, so a
+      // production build drops this branch and the gallery chunk with it (tools/check-kit-build.mjs).
+      ...(ARKAA_KIT ? kitRoutes(true).map((route) => ({ ...route, component: CatalogPage })) : []),
       {
         path: 'ui',
         component: CatalogPage,

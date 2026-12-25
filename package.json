@@ -7,7 +7,7 @@
   "packageManager": "pnpm@11.25.0",
   "scripts": {
     "start": "ng serve shell",
-    "build": "ng build shell && ng build template-remote",
+    "build": "ng build shell && ng build shell -c demo && ng build template-remote && node tools/check-kit-build.mjs",
     "lint": "eslint .",
     "format:check": "prettier --check .",
     "test": "vitest run",

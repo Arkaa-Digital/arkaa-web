@@ -510,3 +510,19 @@ role (the service assigns access in a separate audited step) with the work e-mai
 sign-in name; the screen says the account has no access yet instead of dropping the chosen role
 silently. Live refusals have their own messages: own account, sessions not ended, setup not
 finished, directory unavailable, status filter too broad.
+
+WEB-032 (standard 04, DOC-009) moves sizes, spacing, radius, elevation and motion into
+`libs/ui/tokens.css`. Density is a class on `<html>`: `arkaa-compact` (default on pointer devices:
+48 px top bar, 224 / 56 px navigation, 32 px items, controls and rows, 13 px body text) or
+`arkaa-comfortable` (default on touch: 56 px top bar, 40 px items and rows); `arkaa-text-small` and
+`arkaa-text-large` shift the type scale by 1 px. Density and text size change variables only, never
+component logic. One `prefers-reduced-motion` block sets every motion token to 0 ms except opacity
+(70 ms). The Preferences dialog (avatar menu) saves density, text size and motion per user on the
+device only (`DevicePreferenceStore`, IndexedDB key `prefs:<user-id>`); until a user saves, the
+device default applies. `DisplayPreferenceLoader` drops a read overtaken by a newer read, a save or
+a change of user. `/kit` exists only in development and demo builds: the build constant `ARKAA_KIT`
+(angular.json `define`; the image takes `ARKAA_BUILD=demo`) keeps it out of production, and
+`pnpm build` checks both outputs (`tools/check-kit-build.mjs`); the
+foundations page shows the tokens as they render, and `e2e/kit.spec.ts` keeps its visual baselines
+at 1440, 1280, 768 and 390 px in both densities, light and dark, so a token change fails them until
+the new baselines are approved.

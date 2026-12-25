@@ -23,10 +23,23 @@ import {
   ShortcutMap,
   buildMenu,
 } from '@arkaa/core';
-import { Button, Icon, Menu, type MenuItem, Toaster } from '@arkaa/ui';
+import {
+  applyDisplayPreferences,
+  Button,
+  defaultDisplayPreferences,
+  devicePreferenceStore,
+  DisplayPreferenceLoader,
+  type DisplayPreferences,
+  Icon,
+  Menu,
+  saveDisplayPreferences,
+  type MenuItem,
+  Toaster,
+} from '@arkaa/ui';
 import { filter, map } from 'rxjs';
 import { AdminHeader } from './admin-header';
 import { mediaQuery, PHONE, TABLET } from './media';
+import { PreferencesDialog } from './preferences-dialog';
 import {
   ADMIN_GROUPS,
   adminLocation,
@@ -52,6 +65,7 @@ import { TopBar } from './top-bar';
     Icon,
     Menu,
     NgComponentOutlet,
+    PreferencesDialog,
     RouterOutlet,
     SideNav,
     Toaster,
@@ -85,6 +99,8 @@ import { TopBar } from './top-bar';
         [phone]="phone()"
         (openNav)="openNav()"
         (help)="help.showModal()"
+        [densityLabel]="densityLabel()"
+        (preferences)="preferencesOpen.set(true)"
         (facility)="choose($event)"
       />
       @if (idle.warning()) {
@@ -123,15 +139,18 @@ import { TopBar } from './top-bar';
       @if (loading.busy()) {
         <div role="progressbar" aria-label="Loading" class="h-1 animate-pulse bg-primary"></div>
       }
-      <div class="flex min-h-[calc(100vh-56px)]" [style.--arkaa-nav-width]="navWidth()">
+      <div
+        class="flex min-h-[calc(100vh-var(--size-topbar))]"
+        [style.--arkaa-nav-width]="navWidth()"
+      >
         @if (!phone()) {
           <aside
             class="shrink-0 border-r border-border bg-surface"
-            [class.w-[232px]]="!compactNav()"
-            [class.w-16]="compactNav()"
+            [class.w-(--size-nav)]="!compactNav()"
+            [class.w-(--size-nav-collapsed)]="compactNav()"
           >
             <arkaa-side-nav
-              class="sticky top-14 h-[calc(100vh-56px)]!"
+              class="sticky top-(--size-topbar) h-[calc(100vh-var(--size-topbar))]!"
               [items]="menu()"
               [compact]="compactNav()"
               [collapsible]="!tablet()"
@@ -140,7 +159,7 @@ import { TopBar } from './top-bar';
           </aside>
         }
         <main class="min-w-0 flex-1 bg-surface-muted">
-          <div data-slot="patient-banner" class="sticky top-14 z-10">
+          <div data-slot="patient-banner" class="sticky top-(--size-topbar) z-10">
             <ng-container *ngComponentOutlet="banner.component(); inputs: banner.inputs()" />
           </div>
           <div class="px-6 pt-5 pb-24 max-[640px]:px-4 max-[640px]:pt-4">
@@ -152,7 +171,7 @@ import { TopBar } from './top-bar';
         </main>
       </div>
       @if (phone() && navOpen()) {
-        <div aria-hidden="true" class="fixed inset-0 top-14 z-30 bg-text/30"></div>
+        <div aria-hidden="true" class="fixed inset-0 top-(--size-topbar) z-30 bg-scrim"></div>
         <section
           aria-label="Navigation"
           class="fixed top-0 bottom-0 left-0 z-40 flex w-[280px] max-w-[85vw] flex-col border-r border-border bg-surface shadow-[12px_0_32px_rgb(42_35_32/0.16)]"
@@ -185,6 +204,12 @@ import { TopBar } from './top-bar';
         </section>
       }
       <arkaa-toaster />
+      <arkaa-preferences-dialog
+        [(open)]="preferencesOpen"
+        [value]="display()"
+        [defaults]="displayDefaults"
+        (saved)="savePreferences($event)"
+      />
       <dialog
         #help
         aria-labelledby="shortcut-help-title"
@@ -215,6 +240,15 @@ export class Layout {
   protected readonly loading = inject(LoadingIndicator);
   protected readonly idle = inject(IdleSession);
   private readonly router = inject(Router);
+  private readonly preferences = devicePreferenceStore();
+  private readonly touch = window.matchMedia('(pointer: coarse)').matches;
+  /** WEB-032 AC 2: the signed-in user's display choice on this device. */
+  protected readonly displayDefaults = defaultDisplayPreferences(this.touch);
+  protected readonly display = signal<DisplayPreferences>(this.displayDefaults);
+  protected readonly preferencesOpen = signal(false);
+  protected readonly densityLabel = computed(() =>
+    this.display().density === 'comfortable' ? 'Comfortable' : 'Compact',
+  );
   protected readonly error = signal('');
   protected readonly facility = this.session.facilities.current;
   private readonly remotes = inject(RemoteRegistry);
@@ -227,7 +261,7 @@ export class Layout {
   protected readonly navOpen = signal(false);
   /** Width of the left navigation, for bars fixed to the bottom of the content (save bars). */
   protected readonly navWidth = computed(() =>
-    this.phone() ? '0px' : this.compactNav() ? '64px' : '232px',
+    this.phone() ? '0px' : this.compactNav() ? 'var(--size-nav-collapsed)' : 'var(--size-nav)',
   );
 
   /** BR-SHL-01: hospital work the user may view and the tenant has licensed. */
@@ -260,6 +294,7 @@ export class Layout {
   });
 
   protected readonly shortcutHelp = ShortcutMap.help;
+  private preferenceLoader?: DisplayPreferenceLoader;
   private readonly topBar = viewChild(TopBar);
   private readonly closeNav = viewChild('closeNav', { read: ElementRef });
   /** BR-SHL-06: Alt+n follows the visible menu, so hidden sections are skipped. */
@@ -281,11 +316,34 @@ export class Layout {
 
   constructor() {
     void this.start();
+    // WEB-032: device defaults at once (compact on pointer devices), then the user's own choice.
+    applyDisplayPreferences(document.documentElement, this.displayDefaults);
+    const loader = new DisplayPreferenceLoader(this.preferences, this.touch);
+    this.preferenceLoader = loader;
+    effect(() => {
+      const userId = this.session.user()?.userId;
+      if (!userId) return;
+      // A late read for an earlier user, or one overtaken by a save, is dropped by the loader.
+      void loader.load(userId).then((prefs) => {
+        if (!prefs || this.session.user()?.userId !== userId) return;
+        this.display.set(prefs);
+        applyDisplayPreferences(document.documentElement, prefs);
+      });
+    });
     // BR-SHL-02: the idle countdown runs once a facility is chosen, and restarts per facility.
     effect(() => {
       if (this.facility()) this.idle.start();
       else this.idle.stop();
     });
+  }
+
+  /** Applies the choice at once and keeps it on this device for this user only (WEB-032 AC 2). */
+  protected savePreferences(prefs: DisplayPreferences) {
+    this.preferenceLoader?.invalidate();
+    this.display.set(prefs);
+    applyDisplayPreferences(document.documentElement, prefs);
+    const userId = this.session.user()?.userId;
+    if (userId) void saveDisplayPreferences(this.preferences, userId, prefs).catch(() => undefined);
   }
 
   /** The phone navigation opens with focus on its close button. */
