@@ -542,4 +542,11 @@ its baselines. `arkaa-select` is a select-only combobox over a CDK overlay listb
 options, eight visible, type-ahead, disabled options skipped); above ten options a search box
 inside the list filters by label (labels starting with the text first) and takes keys typed on the
 closed select; `multiple` holds a list and shows chips, Backspace removes the last. The value is the
-option's `value`, null or a list. Search field, choice controls and buttons follow in part 3.
+option's `value`, null or a list. Part 3: `arkaa-search-field` (search icon, clear button, Escape
+clears); `input[arkaaCheck]` draws native checkboxes and radios as 16 px boxes (tick, indeterminate
+dash and radio dot are token images in `tokens.css`, borders in `--color-text-subtle` for 3:1)
+inside a `CHOICE_ROW` label of at least 32 px; the switch is 32 x 18 px and moves its knob with
+`transform`. `arkaaButton` takes the density control height (`size="compact"` the small one),
+adds `tertiary` (text button; `ghost` stays as the same look), darkens filled buttons 6 % on hover
+and 10 % pressed, and `busy` hides the content in place (same width), shows a 14 px spinner and
+stops further clicks in the capture phase before any screen handler.

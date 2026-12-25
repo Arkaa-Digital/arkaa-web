@@ -1,11 +1,17 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { AmountInput } from '../fields/amount-input';
 import { DateInput } from '../fields/date-input';
+import { CHOICE_ROW, Check } from '../fields/choice';
+import { RadioGroup } from '../fields/radio-group';
+import { SearchField } from '../fields/search-field';
 import { Select } from '../fields/select';
 import type { SelectOption } from '../fields/select-options';
 import { Field, FieldInput } from '../form/field';
+import { Button } from '../primitives/button';
+import { Icon } from '../primitives/icon';
 import { PageHeader } from '../primitives/page-header';
+import { Switch } from '../primitives/switch';
 
 /** Forty sample departments: more than ten, so the list offers a search box. */
 const DEPARTMENTS = [
@@ -58,7 +64,21 @@ const DEPARTMENTS = [
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-kit-forms',
-  imports: [ReactiveFormsModule, PageHeader, Field, FieldInput, AmountInput, DateInput, Select],
+  imports: [
+    ReactiveFormsModule,
+    PageHeader,
+    Field,
+    FieldInput,
+    AmountInput,
+    DateInput,
+    Select,
+    Check,
+    RadioGroup,
+    Switch,
+    SearchField,
+    Button,
+    Icon,
+  ],
   template: `
     <arkaa-page-header title="Form controls" />
     <form [formGroup]="form" class="grid max-w-[1080px] gap-8" (submit)="$event.preventDefault()">
@@ -122,6 +142,77 @@ const DEPARTMENTS = [
           </arkaa-field>
         </div>
       </section>
+      <section aria-labelledby="kit-search">
+        <h2 id="kit-search" class="mb-3 text-section font-semibold">Search field</h2>
+        <arkaa-search-field
+          class="max-w-[360px]"
+          label="Search patients"
+          placeholder="Search name, UHID or mobile"
+          [(value)]="search"
+        />
+      </section>
+      <section aria-labelledby="kit-choice">
+        <h2 id="kit-choice" class="mb-3 text-section font-semibold">Checkbox, radio and switch</h2>
+        <div class="grid gap-x-(--space-field-x) gap-y-(--space-field-y) sm:grid-cols-3">
+          <fieldset class="m-0 grid border-0 p-0">
+            <legend class="mb-1 p-0 text-label font-medium">Checkbox</legend>
+            <label [class]="row"><input type="checkbox" arkaaCheck /> Unchecked</label>
+            <label [class]="row"
+              ><input type="checkbox" arkaaCheck formControlName="agreed" /> Checked</label
+            >
+            <label [class]="row"
+              ><input type="checkbox" arkaaCheck [indeterminate]="true" /> Some selected</label
+            >
+            <label [class]="row"><input type="checkbox" arkaaCheck disabled /> Disabled</label>
+            <label [class]="row"
+              ><input type="checkbox" arkaaCheck disabled checked /> Disabled, checked</label
+            >
+          </fieldset>
+          <arkaa-radio-group label="Visit type" [options]="visitTypes" [(value)]="visitType" />
+          <fieldset class="m-0 grid content-start gap-2 border-0 p-0">
+            <legend class="mb-1 p-0 text-label font-medium">Switch</legend>
+            <span class="flex min-h-8 items-center gap-2"
+              ><arkaa-switch label="Email alerts" [(checked)]="alerts" /> Email alerts</span
+            >
+            <span class="flex min-h-8 items-center gap-2"
+              ><arkaa-switch label="SMS alerts" /> SMS alerts</span
+            >
+          </fieldset>
+        </div>
+      </section>
+      <section aria-labelledby="kit-buttons">
+        <h2 id="kit-buttons" class="mb-3 text-section font-semibold">Buttons</h2>
+        <div class="flex flex-wrap items-center gap-2">
+          <button arkaaButton type="button">Primary</button>
+          <button arkaaButton type="button" variant="secondary">Secondary</button>
+          <button arkaaButton type="button" variant="tertiary">Tertiary</button>
+          <button arkaaButton type="button" variant="danger">Danger</button>
+          <button arkaaButton type="button" variant="secondary" [iconOnly]="true" label="Refresh">
+            <arkaa-icon name="refresh" [size]="16" />
+          </button>
+          <button arkaaButton type="button" [disabled]="true">Disabled</button>
+        </div>
+        <div class="mt-3 flex flex-wrap items-center gap-2">
+          <button arkaaButton type="button" size="compact">Small primary</button>
+          <button arkaaButton type="button" size="compact" variant="secondary">
+            <arkaa-icon name="add" [size]="16" /> Small secondary
+          </button>
+          <button
+            arkaaButton
+            type="button"
+            size="compact"
+            variant="secondary"
+            [iconOnly]="true"
+            label="More actions"
+          >
+            <arkaa-icon name="more" [size]="16" />
+          </button>
+          <button arkaaButton type="button" [busy]="saving()" (click)="save()">Save changes</button>
+          <span class="text-caption text-text-muted" aria-live="polite"
+            >Saved {{ saves() }} times</span
+          >
+        </div>
+      </section>
       <section aria-labelledby="kit-textarea">
         <h2 id="kit-textarea" class="mb-3 text-section font-semibold">Text area</h2>
         <div class="grid gap-x-(--space-field-x) gap-y-(--space-field-y) sm:grid-cols-2">
@@ -149,6 +240,7 @@ export class KitForms {
     department: new FormControl<string | null>('cardiology'),
     clinics: new FormControl<string[]>(['general', 'dental']),
     selectDisabled: new FormControl<string | null>({ value: 'female', disabled: true }),
+    agreed: new FormControl(true),
   });
   protected readonly genders: SelectOption[] = [
     { value: 'female', label: 'Female' },
@@ -166,6 +258,24 @@ export class KitForms {
     { value: 'eye', label: 'Eye' },
     { value: 'skin', label: 'Skin' },
   ];
+
+  protected readonly row = CHOICE_ROW;
+  protected readonly search = signal('');
+  protected readonly alerts = signal(true);
+  protected readonly visitType = signal<string | null>('new');
+  protected readonly visitTypes = [
+    { value: 'new', label: 'New visit' },
+    { value: 'follow-up', label: 'Follow-up' },
+  ];
+  protected readonly saving = signal(false);
+  protected readonly saves = signal(0);
+
+  /** Shows the busy state: the button keeps its width and ignores clicks for two seconds. */
+  protected save() {
+    this.saves.update((n) => n + 1);
+    this.saving.set(true);
+    setTimeout(() => this.saving.set(false), 2000);
+  }
 
   constructor() {
     // The gallery shows the error state as a user sees it after leaving the field empty.
