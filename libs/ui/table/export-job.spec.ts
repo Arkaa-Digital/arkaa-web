@@ -349,7 +349,10 @@ describe('export filters', () => {
     expect(sent).toHaveProperty('f0');
     expect(sent['truncated']).toBe('true');
     expect(
-      exportFilters({ searchType: 'n', text: '', filters: { truncated: 'x', a: 'b' } }),
+      exportFilters({ searchType: 'n', text: '', filters: { truncated: 'x', a: 'b' } }, [
+        'a',
+        'truncated',
+      ]),
     ).toEqual({
       a: 'b',
     });
