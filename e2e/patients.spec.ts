@@ -110,6 +110,19 @@ for (const [width, height] of [
     await expectAccessible(page);
   });
 
+  test(`patient actions menu visual baseline at ${width} px (DOC-007 12f)`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await mockKeycloak(page, 'front-office');
+    await page.goto('/patients/p-100322');
+    await page.getByRole('button', { name: 'Main Hospital' }).click();
+    await page.getByRole('button', { name: 'More actions' }).click();
+    await expect(page.getByRole('menuitem', { name: 'Print card' })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Print slip' })).toBeVisible();
+    await readyForBaseline(page);
+    await expect(page).toHaveScreenshot(`patient-actions-menu-${width}.png`, shot(page));
+    await expectAccessible(page);
+  });
+
   test(`reprint registration card at ${width} px (DOC-007 12h, AC-PAT1-04)`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await mockKeycloak(page, 'front-office');

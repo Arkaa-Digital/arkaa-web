@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { Button } from './button';
 import { Icon } from './icon';
-import { type MenuKeyItem, menuIndex, typeahead } from './menu-keys';
+import { type MenuKeyItem, menuAlign, menuIndex, typeahead } from './menu-keys';
 import type { IconName } from './icons';
 import type { ButtonVariant } from './variants';
 
@@ -24,6 +24,8 @@ export interface MenuItem extends MenuKeyItem {
 }
 
 let nextId = 0;
+/** `min-w-44` of the menu list, in pixels. */
+const MENU_MIN_WIDTH = 176;
 
 /**
  * Dropdown menu (WAI-ARIA menu button): the trigger is a kit button, arrow keys and the first
@@ -68,8 +70,8 @@ let nextId = 0;
         [id]="id"
         [attr.aria-labelledby]="id + '-trigger'"
         class="absolute z-20 mt-1 min-w-44 list-none rounded-card border border-border bg-surface p-1 shadow-lg"
-        [class.right-0]="align() === 'end'"
-        [class.left-0]="align() === 'start'"
+        [class.right-0]="side() === 'end'"
+        [class.left-0]="side() === 'start'"
       >
         @for (item of items(); track item.id; let i = $index) {
           <li role="none">
@@ -121,6 +123,8 @@ export class Menu {
 
   protected readonly id = `arkaa-menu-${nextId++}`;
   protected readonly open = signal(false);
+  /** Side the open menu is aligned to: `align`, unless that would put it off the screen. */
+  protected readonly side = signal<'start' | 'end'>('start');
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly buttons = viewChildren<ElementRef<HTMLButtonElement>>('menuItem');
 
@@ -159,6 +163,10 @@ export class Menu {
   }
 
   private show(key: 'ArrowDown' | 'ArrowUp') {
+    const trigger = this.host.nativeElement.getBoundingClientRect();
+    this.side.set(
+      menuAlign(this.align(), trigger, MENU_MIN_WIDTH, document.documentElement.clientWidth),
+    );
     this.open.set(true);
     const start = menuIndex(key === 'ArrowDown' ? 'Home' : 'End', 0, this.items());
     // Items render in the next change detection; focus them after it.
