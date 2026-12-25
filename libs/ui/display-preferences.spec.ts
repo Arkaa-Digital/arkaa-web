@@ -3,6 +3,7 @@ import {
   applyDisplayPreferences,
   DENSITY_CLASSES,
   defaultDisplayPreferences,
+  DisplayPreferenceLoader,
   displayPreferencesKey,
   loadDisplayPreferences,
   parseDisplayPreferences,
@@ -117,5 +118,49 @@ describe('display preferences', () => {
     expect(await loadDisplayPreferences(failing, 'user-a', true)).toEqual(
       defaultDisplayPreferences(true),
     );
+  });
+});
+
+describe('display preference loader', () => {
+  function delayedStore(values: Record<string, unknown>) {
+    const pending: Array<() => void> = [];
+    const store: PreferenceStore = {
+      get: (key) => new Promise((resolve) => pending.push(() => resolve(values[key]))),
+      set: async () => undefined,
+    };
+    return { store, pending };
+  }
+  const large: DisplayPreferences = {
+    density: 'comfortable',
+    textSize: 'large',
+    reducedMotion: 'system',
+  };
+
+  it('returns the newest read and drops a late read for another user', async () => {
+    const { store, pending } = delayedStore({ [displayPreferencesKey('a')]: large });
+    const loader = new DisplayPreferenceLoader(store, false);
+    const first = loader.load('a');
+    const second = loader.load('b');
+    pending[1]();
+    pending[0]();
+    expect(await second).toEqual(defaultDisplayPreferences(false));
+    expect(await first).toBeNull();
+  });
+
+  it('drops a read that finishes after a newer choice was saved', async () => {
+    const { store, pending } = delayedStore({ [displayPreferencesKey('a')]: large });
+    const loader = new DisplayPreferenceLoader(store, false);
+    const read = loader.load('a');
+    loader.invalidate();
+    pending[0]();
+    expect(await read).toBeNull();
+  });
+
+  it('returns the stored choice when nothing newer happened', async () => {
+    const { store, pending } = delayedStore({ [displayPreferencesKey('a')]: large });
+    const loader = new DisplayPreferenceLoader(store, false);
+    const read = loader.load('a');
+    pending[0]();
+    expect(await read).toEqual(large);
   });
 });

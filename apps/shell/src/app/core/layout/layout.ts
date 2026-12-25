@@ -28,9 +28,9 @@ import {
   Button,
   defaultDisplayPreferences,
   devicePreferenceStore,
+  DisplayPreferenceLoader,
   type DisplayPreferences,
   Icon,
-  loadDisplayPreferences,
   Menu,
   saveDisplayPreferences,
   type MenuItem,
@@ -294,6 +294,7 @@ export class Layout {
   });
 
   protected readonly shortcutHelp = ShortcutMap.help;
+  private preferenceLoader?: DisplayPreferenceLoader;
   private readonly topBar = viewChild(TopBar);
   private readonly closeNav = viewChild('closeNav', { read: ElementRef });
   /** BR-SHL-06: Alt+n follows the visible menu, so hidden sections are skipped. */
@@ -316,12 +317,15 @@ export class Layout {
   constructor() {
     void this.start();
     // WEB-032: device defaults at once (compact on pointer devices), then the user's own choice.
-    const touch = this.touch;
     applyDisplayPreferences(document.documentElement, this.displayDefaults);
+    const loader = new DisplayPreferenceLoader(this.preferences, this.touch);
+    this.preferenceLoader = loader;
     effect(() => {
       const userId = this.session.user()?.userId;
       if (!userId) return;
-      void loadDisplayPreferences(this.preferences, userId, touch).then((prefs) => {
+      // A late read for an earlier user, or one overtaken by a save, is dropped by the loader.
+      void loader.load(userId).then((prefs) => {
+        if (!prefs || this.session.user()?.userId !== userId) return;
         this.display.set(prefs);
         applyDisplayPreferences(document.documentElement, prefs);
       });
@@ -335,6 +339,7 @@ export class Layout {
 
   /** Applies the choice at once and keeps it on this device for this user only (WEB-032 AC 2). */
   protected savePreferences(prefs: DisplayPreferences) {
+    this.preferenceLoader?.invalidate();
     this.display.set(prefs);
     applyDisplayPreferences(document.documentElement, prefs);
     const userId = this.session.user()?.userId;

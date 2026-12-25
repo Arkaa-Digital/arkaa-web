@@ -103,3 +103,29 @@ export async function saveDisplayPreferences(
 function pick<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
+
+/**
+ * Keeps only the newest preference read (WEB-032 AC 2). A read that finishes after another user
+ * signed in, or after the user saved a newer choice, is dropped so it cannot restore an earlier or
+ * another user's choice.
+ */
+export class DisplayPreferenceLoader {
+  private generation = 0;
+
+  constructor(
+    private readonly store: PreferenceStore,
+    private readonly touch: boolean,
+  ) {}
+
+  /** Resolves to the user's choice, or to null when a newer read or a save made it stale. */
+  async load(userId: string): Promise<DisplayPreferences | null> {
+    const mine = ++this.generation;
+    const prefs = await loadDisplayPreferences(this.store, userId, this.touch);
+    return mine === this.generation ? prefs : null;
+  }
+
+  /** A choice made on screen wins over any read still in flight. */
+  invalidate(): void {
+    this.generation++;
+  }
+}

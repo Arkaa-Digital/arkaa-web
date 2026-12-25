@@ -7,6 +7,7 @@ export {
   displayPreferencesKey,
   loadDisplayPreferences,
   MOTION_CLASSES,
+  DisplayPreferenceLoader,
   parseDisplayPreferences,
   saveDisplayPreferences,
   TEXT_SIZE_CLASSES,

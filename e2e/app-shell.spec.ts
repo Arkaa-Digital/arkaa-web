@@ -154,6 +154,39 @@ test('Preferences keeps Comfortable and Large for the user after a reload (WEB-0
   await expect(page.locator('html')).toHaveClass(/arkaa-text-large/);
   expect(await size('html', '--size-topbar')).toBe('56px');
   expect(await size('.text-body', 'font-size')).toBe('15px');
+
+  // Another account on the same device starts from the defaults and keeps its own choice.
+  const other = await page.context().newPage();
+  await signIn(other, 'doctor');
+  await expect(other.locator('html')).not.toHaveClass(/arkaa-comfortable/);
+  await expect(other.locator('html')).not.toHaveClass(/arkaa-text-large/);
+  await other.getByRole('button', { name: 'Account menu' }).click();
+  await other
+    .getByRole('region', { name: 'Account' })
+    .getByRole('button', { name: /Preferences/ })
+    .click();
+  const otherDialog = other.getByRole('dialog', { name: 'Preferences' });
+  await otherDialog.getByRole('radio', { name: 'Small' }).click();
+  await otherDialog.getByRole('button', { name: 'Save' }).click();
+  await expect(otherDialog).toBeHidden();
+  await expect(other.locator('html')).toHaveClass(/arkaa-text-small/);
+  await other.reload();
+  await expect(
+    other
+      .getByRole('heading', { name: 'Welcome, doctor' })
+      .or(other.getByRole('button', { name: 'Main Hospital' }))
+      .first(),
+  ).toBeVisible();
+  await expect(other.locator('html')).toHaveClass(/arkaa-text-small/);
+  await expect(other.locator('html')).not.toHaveClass(/arkaa-comfortable/);
+  await other.close();
+
+  // Back on the first account, its own choice is unchanged.
+  await page.reload();
+  await expect(welcome.or(picker).first()).toBeVisible();
+  await expect(page.locator('html')).toHaveClass(/arkaa-comfortable/);
+  await expect(page.locator('html')).toHaveClass(/arkaa-text-large/);
+  await expect(page.locator('html')).not.toHaveClass(/arkaa-text-small/);
 });
 
 for (const [width, height] of [
