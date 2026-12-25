@@ -125,8 +125,8 @@ export function dateTime(instant: string, timeZone: string): string {
 function actionLabel(event: AuditEvent): string | null {
   const label = SHOWN[event.action];
   if (!label) return null;
-  if (event.action !== 'UPDATE' || event.changes.length !== 1) return label;
-  const [change] = event.changes;
+  const change = event.changes[0];
+  if (event.action !== 'UPDATE' || event.changes.length !== 1 || !change) return label;
   if (change.masked || !ACTIVE_FIELDS.has(change.field)) return label;
   const after = (change.after ?? '').toLowerCase();
   if (INACTIVE.has(after)) return 'Deactivated';
