@@ -91,6 +91,7 @@ export function caretAfterDigits(masked: string, digits: number): number {
         (input)="typed(text)"
         (blur)="left()"
         (keydown.alt.arrowdown)="openCalendar($event)"
+        (keydown.escape)="close(true)"
       />
       @if (!readonly()) {
         <button
@@ -113,7 +114,7 @@ export function caretAfterDigits(masked: string, digits: number): number {
       [cdkConnectedOverlayOpen]="open()"
       [cdkConnectedOverlayPositions]="positions"
       (overlayOutsideClick)="close(false)"
-      (detach)="close(false)"
+      (detach)="close(true)"
       (attach)="focusDay()"
     >
       <div
