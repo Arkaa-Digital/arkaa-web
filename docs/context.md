@@ -580,3 +580,13 @@ reduced motion); the select list and calendar panels use `POPOVER_MOTION` and to
 cells, standard 04 §5). Escape anywhere hides a shown tooltip. Known limit: the bubble lets the pointer
 through, so it hides when the pointer moves onto it; tooltips hold one-line captions that label
 the control or repeat text in the page.
+
+WEB-036 record actions (standard 04 §6, build documents §3.4): `saveOutcome(save)` in
+`libs/ui/record/record-actions.ts` turns a create or update call into what the drawer shows:
+saved; invalid with server field messages keyed by control name (JSON pointers use their last
+part, first message per field) and the form message; conflict with the service text and "Reload to
+see the changes." (the input is kept); or one safe message (never raw error text).
+`afterSave(mode, andAnother)` clears the form only for Save and add another on Add.
+`deactivateWithUndo` deactivates after the screen's confirmation, reloads, and shows "<Name>
+deactivated" with the 8 s Undo that reactivates once; a failed deactivation shows the service
+message without Undo, and a failed Undo says so and leaves the record deactivated.
