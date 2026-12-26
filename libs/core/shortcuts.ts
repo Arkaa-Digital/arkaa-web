@@ -51,6 +51,9 @@ export class ShortcutMap {
   /** Returns true when the event was a shell shortcut. */
   handle(event: ShortcutEvent): boolean {
     if (event.isComposing) return false;
+    // A key already handled (Ctrl+S by an open drawer, Escape by a field or popup such as a select
+    // list or a calendar) does nothing more here.
+    if (event.defaultPrevented) return false;
     const command = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey;
     if (command) {
       const key = event.key.toLowerCase();
@@ -75,8 +78,6 @@ export class ShortcutMap {
       this.shell.openSection(Number(digit[1]) - 1);
       return true;
     }
-    // An Escape a field or popup already handled (a select list, a calendar) closes nothing more.
-    if (event.key === 'Escape' && event.defaultPrevented) return false;
     if (event.key === 'Escape' && !event.ctrlKey && !event.metaKey && !event.altKey) {
       this.shell.closeDrawer();
       return true;

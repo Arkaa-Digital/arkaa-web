@@ -106,7 +106,9 @@ WEB-012 adds keyboard shortcuts (BR-SHL-06): `ShortcutMap` in `@arkaa/core` maps
 (focus the header search), Alt+1 to Alt+9 (visible menu sections only), Esc (close the top
 open dialog or drawer) and Ctrl+N / Ctrl+S (sent to the active screen, browser default blocked
 when no handler). Screens call `inject(ShellShortcuts).register({ create, save })` and release
-the returned function on destroy. The header "Shortcuts" button opens the help panel.
+the returned function on destroy. WEB-036: in an open drawer Ctrl+S (Cmd+S) presses the footer's
+enabled primary Save, the last submit button (`libs/ui/form/drawer-keys.ts`); the shell map leaves
+a key already handled (`defaultPrevented`) alone, so the screen's own save does not run twice. The header "Shortcuts" button opens the help panel.
 
 Next: WEB-013 and WEB-014 build the Global Indicator and Configuration Centre screens on
 in-memory adapters; WEB-006 wires them to CORE-031/032. WEB-005 needs CORE-006/007.
