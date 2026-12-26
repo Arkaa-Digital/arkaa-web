@@ -1,7 +1,7 @@
 import { Injector, input, runInInjectionContext } from '@angular/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Toasts } from '../primitives/toaster';
-import { ExportAuditApi, InMemoryExportAuditApi } from './export-audit';
+import { ExportAuditApi, InMemoryExportAuditApi, exportScreen } from './export-audit';
 import type { ExportColumn, ExportPageQuery } from './export-job';
 import { ExportMenu, exportWorker } from './export-menu';
 
@@ -23,7 +23,7 @@ function menu(options: {
   const toasts = { show: vi.fn() };
   const audit = options.audit ?? new InMemoryExportAuditApi();
   class Bound extends ExportMenu {
-    override readonly screen = input({ screenId: 's', moduleCode: 'ORG', entityType: 'Ward' });
+    override readonly screen = input(exportScreen('s', 'WARD'));
     override readonly columns = input(columns as ExportColumn<never>[]);
     override readonly fileName = input('wards');
     override readonly query = input({ searchType: 'name', text: '', filters: {}, sort: null });
