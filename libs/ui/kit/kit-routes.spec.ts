@@ -26,4 +26,10 @@ describe('kit routes', () => {
     const overlays = kit?.children?.find((route) => route.path === 'overlays');
     expect(await overlays?.loadComponent?.()).toBeDefined();
   });
+
+  it('opens the export page (WEB-036)', async () => {
+    const [kit] = kitRoutes(true);
+    const page = kit?.children?.find((route) => route.path === 'export');
+    expect(await page?.loadComponent?.()).toBeDefined();
+  });
 });
