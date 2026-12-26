@@ -140,6 +140,9 @@ describe('HttpAuditLogApi', () => {
     await expect(api.events({ from: '2026-01-01', to: '2026-12-31' }, null)).rejects.toMatchObject({
       reason: 'invalid',
     });
+    await expect(api.events({ from: '2026-02-30', to: '2026-03-02' }, null)).rejects.toMatchObject({
+      reason: 'invalid',
+    });
     expect(send).not.toHaveBeenCalled();
     const filter = { from: '2026-12-01', to: '2026-12-02', entityType: 'Ward', entityId: 'w1' };
     await expect(api.events(filter, null)).rejects.toMatchObject({ reason: 'invalid' });
@@ -185,6 +188,15 @@ describe('audit ranges and the in-memory log', () => {
     expect(() => checkAuditRange({ from: '2026-01-01', to: '2026-04-03' })).toThrow(AuditRefused);
     expect(() => checkAuditRange({ from: '2026-12-02', to: '2026-12-01' })).toThrow('after');
     expect(() => checkAuditRange({ from: '', to: '2026-12-01' })).toThrow('Choose a from');
+    for (const impossible of ['2026-02-30', '2026-13-01', '2026-04-31', '2026-00-10']) {
+      expect(() => checkAuditRange({ from: impossible, to: '2026-12-01' })).toThrow(
+        'Choose a from',
+      );
+      expect(() => checkAuditRange({ from: '2026-01-01', to: impossible })).toThrow(
+        'Choose a from',
+      );
+    }
+    expect(auditDays('2028-02-29', '2028-02-29')).toBe(1);
   });
 
   it('filters by user, action, module and record, newest first, 50 per page', async () => {
