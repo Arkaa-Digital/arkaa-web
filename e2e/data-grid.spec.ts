@@ -94,6 +94,10 @@ test('three selected rows show the bulk bar with its actions and Clear; search s
     await expect(rows.nth(index)).toHaveCSS('box-shadow', /inset/);
   }
   await expect(rows.nth(3)).toHaveCSS('box-shadow', 'none');
+  // The focused selected row keeps the selection tint.
+  expect(await rows.nth(2).evaluate((row) => getComputedStyle(row).backgroundColor)).toBe(
+    await rows.nth(0).evaluate((row) => getComputedStyle(row).backgroundColor),
+  );
   expect(await rows.nth(0).evaluate((row) => getComputedStyle(row).backgroundColor)).not.toBe(
     await rows.nth(3).evaluate((row) => getComputedStyle(row).backgroundColor),
   );

@@ -330,7 +330,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
           [attr.tabindex]="i === active() ? 0 : -1"
           [attr.aria-selected]="view.selected"
-          [class.bg-row-selected]="gridId() && view.selected"
+          [style.background-color]="gridId() && view.selected ? 'var(--color-row-selected)' : null"
           [style.box-shadow]="
             gridId() && view.selected ? 'inset 2px 0 0 var(--color-primary)' : null
           "
