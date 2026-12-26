@@ -33,6 +33,7 @@ import { bulkLabel, rangeLabel } from './grid-footer';
 import { flipSwitch } from './table-switch';
 import { gridSelectionKey } from './grid-keys';
 import { GRID_SKELETON_ROWS, gridEmptyState } from './grid-states';
+import { rendersVirtually } from './grid-virtual';
 import {
   DEFAULT_GRID_PREFERENCES,
   GRID_MAX_WIDTH,
@@ -339,7 +340,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
             gridId() && view.selected ? 'inset 2px 0 0 var(--color-primary)' : null
           "
           [attr.data-row]="i"
-          [style.height.px]="virtual() || textStep() !== 0 ? rowHeight() : null"
+          [style.height.px]="virtualRows() || textStep() !== 0 ? rowHeight() : null"
           (keydown)="onRowKey($event, i, row)"
           (focus)="active.set(i)"
           (dblclick)="open.emit(row)"
@@ -475,7 +476,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           }
         }
       </ng-template>
-      @if (virtual()) {
+      @if (virtualRows()) {
         <cdk-virtual-scroll-viewport
           class="rounded-card border border-border bg-surface shadow-sm"
           [itemSize]="rowHeight()"
@@ -592,7 +593,7 @@ export class DataTable<T extends object> {
   readonly maxHeight = input('70vh');
   /** The source sorts: a header click asks the server for the first page in the new order. */
   readonly serverSort = input(false);
-  /** Render only the visible rows; use for long lists (thousands of rows). */
+  /** Render only the visible rows from the first page; grids switch on their own above 100 rows. */
   readonly virtual = input(false);
   /** "/" focuses this table's search; set false on all but one table of a page. */
   readonly searchShortcut = input(true);
@@ -684,6 +685,10 @@ export class DataTable<T extends object> {
       ariaSort: ariaSort(this.sort(), String(column.key)),
       width: this.widths()[String(column.key)] ?? null,
     })),
+  );
+  /** Virtual viewport when the screen asks for it or above 100 loaded rows (AC 1). */
+  protected readonly virtualRows = computed(() =>
+    rendersVirtually(this.virtual(), this.rows().length),
   );
   /** Rows with key, label and selection derived once (no template method calls, §3.2). */
   protected readonly rowViews = computed(() => {
