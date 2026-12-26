@@ -626,3 +626,8 @@ visible history (404) is an empty history; 401/403, 400 and other answers become
 (`not-allowed`, `invalid`, `unavailable`); an export registration without an export id fails, so
 nothing is fetched. The shell's `AUDIT_ROUTE_PROVIDERS` (`src/app/core/audit`) use them when
 `/assets/config.json` lists `"audit"` in `liveApis`, otherwise empty in-memory adapters.
+
+WEB-035 grid states (`libs/ui/table/grid-states.ts`): a grid without rows shows, in this order, the
+error with Try again, 8 skeleton rows at row height while loading, "No matching rows" with Clear
+filters when search text or a filter narrows the list (Clear filters empties both and reloads), or
+`emptyText` (default "No records yet") naming what is missing.
