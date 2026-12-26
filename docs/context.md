@@ -581,6 +581,19 @@ cells, standard 04 §5). Escape anywhere hides a shown tooltip. Known limit: the
 through, so it hides when the pointer moves onto it; tooltips hold one-line captions that label
 the control or repeat text in the page.
 
+WEB-036 part 1 (standard 04 §7): `runExport` in `libs/ui/table/export-job.ts` registers the export
+through the `ExportAuditApi` port (`POST /api/v1/audit/exports`; screen, scope, format, filters with
+the typed search text and every filter value not named in `recordableFilters` replaced by
+`[redacted]`, row count or expected row count; never row data)
+before any row is fetched; if that fails nothing is fetched. "All matching rows" pages the screen's
+list port at 500 rows with `exportId`, `limit` and the Cancel `signal` on every request, reports progress, stops on
+Cancel with no file, and refuses more than 50,000 rows (before registering when the count is
+known). Files hold the visible columns in their order, dates DD-MM-YYYY (instants in the facility time
+zone, `timeZone`, default Asia/Kolkata), CSV amounts with Indian
+grouping, formulas neutralised and masked values as the service sent them. `InMemoryExportAuditApi`
+serves the gallery and tests until WEB-037; `workerBuilder` builds the file in a Web Worker. The
+export menu, progress and the `CrudPage` template follow in part 2.
+
 WEB-036 record history (standard 04 §6, §8): `libs/ui/record/record-history.ts` holds the
 `RecordHistoryApi` port (audit contract `recordHistory`, 50 events per page, newest first) with
 `InMemoryRecordHistoryApi` until WEB-037. `historyEntries(events, timeZone)` turns events into
