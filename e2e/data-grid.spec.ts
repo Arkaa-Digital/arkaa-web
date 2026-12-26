@@ -88,12 +88,16 @@ test('three selected rows show the bulk bar with its actions and Clear; search s
   const bar = demo.getByTestId('grid-bulk-bar');
   await expect(bar).toContainText('3 selected');
   await expect(demo.getByRole('search')).toBeHidden();
-  // Selected rows are tinted with a 2 px accent on the left; an unselected row is not.
+  // Selected rows are tinted with a 2 px accent on the left (drawn on the pinned first cell); an
+  // unselected row is not.
   for (const index of [0, 1, 2]) {
     await expect(rows.nth(index)).toHaveAttribute('aria-selected', 'true');
-    await expect(rows.nth(index)).toHaveCSS('box-shadow', /inset/);
+    await expect(rows.nth(index).locator('td').first()).toHaveCSS(
+      'box-shadow',
+      / 2px 0px 0px 0px inset/,
+    );
   }
-  await expect(rows.nth(3)).toHaveCSS('box-shadow', 'none');
+  await expect(rows.nth(3).locator('td').first()).toHaveCSS('box-shadow', 'none');
   // The focused selected row keeps the selection tint.
   expect(await rows.nth(2).evaluate((row) => getComputedStyle(row).backgroundColor)).toBe(
     await rows.nth(0).evaluate((row) => getComputedStyle(row).backgroundColor),
@@ -166,7 +170,7 @@ test('at 390 px grid cells stay on one line; a cut-short cell shows its full tex
   expect(lines).toBe(1);
 
   // Amounts: two decimals, Indian grouping.
-  await expect(grid.locator('tbody tr').nth(1).locator('td').last()).toHaveText('125.50');
+  await expect(grid.locator('tbody tr').nth(1).locator('td').nth(-2)).toHaveText('125.50');
   await cell.hover();
   await expect(cell).not.toHaveAttribute('title');
   const handle = page.getByTestId('grid-demo').locator('[data-testid="resize-name"]');
@@ -196,3 +200,47 @@ for (const width of [1440, 1280, 768, 390]) {
     await expect(demo).toHaveScreenshot(`grid-bulk-${width}.png`, shot(page));
   });
 }
+
+test('the identity and actions columns stay pinned while the grid scrolls sideways', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('/ui');
+  const grid = page.getByRole('table', { name: 'Example grid' });
+  await expect(grid.locator('tbody tr')).toHaveCount(20);
+  const first = grid.locator('tbody tr').first();
+  const identity = first.locator('td').nth(1);
+  const actions = first.getByTestId('row-actions');
+  const before = { identity: await identity.boundingBox(), actions: await actions.boundingBox() };
+  await grid.locator('xpath=..').evaluate((box) => (box.scrollLeft = box.scrollWidth));
+  await expect(first.locator('td').nth(3)).not.toBeInViewport({ ratio: 1 });
+  expect((await identity.boundingBox())?.x).toBe(before.identity?.x);
+  expect((await actions.boundingBox())?.x).toBe(before.actions?.x);
+});
+
+test('row actions show on hover and focus; the icon runs the most common action', async ({
+  page,
+}) => {
+  await page.goto('/ui');
+  const demo = page.getByTestId('grid-demo');
+  const rows = page.getByRole('table', { name: 'Example grid' }).locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+  const actions = rows.nth(1).getByTestId('row-actions').locator('span').first();
+  await page.mouse.move(0, 0);
+  await expect(actions).toHaveCSS('opacity', '0');
+  await rows.nth(1).hover();
+  await expect(actions).toHaveCSS('opacity', '1');
+  await page.mouse.move(0, 0);
+  await rows.nth(1).focus();
+  await expect(actions).toHaveCSS('opacity', '1');
+  const print = rows.nth(1).getByTestId('row-primary-PRINT');
+  await expect(print).toHaveAccessibleName(/^Print slip for /);
+  await print.click();
+  await expect(demo.getByTestId('grid-demo-note')).toHaveText(/^PRINT /);
+  await rows
+    .nth(1)
+    .getByRole('button', { name: /^Actions for / })
+    .click();
+  await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Print slip' })).toHaveCount(0);
+});

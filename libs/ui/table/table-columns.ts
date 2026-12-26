@@ -35,3 +35,27 @@ export function columnMenu<T>(columns: Column<T>[], hidden: ReadonlySet<string>)
 export function rowSpan(shown: number, extra: { selection: boolean; actions: boolean }): number {
   return shown + (extra.selection ? 1 : 0) + (extra.actions ? 1 : 0);
 }
+
+/** Width in pixels of the selection column (`w-10`); the pinned identity column starts after it. */
+export const SELECTION_WIDTH = 40;
+
+/**
+ * Left offset of a pinned column (standard 04 §5): only the identity column, the first one shown,
+ * is pinned, next to the selection column when the grid has one. Other columns scroll (null).
+ */
+export function pinnedLeft(shownIndex: number, selection: boolean): number | null {
+  if (shownIndex !== 0) return null;
+  return selection ? SELECTION_WIDTH : 0;
+}
+
+/**
+ * Row actions (standard 04 §5): the most common action as an icon button, the rest in the `...`
+ * menu. The primary action needs an icon and is never a danger action, which stays behind the menu.
+ */
+export function splitRowActions(
+  items: MenuItem[],
+  primaryId: string | null,
+): { primary: MenuItem | null; menu: MenuItem[] } {
+  const primary = items.find((item) => item.id === primaryId && item.icon && !item.danger) ?? null;
+  return { primary, menu: primary ? items.filter((item) => item !== primary) : items };
+}

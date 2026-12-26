@@ -4,6 +4,7 @@ import { Button } from '../primitives/button';
 import { DataTable, type TableQuery } from './data-table';
 import { formatAmount } from '../fields/amount';
 import type { Column } from './export';
+import type { MenuItem } from '../primitives/menu';
 import { GRID_PREFERENCE_SCOPE } from './grid-preferences';
 
 interface DemoPatient {
@@ -199,6 +200,9 @@ export class VirtualTableDemo {
         [rowKey]="key"
         [rowLabel]="key"
         [searchTypes]="searchTypes"
+        [rowActions]="actions"
+        primaryAction="PRINT"
+        (rowAction)="note.set($event.action + ' ' + $event.row.uhid)"
         (open)="note.set('Opened ' + $event.uhid)"
         (selectionChange)="chosen.set($event.length)"
       >
@@ -218,6 +222,10 @@ export class VirtualTableDemo {
 })
 export class GridDemo {
   protected readonly note = signal('');
+  protected readonly actions: MenuItem[] = [
+    { id: 'PRINT', label: 'Print slip', icon: 'printer' },
+    { id: 'EDIT', label: 'Edit', icon: 'edit' },
+  ];
   protected readonly chosen = signal(0);
   protected readonly key = (row: DemoPatient) => row.uhid;
   protected readonly columns: Column<DemoPatient>[] = [
