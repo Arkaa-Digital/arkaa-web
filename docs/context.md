@@ -612,3 +612,13 @@ see the changes." (the input is kept); or one safe message (never raw error text
 `deactivateWithUndo` deactivates after the screen's confirmation, reloads, and shows "<Name>
 deactivated" with the 8 s Undo that reactivates once; a failed deactivation shows the service
 message without Undo, and a failed Undo says so and leaves the record deactivated.
+
+WEB-036 export menu: `arkaa-export-menu` (`libs/ui/table/export-menu.ts`) offers Current page,
+Selected rows (when any) and All matching rows (with a list `source` and a known `total`), each as
+CSV or Excel (.xlsx); it is hidden unless `permitted` (the screen's `.EXPORT` permission). "All
+matching" shows an "Exporting" dialog with "500 of 1,234 rows", a progress bar and Cancel (Escape
+cancels too); the file is built in a Web Worker (`export.worker.ts`, file writers only) and
+downloads only when complete. Toasts: "Exported 1,234 rows", "Export cancelled. Nothing was
+downloaded.", more than 50,000 rows asks to narrow the filters, an audit refusal says the user has
+no permission. Needs an `ExportAuditApi` provider. `/kit/export` shows it on 1,234 synthetic wards.
+Menus size to their labels (at most 320 px) instead of wrapping them.

@@ -73,7 +73,7 @@ const MENU_MIN_WIDTH = 176;
         role="menu"
         [id]="id"
         [attr.aria-labelledby]="id + '-trigger'"
-        class="absolute z-20 mt-1 min-w-44 list-none rounded-card border border-border bg-surface p-1 shadow-lg"
+        class="absolute z-20 mt-1 w-max max-w-80 min-w-44 list-none rounded-card border border-border bg-surface p-1 shadow-lg"
         [class]="motion"
         [class.right-0]="side() === 'end'"
         [class.left-0]="side() === 'start'"

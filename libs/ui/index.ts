@@ -63,6 +63,8 @@ export {
   runExport,
   workerBuilder,
 } from './table/export-job';
+export { ExportMenu, exportWorker } from './table/export-menu';
+export { exportChoice, exportMenuItems } from './table/export-menu-items';
 export {
   type AuditAction,
   type AuditChange,
