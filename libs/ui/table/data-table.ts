@@ -287,11 +287,17 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
       <ng-template #headRow>
         <tr>
           @if (selectable() && single()) {
-            <th class="w-10 p-2" [class]="gridId() ? 'sticky left-0 z-[1] min-w-10 bg-surface-muted' : ''">
+            <th
+              class="w-10 p-2"
+              [class]="gridId() ? 'sticky left-0 z-[1] min-w-10 bg-surface-muted' : ''"
+            >
               <span class="sr-only">Choose</span>
             </th>
           } @else if (!plain() && selectable()) {
-            <th class="w-10 p-2" [class]="gridId() ? 'sticky left-0 z-[1] min-w-10 bg-surface-muted' : ''">
+            <th
+              class="w-10 p-2"
+              [class]="gridId() ? 'sticky left-0 z-[1] min-w-10 bg-surface-muted' : ''"
+            >
               <input
                 type="checkbox"
                 aria-label="Select all loaded rows"
