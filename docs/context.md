@@ -636,3 +636,9 @@ visible history (404) is an empty history; 401/403, 400 and other answers become
 (`not-allowed`, `invalid`, `unavailable`); an export registration without an export id fails, so
 nothing is fetched. The shell's `AUDIT_ROUTE_PROVIDERS` (`src/app/core/audit`) use them when
 `/assets/config.json` lists `"audit"` in `liveApis`, otherwise empty in-memory adapters.
+
+Export start and the export id: a registration that fails or is refused throws `ExportNotStarted`
+and the menu says "Export could not start. Try again." (nothing about permissions is revealed);
+a later failure says "Could not export. Try again.". A screen's list port sends
+`ExportPageQuery.exportId` as the `X-Export-Id` header on each page request; the serving services
+check it and audit the returned ids under it (CORE-049, arkaa-platform#114).

@@ -102,18 +102,21 @@ describe('ExportMenu', () => {
     );
   });
 
-  it('says so when the audit service refuses, and otherwise asks to try again', async () => {
-    const refusing = { register: vi.fn(async () => Promise.reject({ reason: 'not-allowed' })) };
-    const denied = menu({ audit: refusing as unknown as ExportAuditApi });
-    await denied.bound.view.choose('PAGE:CSV');
-    expect(denied.toasts.show).toHaveBeenCalledWith(
-      'error',
-      'You do not have permission to export this list.',
-    );
-    const failing = { register: vi.fn(async () => Promise.reject(new Error('503'))) };
-    const failed = menu({ audit: failing as unknown as ExportAuditApi });
-    await failed.bound.view.choose('PAGE:XLSX');
-    expect(failed.toasts.show).toHaveBeenCalledWith('error', 'Could not export. Try again.');
+  it('says the export could not start when registration fails or is refused', async () => {
+    for (const refusal of [{ reason: 'not-allowed' }, new Error('503')]) {
+      const audit = { register: vi.fn(async () => Promise.reject(refusal)) };
+      const { bound, toasts } = menu({ audit: audit as unknown as ExportAuditApi });
+      await bound.view.choose('PAGE:CSV');
+      expect(toasts.show).toHaveBeenCalledWith('error', 'Export could not start. Try again.');
+    }
+    expect(download).not.toHaveBeenCalled();
+  });
+
+  it('asks to try again when the list fails after the export started', async () => {
+    const source = vi.fn(async () => Promise.reject(new Error('503')));
+    const { bound, toasts } = menu({ source, total: 10 });
+    await bound.view.choose('ALL_MATCHING:CSV');
+    expect(toasts.show).toHaveBeenCalledWith('error', 'Could not export. Try again.');
     expect(download).not.toHaveBeenCalled();
   });
 

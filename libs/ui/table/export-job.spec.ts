@@ -143,7 +143,7 @@ describe('runExport: all matching rows (WEB-036 AC 1)', () => {
     const failing = { register: vi.fn(async () => Promise.reject(new Error('403'))) };
     source.mockClear();
     await expect(runExport(request({ source, expectedRowCount: 10 }, failing))).rejects.toThrow(
-      '403',
+      'Export could not start. Try again.',
     );
     expect(source).not.toHaveBeenCalled();
   });

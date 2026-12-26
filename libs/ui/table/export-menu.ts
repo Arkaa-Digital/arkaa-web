@@ -17,6 +17,7 @@ import { ExportAuditApi, type ExportScope, type ExportScreen } from './export-au
 import {
   EXPORT_TIME_ZONE,
   type ExportColumn,
+  ExportNotStarted,
   type ExportRequest,
   type ExportResult,
   type ExportSource,
@@ -154,12 +155,12 @@ export class ExportMenu {
       result = await runExport(request);
     } catch (error) {
       if (!controller.signal.aborted) {
-        // An audit refusal carries a reason (`AuditRefused`, WEB-037).
-        const denied = (error as { reason?: unknown } | null)?.reason === 'not-allowed';
+        // A registration refused or failed reads the same (UI foundation spec, AC 6): nothing
+        // about the permission or the service is revealed.
         this.toasts.show(
           'error',
-          denied
-            ? 'You do not have permission to export this list.'
+          error instanceof ExportNotStarted
+            ? 'Export could not start. Try again.'
             : 'Could not export. Try again.',
         );
       }

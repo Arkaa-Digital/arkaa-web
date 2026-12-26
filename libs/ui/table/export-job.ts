@@ -9,6 +9,14 @@ import {
 import { type Column, toCsv, toXlsx } from './export';
 import type { TableQuery } from './table-query';
 
+/** The audit service did not register the export, so nothing was fetched or built. */
+export class ExportNotStarted extends Error {
+  constructor(readonly reason: unknown) {
+    super('Export could not start. Try again.');
+    this.name = 'ExportNotStarted';
+  }
+}
+
 /** Most rows one export may hold (standard 04 §7); above that the user narrows the filters. */
 export const EXPORT_ROW_LIMIT = 50_000;
 /** Rows asked for per list request of an "All matching rows" export. */
@@ -198,7 +206,12 @@ export async function runExport<T>(request: ExportRequest<T>): Promise<ExportRes
     filters: exportFilters(request.query, request.recordableFilters),
     ...(all ? { expectedRowCount: known } : { rowCount: known }),
   };
-  const { exportId } = await request.audit.register(registration);
+  let exportId: string;
+  try {
+    ({ exportId } = await request.audit.register(registration));
+  } catch (error) {
+    throw new ExportNotStarted(error);
+  }
   if (signal?.aborted) return { status: 'cancelled' };
 
   let rows: T[];
