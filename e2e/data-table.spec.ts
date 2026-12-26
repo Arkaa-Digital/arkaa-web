@@ -270,7 +270,7 @@ test('Ctrl+A selects the page and Escape clears it from a focused row', async ({
   await expect(rows.first()).toBeFocused();
 });
 
-for (const width of [1440, 768, 390]) {
+for (const width of [1440, 1280, 768, 390]) {
   test(`grid filtered to nothing with Clear filters, baseline at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/ui');
