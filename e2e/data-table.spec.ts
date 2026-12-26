@@ -285,6 +285,8 @@ for (const width of [1440, 1280, 768, 390]) {
     await demo.getByLabel('Search', { exact: true }).blur();
     await demo.scrollIntoViewIfNeeded();
     await page.waitForTimeout(300);
-    await expect(demo).toHaveScreenshot(`grid-filtered-empty-${width}.png`, shot(page));
+    // The viewport, not the element: at 390 px the demo's width follows its wrapped toolbar,
+    // which differs by a pixel or two between hosts.
+    await expect(page).toHaveScreenshot(`grid-filtered-empty-${width}.png`, shot(page));
   });
 }
