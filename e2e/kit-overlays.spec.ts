@@ -31,21 +31,23 @@ test('Escape on a drawer with unsaved input asks first; Keep editing returns to 
   await expect(drawer).toBeVisible();
   await expect(beds).toBeFocused();
   await expect(beds).toHaveValue('30');
-  // Repeated Escape and Keep editing never drops the typed value.
+  // Repeated Escape and Keep editing never drops the typed value. An Escape pressed while the
+  // previous question is still closing is ignored, as for a user; the next press asks again.
+  const askAgain = () =>
+    expect(async () => {
+      if (!(await ask.isVisible())) await page.keyboard.press('Escape');
+      await expect(ask).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 10_000 });
   for (let round = 0; round < 3; round++) {
-    await page.waitForTimeout(150);
+    await askAgain();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: 'Discard changes?' })).toBeHidden();
+    await expect(ask).toBeHidden();
     await expect(beds).toBeFocused();
+    await expect(drawer).toBeVisible();
   }
   await expect(beds).toHaveValue('30');
-  await page.keyboard.press('Escape');
-  await page
-    .getByRole('dialog', { name: 'Discard changes?' })
-    .getByRole('button', { name: 'Discard' })
-    .click();
+  await askAgain();
+  await ask.getByRole('button', { name: 'Discard' }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByRole('button', { name: 'Edit Ward 3B' })).toBeFocused();
 });

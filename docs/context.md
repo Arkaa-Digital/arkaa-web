@@ -584,3 +584,13 @@ the control or repeat text in the page.
 WEB-035 part 2: with a `gridId`, selecting rows replaces the toolbar with the bulk bar ("3 selected",
 the screen's `[table-bulk]` actions, Clear), and a footer shows the loaded range against
 `TablePage.total` when the source counts matches ("1-50 of 1,234"; without a total only "1-50").
+
+WEB-036 record actions (standard 04 §6, build documents §3.4): `saveOutcome(save)` in
+`libs/ui/record/record-actions.ts` turns a create or update call into what the drawer shows:
+saved; invalid with server field messages keyed by control name (JSON pointers use their last
+part, first message per field) and the form message; conflict with the service text and "Reload to
+see the changes." (the input is kept); or one safe message (never raw error text).
+`afterSave(mode, andAnother)` clears the form only for Save and add another on Add.
+`deactivateWithUndo` deactivates after the screen's confirmation, reloads, and shows "<Name>
+deactivated" with the 8 s Undo that reactivates once; a failed deactivation shows the service
+message without Undo, and a failed Undo says so and leaves the record deactivated.

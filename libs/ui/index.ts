@@ -74,3 +74,11 @@ export { ICON_NAMES, type IconName } from './primitives/icons';
 export { Stepper, stepStates, type StepState } from './primitives/stepper';
 export { Notice } from './primitives/notice';
 export { Dialog } from './primitives/dialog';
+export {
+  type DeactivateRequest,
+  type RecordToasts,
+  type SaveOutcome,
+  afterSave,
+  deactivateWithUndo,
+  saveOutcome,
+} from './record/record-actions';
