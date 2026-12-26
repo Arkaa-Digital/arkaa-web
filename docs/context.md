@@ -659,6 +659,12 @@ and the menu says "Export could not start. Try again." (nothing about permission
 a later failure says "Could not export. Try again.". A screen's list port sends
 `ExportPageQuery.exportId` as the `X-Export-Id` header on each page request; the serving services
 check it and audit the returned ids under it (CORE-049, arkaa-platform#114).
+Live export pages: `HttpOrganisationApi.exportFacilities` and `HttpUserApi.exportUsers` read one
+page with `X-Export-Id` and the export's Cancel signal (`HttpCall.signal`; `httpClientSend` rejects
+with an `AbortError` and stops the request). Users page by page number as the cursor, at most 50 a
+page (the service maximum); the role and one-letter text filters are applied in the browser as on
+the screen. A missing or malformed export id is refused before any call; a refused page throws
+and returns no rows. Screens use them as the export `source` when they adopt the CRUD template.
 
 Export screens: `exportScreen(screenId, entityType)` takes a record type code of the audit
 mapping (`DEPARTMENT`, `WARD`, `PATIENT`, `AUDIT_EVENT`, ...) and sets the module code the audit

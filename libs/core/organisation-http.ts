@@ -1,5 +1,5 @@
 import type { HttpClient } from '@angular/common/http';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, fromEvent, takeUntil } from 'rxjs';
 import { AppError } from './http-errors';
 import {
   type FacilityRecord,
@@ -17,6 +17,8 @@ export interface HttpCall {
   url: string;
   body?: unknown;
   headers?: Record<string, string>;
+  /** Cancels the request, for example the Cancel of an export (the call then rejects). */
+  signal?: AbortSignal;
 }
 
 export interface HttpReply {
@@ -26,6 +28,45 @@ export interface HttpReply {
 }
 
 export type HttpSend = (call: HttpCall) => Promise<HttpReply>;
+
+/**
+ * One list page read for an export (WEB-036, CORE-049): the export id registered with the audit
+ * service goes as `X-Export-Id`, so the serving service checks it and records the ids it returns.
+ * The shape matches the CRUD template's export source (`ExportPageQuery`).
+ */
+export interface ExportPageRequest {
+  exportId: string;
+  cursor: string | null;
+  text?: string;
+  limit?: number;
+  signal?: AbortSignal;
+}
+
+export interface ExportPage<T> {
+  rows: T[];
+  nextCursor: string | null;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** True for an export id the services accept; anything else is refused before any call. */
+export function isExportId(value: unknown): value is string {
+  return typeof value === 'string' && UUID.test(value);
+}
+
+/** The request of one export page: the export id header and the Cancel signal. */
+export function exportCall(url: string, request: ExportPageRequest): HttpCall {
+  return {
+    method: 'GET',
+    url,
+    headers: { 'X-Export-Id': request.exportId },
+    ...(request.signal ? { signal: request.signal } : {}),
+  };
+}
+
+function aborted(): DOMException {
+  return new DOMException('The request was cancelled.', 'AbortError');
+}
 
 /**
  * Fields the screens keep that CORE-006 does not store yet (tenant default time zone, billing
@@ -176,6 +217,21 @@ export class HttpOrganisationApi extends OrganisationApi {
     return all;
   }
 
+  /** One facility page of an export; a missing or malformed export id is refused before any call. */
+  async exportFacilities(request: ExportPageRequest): Promise<ExportPage<FacilityRecord>> {
+    if (!isExportId(request.exportId)) throw new Error('Export id missing or malformed');
+    const params = new URLSearchParams();
+    const search = (request.text ?? '').trim();
+    if (search) params.set('search', search.slice(0, 200));
+    if (request.cursor) params.set('cursor', request.cursor);
+    const query = params.size ? `?${params}` : '';
+    const page = await this.call(exportCall(this.url(`facilities${query}`), request));
+    return {
+      rows: ((page['items'] ?? []) as Json[]).map(toFacility),
+      nextCursor: optional(page['nextCursor']),
+    };
+  }
+
   async addFacility(input: NewFacility): Promise<FacilityRecord> {
     const body = facilityBody(input, {}, this.tenantTimezone);
     return this.keepFacility(
@@ -208,20 +264,25 @@ export class HttpOrganisationApi extends OrganisationApi {
 /** HttpSend over Angular's HttpClient, so the shell interceptors add auth and request headers. */
 export function httpClientSend(http: HttpClient): HttpSend {
   return async (call) => {
+    const signal = call.signal;
+    if (signal?.aborted) throw aborted();
     try {
       const options = { headers: call.headers ?? {}, observe: 'response' as const };
       const body = call.body ?? null;
-      const response = await firstValueFrom(
+      const request =
         call.method === 'GET'
           ? http.get<unknown>(call.url, options)
           : call.method === 'POST'
             ? http.post<unknown>(call.url, body, options)
             : call.method === 'DELETE'
               ? http.delete<unknown>(call.url, options)
-              : http.put<unknown>(call.url, body, options),
+              : http.put<unknown>(call.url, body, options);
+      const response = await firstValueFrom(
+        signal ? request.pipe(takeUntil(fromEvent(signal, 'abort'))) : request,
       );
       return { status: response.status, body: response.body, etag: response.headers.get('ETag') };
     } catch (error) {
+      if (signal?.aborted) throw aborted();
       if (error instanceof AppError && error.status > 0) {
         return { status: error.status, body: { code: error.code, errors: error.fieldErrors } };
       }
