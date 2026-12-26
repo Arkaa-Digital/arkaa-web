@@ -62,9 +62,11 @@ export class ConfirmDialog {
   /** Cancel, Escape or the dialog closing any way but Confirm. */
   readonly cancelled = output<void>();
   protected readonly motion = DIALOG_MOTION;
-  private confirming = false;
-  /** Escape already closed it; the browser's later close event is not news. */
-  private closedByEscape = false;
+  /**
+   * Closes this component made itself; their close events arrive later and are not news. One that
+   * arrives after the question was asked again must not close the new question.
+   */
+  private expectedCloses = 0;
   protected readonly id = `arkaa-confirm-${nextId++}`;
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -80,18 +82,28 @@ export class ConfirmDialog {
     effect(() => {
       const dialog = this.dialog().nativeElement;
       if (this.open() && !dialog.open) dialog.showModal();
-      if (!this.open() && dialog.open) dialog.close();
+      if (!this.open() && dialog.open) this.closeHere();
     });
   }
 
   protected cancel() {
     this.open.set(false);
+    this.closeHere();
+    this.cancelled.emit();
   }
 
   protected confirm() {
-    this.confirming = true;
     this.open.set(false);
+    this.closeHere();
     this.confirmed.emit();
+  }
+
+  /** Closes the native dialog now, so a host asking again straight away sees it closed. */
+  private closeHere() {
+    const dialog = this.dialog().nativeElement;
+    if (!dialog.open) return;
+    this.expectedCloses++;
+    dialog.close();
   }
 
   /**
@@ -107,19 +119,18 @@ export class ConfirmDialog {
   protected escape(event: Event) {
     event.preventDefault();
     if (!this.dialog().nativeElement.open) return;
-    this.closedByEscape = true;
     this.open.set(false);
-    this.dialog().nativeElement.close();
+    this.closeHere();
     this.cancelled.emit();
   }
 
+  /** A close the browser made on its own (a close request this page could not stop) cancels. */
   protected closedNatively() {
-    if (this.closedByEscape) {
-      this.closedByEscape = false;
+    if (this.expectedCloses > 0) {
+      this.expectedCloses--;
       return;
     }
     this.open.set(false);
-    if (!this.confirming) this.cancelled.emit();
-    this.confirming = false;
+    this.cancelled.emit();
   }
 }
