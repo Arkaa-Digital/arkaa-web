@@ -585,6 +585,19 @@ WEB-035 part 2: with a `gridId`, selecting rows replaces the toolbar with the bu
 the screen's `[table-bulk]` actions, Clear), and a footer shows the loaded range against
 `TablePage.total` when the source counts matches ("1-50 of 1,234"; without a total only "1-50").
 
+WEB-036 part 1 (standard 04 §7): `runExport` in `libs/ui/table/export-job.ts` registers the export
+through the `ExportAuditApi` port (`POST /api/v1/audit/exports`; screen, scope, format, filters with
+the typed search text and every filter value not named in `recordableFilters` replaced by
+`[redacted]`, row count or expected row count; never row data)
+before any row is fetched; if that fails nothing is fetched. "All matching rows" pages the screen's
+list port at 500 rows with `exportId`, `limit` and the Cancel `signal` on every request, reports progress, stops on
+Cancel with no file, and refuses more than 50,000 rows (before registering when the count is
+known). Files hold the visible columns in their order, dates DD-MM-YYYY (instants in the facility time
+zone, `timeZone`, default Asia/Kolkata), CSV amounts with Indian
+grouping, formulas neutralised and masked values as the service sent them. `InMemoryExportAuditApi`
+serves the gallery and tests until WEB-037; `workerBuilder` builds the file in a Web Worker. The
+export menu, progress and the `CrudPage` template follow in part 2.
+
 WEB-036 record actions (standard 04 §6, build documents §3.4): `saveOutcome(save)` in
 `libs/ui/record/record-actions.ts` turns a create or update call into what the drawer shows:
 saved; invalid with server field messages keyed by control name (JSON pointers use their last
