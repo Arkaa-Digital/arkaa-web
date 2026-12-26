@@ -590,6 +590,8 @@ are loaded (`GRID_VIRTUAL_ABOVE`, `libs/ui/table/grid-virtual.ts`), so a long li
 60 row elements in the page; `[virtual]="true"` still turns it on from the first page. When Load
 more crosses 100 rows, the row at the top of the view (or the focused row, which keeps the focus)
 stays in the same place in the new viewport (`gridAnchor`).
+With a `gridId`, clicking a row opens the record (`open`), except a click on a control in the row
+or one that ends a text selection (`grid-rows.ts`); a double click opens it once.
 
 WEB-036 part 1 (standard 04 §7): `runExport` in `libs/ui/table/export-job.ts` registers the export
 through the `ExportAuditApi` port (`POST /api/v1/audit/exports`; screen, scope, format, filters with

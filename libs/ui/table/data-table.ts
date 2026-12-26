@@ -36,6 +36,7 @@ import { flipSwitch } from './table-switch';
 import { gridSelectionKey } from './grid-keys';
 import { GRID_SKELETON_ROWS, gridEmptyState } from './grid-states';
 import { type GridAnchor, gridAnchor, rendersVirtually } from './grid-virtual';
+import { opensOnRowClick } from './grid-rows';
 import {
   DEFAULT_GRID_PREFERENCES,
   GRID_MAX_WIDTH,
@@ -348,8 +349,8 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           [style.height.px]="virtualRows() || textStep() !== 0 ? rowHeight() : null"
           (keydown)="onRowKey($event, i, row)"
           (focus)="active.set(i)"
-          (dblclick)="open.emit(row)"
-          (click)="rowClick(row)"
+          (dblclick)="!gridId() && open.emit(row)"
+          (click)="rowClick($event, row)"
         >
           @if (selectable() && single()) {
             <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
@@ -1000,11 +1001,16 @@ export class DataTable<T extends object> {
   }
 
   /**
-   * A row click chooses in single-select lists. It returns nothing on purpose: a handler that
+   * A row click chooses in single-select lists; in a grid (`gridId`) it opens the record unless
+   * the click was on a control in the row or ended a text selection (standard 04 §5). It returns nothing on purpose: a handler that
    * returns false cancels the click, which stopped row checkboxes toggling with the pointer.
    */
-  protected rowClick(row: T): void {
+  protected rowClick(event: MouseEvent, row: T): void {
     if (this.single() && this.selectable()) this.choose(row);
+    else if (this.gridId() && event.detail <= 1) {
+      const selection = this.element.ownerDocument.getSelection()?.toString() ?? '';
+      if (opensOnRowClick(event.target as Element | null, selection)) this.open.emit(row);
+    }
   }
 
   protected choose(row: T) {
