@@ -644,3 +644,8 @@ filters when search text or a filter narrows the list (Clear filters empties the
 Grid row keys (`grid-keys.ts`): on a focused row Ctrl+A (Cmd+A) selects the loaded page in a
 multi-select grid and Escape clears the selection; with nothing selected Escape is left to the
 drawer or dialog around the grid.
+Export start and the export id: a registration that fails or is refused throws `ExportNotStarted`
+and the menu says "Export could not start. Try again." (nothing about permissions is revealed);
+a later failure says "Could not export. Try again.". A screen's list port sends
+`ExportPageQuery.exportId` as the `X-Export-Id` header on each page request; the serving services
+check it and audit the returned ids under it (CORE-049, arkaa-platform#114).
