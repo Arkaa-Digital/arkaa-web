@@ -6,6 +6,7 @@ import {
   InMemoryExportAuditApi,
   REDACTED,
   exportFilters,
+  exportScreen,
 } from './export-audit';
 import {
   EXPORT_PAGE_SIZE,
@@ -60,7 +61,7 @@ function listPort(all: Patient[]) {
   return { source, calls };
 }
 
-const screen = { screenId: 'patients.list', moduleCode: 'PAT', entityType: 'Patient' };
+const screen = exportScreen('patients.list', 'PATIENT');
 const query = { searchType: 'name', text: 'Ravi', filters: { status: 'ACTIVE' }, sort: null };
 
 function request(
@@ -319,6 +320,17 @@ describe('export values', () => {
     const plain = exportRows(columns.slice(1, 2), patients(1), 'CSV');
     expect(plain.columns).toEqual([{ key: 'c0', header: 'Name', numeric: false }]);
     expect(plain.rows).toEqual([{ c0: '=cmd|calc' }]);
+  });
+});
+
+describe('export screens', () => {
+  it('take the module code of the record type, as the audit service checks it', () => {
+    expect(exportScreen('admin.departments', 'DEPARTMENT')).toEqual({
+      screenId: 'admin.departments',
+      moduleCode: 'TEN',
+      entityType: 'DEPARTMENT',
+    });
+    expect(exportScreen('audit.log', 'AUDIT_EVENT').moduleCode).toBe('AUD');
   });
 });
 

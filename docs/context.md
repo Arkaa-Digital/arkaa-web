@@ -642,3 +642,8 @@ and the menu says "Export could not start. Try again." (nothing about permission
 a later failure says "Could not export. Try again.". A screen's list port sends
 `ExportPageQuery.exportId` as the `X-Export-Id` header on each page request; the serving services
 check it and audit the returned ids under it (CORE-049, arkaa-platform#114).
+
+Export screens: `exportScreen(screenId, entityType)` takes a record type code of the audit
+mapping (`DEPARTMENT`, `WARD`, `PATIENT`, `AUDIT_EVENT`, ...) and sets the module code the audit
+service checks the `.EXPORT` permission under (`TEN`, `PAT`, `AUD`, ...); `EXPORT_MODULES` lists
+them. A free-text type such as `Department` is refused by the audit service.

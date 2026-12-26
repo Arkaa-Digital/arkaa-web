@@ -48,9 +48,12 @@ export {
   type ExportRegistration,
   type ExportScope,
   type ExportScreen,
+  EXPORT_MODULES,
+  type ExportEntityType,
   ExportAuditApi,
   InMemoryExportAuditApi,
   exportFilters,
+  exportScreen,
 } from './table/export-audit';
 export {
   EXPORT_PAGE_SIZE,

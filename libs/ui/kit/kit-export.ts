@@ -6,6 +6,7 @@ import {
   ExportAuditApi,
   type ExportRegistration,
   InMemoryExportAuditApi,
+  exportScreen,
 } from '../table/export-audit';
 import type { ExportColumn, ExportPageQuery } from '../table/export-job';
 import { ExportMenu } from '../table/export-menu';
@@ -82,11 +83,7 @@ class CountedExportAudit extends InMemoryExportAuditApi {
 export class KitExport {
   private readonly audit = inject(CountedExportAudit);
   protected readonly wards = WARDS;
-  protected readonly screen = {
-    screenId: 'kit.export',
-    moduleCode: 'ORG',
-    entityType: 'Ward',
-  };
+  protected readonly screen = exportScreen('kit.export', 'WARD');
   protected readonly columns: ExportColumn<Ward>[] = [
     { key: 'code', header: 'Code' },
     { key: 'name', header: 'Ward' },

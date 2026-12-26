@@ -33,7 +33,7 @@ const served = {
   id: 'e1',
   occurredAt: '2026-12-06T10:15:00Z',
   moduleCode: 'ORG',
-  entityType: 'Department',
+  entityType: 'DEPARTMENT',
   entityId: 'd1',
   action: 'UPDATE',
   source: 'SCREEN',
@@ -60,7 +60,7 @@ describe('audit events as served', () => {
       ],
       reason: null,
       moduleCode: 'ORG',
-      entityType: 'Department',
+      entityType: 'DEPARTMENT',
       entityId: 'd1',
     });
     expect(JSON.stringify(event)).not.toContain('9876543210');
@@ -144,7 +144,7 @@ describe('HttpAuditLogApi', () => {
       reason: 'invalid',
     });
     expect(send).not.toHaveBeenCalled();
-    const filter = { from: '2026-12-01', to: '2026-12-02', entityType: 'Ward', entityId: 'w1' };
+    const filter = { from: '2026-12-01', to: '2026-12-02', entityType: 'WARD', entityId: 'w1' };
     await expect(api.events(filter, null)).rejects.toMatchObject({ reason: 'invalid' });
     await expect(api.events(filter, null)).rejects.toMatchObject({ reason: 'not-allowed' });
   });
@@ -154,7 +154,7 @@ describe('HttpExportAuditApi', () => {
   const registration = {
     screenId: 'patients.list',
     moduleCode: 'PAT',
-    entityType: 'Patient',
+    entityType: 'PATIENT' as const,
     scope: 'ALL_MATCHING' as const,
     format: 'XLSX' as const,
     filters: { status: 'ACTIVE' },
@@ -209,7 +209,7 @@ describe('audit ranges and the in-memory log', () => {
       actor: { userId: i % 2 ? 'u2' : 'u1', displayName: 'Staff' },
       changes: [],
       moduleCode: 'ORG',
-      entityType: 'Department',
+      entityType: 'DEPARTMENT',
       entityId: 'd1',
       ...overrides,
     });
@@ -230,7 +230,7 @@ describe('audit ranges and the in-memory log', () => {
       (await api.events({ ...all, actions: ['DELETE'] }, null)).items.map((e) => e.id),
     ).toEqual(['e200']);
     expect((await api.events({ ...all, moduleCode: 'PAT' }, null)).items).toEqual([]);
-    expect((await api.events({ ...all, entityType: 'Ward' }, null)).items).toEqual([]);
+    expect((await api.events({ ...all, entityType: 'WARD' }, null)).items).toEqual([]);
     expect((await api.events({ ...all, entityId: 'd2' }, null)).items).toEqual([]);
   });
 });

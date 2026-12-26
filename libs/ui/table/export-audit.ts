@@ -5,14 +5,41 @@ import type { TableQuery } from './table-query';
 export type ExportScope = 'PAGE' | 'SELECTED' | 'ALL_MATCHING';
 export type ExportFormat = 'CSV' | 'XLSX';
 
+/**
+ * Record types the audit service registers exports for, with the module code of their
+ * `<MODULE>.<THING>.EXPORT` permission (CORE-047 mapping). Any other type is refused there.
+ */
+export const EXPORT_MODULES = {
+  TENANT: 'TEN',
+  FACILITY: 'TEN',
+  DEPARTMENT: 'TEN',
+  WARD: 'TEN',
+  BED: 'TEN',
+  SETTING: 'CFG',
+  NUMBER_SERIES: 'CFG',
+  GLOBAL_INDICATOR: 'MDM',
+  PIPELINE: 'HUB',
+  PATIENT: 'PAT',
+  USER: 'IAM',
+  IDENTITY_PROVIDER: 'IAM',
+  PRACTITIONER: 'PRC',
+  AUDIT_EVENT: 'AUD',
+} as const;
+export type ExportEntityType = keyof typeof EXPORT_MODULES;
+
 /** The screen an export comes from, as the audit service records it. */
 export interface ExportScreen {
   /** Screen id, e.g. `admin.departments` (at most 60 characters). */
   screenId: string;
-  /** Module code, e.g. `ORG` (at most 10 characters). */
+  /** Module code of the export permission, e.g. `TEN` for departments; see `exportScreen`. */
   moduleCode: string;
-  /** Record type, e.g. `Department` (at most 60 characters). */
-  entityType: string;
+  /** Record type code, e.g. `DEPARTMENT`. */
+  entityType: ExportEntityType;
+}
+
+/** The export screen of a record type, with the module code the audit service expects. */
+export function exportScreen(screenId: string, entityType: ExportEntityType): ExportScreen {
+  return { screenId, moduleCode: EXPORT_MODULES[entityType], entityType };
 }
 
 /** `POST /api/v1/audit/exports` body: no row data, ever. */
