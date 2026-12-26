@@ -26,6 +26,11 @@ export function kitRoutes(enabled: boolean): Routes {
           title: 'Overlays and feedback',
           loadComponent: () => import('./kit-overlays').then((kit) => kit.KitOverlays),
         },
+        {
+          path: 'export',
+          title: 'Export',
+          loadComponent: () => import('./kit-export').then((kit) => kit.KitExport),
+        },
       ],
     },
   ];
