@@ -239,3 +239,20 @@ test('a failed load more in a virtual list shows retry and keeps the rows', asyn
   await expect(section.getByText('40 loaded, more available')).toBeVisible();
   expect(await cursors(page, 'visits')).toEqual(['20', '20']);
 });
+
+test('a search that matches nothing offers Clear filters, which brings every row back', async ({
+  page,
+}) => {
+  await page.goto('/ui');
+  const demo = page.getByTestId('table-demo');
+  const rows = page.getByRole('table', { name: 'Example patients' }).locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+  await demo.getByLabel('Gender').selectOption({ label: 'Female' });
+  await demo.getByLabel('Search by').selectOption({ label: 'UHID' });
+  await demo.getByLabel('Search', { exact: true }).fill('U-9999');
+  await expect(demo.getByTestId('grid-filtered-empty')).toContainText('No matching rows');
+  await demo.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(rows).toHaveCount(20);
+  await expect(demo.getByLabel('Search', { exact: true })).toHaveValue('');
+  await expect(demo.getByLabel('Gender')).toHaveValue('');
+});
