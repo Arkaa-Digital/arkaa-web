@@ -612,3 +612,13 @@ see the changes." (the input is kept); or one safe message (never raw error text
 `deactivateWithUndo` deactivates after the screen's confirmation, reloads, and shows "<Name>
 deactivated" with the 8 s Undo that reactivates once; a failed deactivation shows the service
 message without Undo, and a failed Undo says so and leaves the record deactivated.
+
+WEB-037 audit adapters: `libs/ui/record/audit-http.ts` holds `HttpRecordHistoryApi`,
+`HttpAuditLogApi` and `HttpExportAuditApi` on the CORE-047 audit service (`/api/v1/audit/...`);
+`AuditLogApi` (`audit-log.ts`) searches UTC dates, both ends included, at most 92 days, default
+the last 7 days, and refuses a bad range before calling. Served events are checked: a change
+without `masked: false` is treated as masked and keeps no value; unknown actions are skipped. No
+visible history (404) is an empty history; 401/403, 400 and other answers become `AuditRefused`
+(`not-allowed`, `invalid`, `unavailable`); an export registration without an export id fails, so
+nothing is fetched. The shell's `AUDIT_ROUTE_PROVIDERS` (`src/app/core/audit`) use them when
+`/assets/config.json` lists `"audit"` in `liveApis`, otherwise empty in-memory adapters.

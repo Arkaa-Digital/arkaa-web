@@ -79,6 +79,27 @@ export {
   recordFooter,
 } from './record/record-history';
 export {
+  AUDIT_DEFAULT_DAYS,
+  AUDIT_MAX_DAYS,
+  type AuditLogFilter,
+  type AuditRefusal,
+  AuditLogApi,
+  AuditRefused,
+  InMemoryAuditLogApi,
+  auditDays,
+  checkAuditRange,
+  defaultAuditRange,
+} from './record/audit-log';
+export {
+  type AuditCall,
+  type AuditSend,
+  HttpAuditLogApi,
+  HttpExportAuditApi,
+  HttpRecordHistoryApi,
+  auditEvent,
+  auditPage,
+} from './record/audit-http';
+export {
   DEFAULT_GRID_PREFERENCES,
   GRID_PREFERENCE_SCOPE,
   type GridPreferences,
