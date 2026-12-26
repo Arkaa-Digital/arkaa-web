@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HttpCall, HttpReply } from './organisation-http';
+import { UserError } from './users';
 import { HttpUserApi } from './users-http';
 
 const KAVYA = {
@@ -158,5 +159,64 @@ describe('HttpUserApi', () => {
     await expect(api.disable('x')).rejects.toMatchObject({ code: 'sessions-not-ended' });
     await expect(api.invite(invite)).rejects.toMatchObject({ code: 'created-incomplete' });
     await expect(api.search({})).rejects.toMatchObject({ code: 'unavailable' });
+  });
+
+  describe('export pages', () => {
+    const EXPORT_ID = '0190a000-0000-4000-8000-0000000000e2';
+
+    it('reads one page with the export id header, the filters and at most 50 rows', async () => {
+      const { api, calls } = fake([page([KAVYA, ASHA], 120)]);
+      const result = await api.exportUsers({
+        exportId: EXPORT_ID,
+        cursor: '1',
+        limit: 500,
+        text: 'ka',
+        status: 'LOCKED',
+      });
+      expect(calls[0]).toMatchObject({
+        method: 'GET',
+        url: '/api/v1/identity/users?q=ka&status=locked&size=50&page=1',
+        headers: { 'X-Export-Id': EXPORT_ID },
+      });
+      expect(result.rows.map((u) => u.id)).toEqual(['u1']);
+      expect(result.nextCursor).toBe('2');
+    });
+
+    it('starts at the first page and ends after the last one', async () => {
+      const { api, calls } = fake([page([KAVYA, ASHA], 2)]);
+      const result = await api.exportUsers({ exportId: EXPORT_ID, cursor: null, role: 'NURSE' });
+      expect(calls[0]!.url).toBe('/api/v1/identity/users?size=50&page=0');
+      expect(result.rows).toHaveLength(2);
+      expect(result.nextCursor).toBeNull();
+    });
+
+    it('refuses a missing or malformed export id or cursor before calling', async () => {
+      const { api, calls } = fake([]);
+      await expect(api.exportUsers({ exportId: '', cursor: null })).rejects.toBeInstanceOf(
+        UserError,
+      );
+      await expect(api.exportUsers({ exportId: EXPORT_ID, cursor: 'x' })).rejects.toBeInstanceOf(
+        UserError,
+      );
+      expect(calls).toEqual([]);
+    });
+
+    it('fails a refused export page with no rows', async () => {
+      const { api } = fake([{ status: 403, body: null }]);
+      await expect(api.exportUsers({ exportId: EXPORT_ID, cursor: null })).rejects.toMatchObject({
+        code: 'not-allowed',
+      });
+    });
+
+    it('lists no invitations in an export', async () => {
+      const { api, calls } = fake([]);
+      const result = await api.exportUsers({
+        exportId: EXPORT_ID,
+        cursor: null,
+        status: 'INVITED',
+      });
+      expect(result).toEqual({ rows: [], nextCursor: null });
+      expect(calls).toEqual([]);
+    });
   });
 });

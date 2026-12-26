@@ -4,7 +4,7 @@ import {
   HttpResponse,
   type HttpClient,
 } from '@angular/common/http';
-import { of, throwError } from 'rxjs';
+import { NEVER, of, throwError } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { AppError, toAppError } from './http-errors';
 import { HttpPipelineApi, type PipelineError } from './pipelines-http';
@@ -28,6 +28,8 @@ const PROFILE = {
   },
   version: 3,
 };
+
+const EXPORT_ID = '0190a000-0000-4000-8000-0000000000e1';
 
 const FACILITY = {
   id: '0190a000-0000-7000-8000-000000000001',
@@ -122,6 +124,36 @@ describe('organisation HTTP adapter (CORE-006)', () => {
     expect(facilities[0].nabhStatus).toBe('NONE');
   });
 
+  it('reads one facility page for an export with the export id header and the cursor', async () => {
+    const { api, calls } = fake([{ status: 200, body: { items: [FACILITY], nextCursor: 'MAIN' } }]);
+    const signal = new AbortController().signal;
+    const page = await api.exportFacilities({
+      exportId: EXPORT_ID,
+      cursor: 'A',
+      text: ' main ',
+      signal,
+    });
+    expect(calls[0]).toEqual({
+      method: 'GET',
+      url: '/api/organisation/v1/facilities?search=main&cursor=A',
+      headers: { 'X-Export-Id': EXPORT_ID },
+      signal,
+    });
+    expect(page.rows.map((facility) => facility.code)).toEqual(['MAIN']);
+    expect(page.nextCursor).toBe('MAIN');
+  });
+
+  it('refuses an export page without a valid export id before calling the service', async () => {
+    const { api, calls } = fake([]);
+    await expect(api.exportFacilities({ exportId: 'not-an-id', cursor: null })).rejects.toThrow();
+    expect(calls).toEqual([]);
+  });
+
+  it('fails an export page the service refuses, with no rows', async () => {
+    const { api } = fake([{ status: 403, body: null }]);
+    await expect(api.exportFacilities({ exportId: EXPORT_ID, cursor: null })).rejects.toThrow();
+  });
+
   it('creates a facility with an address object, upper-case code and the tenant zone', async () => {
     const { api, calls } = fake([
       { status: 200, body: { ...PROFILE, defaultTimezone: 'Asia/Dubai' } },
@@ -214,6 +246,30 @@ describe('httpClientSend', () => {
       httpClientSend(http)({ method: 'DELETE', url: '/api/x/1' }),
     ).resolves.toMatchObject({ status: 204, body: null });
     expect(calls).toEqual(['/api/x/1']);
+  });
+
+  it('passes request headers and stops a request when its signal aborts', async () => {
+    const seen: unknown[] = [];
+    const http = {
+      get: (_url: string, options: unknown) => {
+        seen.push(options);
+        return NEVER;
+      },
+    } as unknown as HttpClient;
+    const controller = new AbortController();
+    const pending = httpClientSend(http)({
+      method: 'GET',
+      url: '/api/x',
+      headers: { 'X-Export-Id': 'e1' },
+      signal: controller.signal,
+    });
+    controller.abort();
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' });
+    expect(seen[0]).toMatchObject({ headers: { 'X-Export-Id': 'e1' } });
+    await expect(
+      httpClientSend(http)({ method: 'GET', url: '/api/x', signal: controller.signal }),
+    ).rejects.toMatchObject({ name: 'AbortError' });
+    expect(seen).toHaveLength(1);
   });
 
   it('turns a typed server error into a status reply and rethrows network errors', async () => {
