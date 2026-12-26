@@ -314,3 +314,62 @@ test('a grid switches to virtual scroll above 100 rows and keeps the header in v
   const box = await viewport.boundingBox();
   expect(Math.abs((head?.y ?? 0) - (box?.y ?? 0))).toBeLessThan(4);
 });
+
+test('switching to virtual scroll above 100 rows keeps the rows in view and the active row', async ({
+  page,
+}) => {
+  await installHook(page, true);
+  await page.goto('/ui');
+  const table = page.getByRole('table', { name: 'Example visits' });
+  const section = page.locator('arkaa-virtual-table-demo');
+  for (let loaded = 40; loaded <= 100; loaded += 20) {
+    await section.getByRole('button', { name: 'Load more' }).click();
+    await expect(section.getByText(`${loaded} loaded, more available`)).toBeVisible();
+  }
+  await expect(section.locator('cdk-virtual-scroll-viewport')).toHaveCount(0);
+  const scroller = section.getByTestId('grid-scroll');
+  await scroller.evaluate((el) => (el.scrollTop = 1600));
+  const row = table.locator('[data-row="60"]');
+  await row.click();
+  await expect(row).toBeFocused();
+  const top = await scroller.evaluate((el) => el.scrollTop);
+
+  // Enter on the focused row is not a load: use the pointer on Load more, then come back.
+  await section.getByRole('button', { name: 'Load more' }).click();
+  await expect(section.getByText('120 loaded, more available')).toBeVisible();
+  const viewport = section.locator('cdk-virtual-scroll-viewport');
+  await expect(viewport).toBeVisible();
+  // Virtual rows have a fixed height, so the offset itself may differ; the rows in view do not.
+  expect(top).toBeGreaterThan(1000);
+  const kept = table.locator('[data-row="60"]');
+  await expect(kept).toHaveAttribute('tabindex', '0');
+  // The same row is still in view inside the grid.
+  await expect
+    .poll(async () => {
+      const area = (await viewport.boundingBox())!;
+      const shown = (await kept.boundingBox())!;
+      return shown.y >= area.y && shown.y + shown.height <= area.y + area.height;
+    })
+    .toBe(true);
+});
+
+test('a row focused when the grid switches to virtual scroll keeps the focus', async ({ page }) => {
+  await installHook(page, true);
+  await page.goto('/ui');
+  const table = page.getByRole('table', { name: 'Example visits' });
+  const section = page.locator('arkaa-virtual-table-demo');
+  for (let loaded = 40; loaded <= 100; loaded += 20) {
+    await section.getByRole('button', { name: 'Load more' }).click();
+    await expect(section.getByText(`${loaded} loaded, more available`)).toBeVisible();
+  }
+  const row = table.locator('[data-row="70"]');
+  await row.scrollIntoViewIfNeeded();
+  await row.click();
+  // Load the next page while the row keeps the focus (as a screen's own "load more" would).
+  await section
+    .getByRole('button', { name: 'Load more' })
+    .evaluate((button: HTMLButtonElement) => button.click());
+  await expect(section.getByText('120 loaded, more available')).toBeVisible();
+  await expect(section.locator('cdk-virtual-scroll-viewport')).toBeVisible();
+  await expect(table.locator('[data-row="70"]')).toBeFocused();
+});

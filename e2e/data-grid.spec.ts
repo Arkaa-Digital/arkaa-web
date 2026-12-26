@@ -244,3 +244,30 @@ test('row actions show on hover and focus; the icon runs the most common action'
   await expect(page.getByRole('menuitem', { name: 'Edit' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Print slip' })).toHaveCount(0);
 });
+
+test('clicking a grid row opens the record once; its checkbox does not', async ({ page }) => {
+  await page.goto('/ui');
+  const note = page.getByTestId('grid-demo').getByTestId('grid-demo-note');
+  const row = page.getByRole('table', { name: 'Example grid' }).locator('tbody tr').nth(2);
+  await row.getByRole('checkbox').click();
+  await expect(row).toHaveAttribute('aria-selected', 'true');
+  await expect(note).toHaveText('');
+  const opened: string[] = [];
+  await page.exposeFunction('recordOpen', (text: string) => opened.push(text));
+  await note.evaluate((el) =>
+    new MutationObserver(() =>
+      (globalThis as unknown as { recordOpen(t: string): void }).recordOpen(el.textContent ?? ''),
+    ).observe(el, { childList: true, characterData: true, subtree: true }),
+  );
+  await row.locator('td', { hasText: 'Test Patient 03' }).click();
+  await expect(note).toHaveText('Opened U-0003');
+  // A double click on another row opens that record, once.
+  await page
+    .getByRole('table', { name: 'Example grid' })
+    .locator('tbody tr')
+    .nth(4)
+    .locator('td', { hasText: 'Test Patient 05' })
+    .dblclick();
+  await expect(note).toHaveText('Opened U-0005');
+  expect(opened).toEqual(['Opened U-0003', 'Opened U-0005']);
+});
