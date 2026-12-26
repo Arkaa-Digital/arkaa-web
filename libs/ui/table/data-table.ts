@@ -30,6 +30,7 @@ import { buildQuery, type TableQuery, viewOrder } from './table-query';
 import { ariaSort, nextSort, type TableSort } from './table-sort';
 import { bulkLabel, rangeLabel } from './grid-footer';
 import { flipSwitch } from './table-switch';
+import { gridSelectionKey } from './grid-keys';
 import { GRID_SKELETON_ROWS, gridEmptyState } from './grid-states';
 import {
   DEFAULT_GRID_PREFERENCES,
@@ -977,7 +978,16 @@ export class DataTable<T extends object> {
         requestAnimationFrame(() => requestAnimationFrame(focus));
       } else focus();
     };
-    if (event.key === 'ArrowDown') move(index + 1);
+    const selection = gridSelectionKey(event, {
+      multi: this.selectable() && !this.single(),
+      hasSelection: this.selected().size > 0,
+    });
+    if (selection) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (selection === 'select-page') this.selectAll(true);
+      else this.clearSelection();
+    } else if (event.key === 'ArrowDown') move(index + 1);
     else if (event.key === 'ArrowUp') move(index - 1);
     else if (event.key === ' ') {
       event.preventDefault();

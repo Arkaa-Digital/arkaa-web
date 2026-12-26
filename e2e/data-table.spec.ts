@@ -256,3 +256,15 @@ test('a search that matches nothing offers Clear filters, which brings every row
   await expect(demo.getByLabel('Search', { exact: true })).toHaveValue('');
   await expect(demo.getByLabel('Gender')).toHaveValue('');
 });
+
+test('Ctrl+A selects the page and Escape clears it from a focused row', async ({ page }) => {
+  await page.goto('/ui');
+  const rows = page.getByRole('table', { name: 'Example patients' }).locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+  await rows.first().focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  await expect(page.getByText('20 loaded, more available · 20 selected')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('20 loaded, more available · 20 selected')).toBeHidden();
+  await expect(rows.first()).toBeFocused();
+});

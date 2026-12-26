@@ -641,3 +641,6 @@ WEB-035 grid states (`libs/ui/table/grid-states.ts`): a grid without rows shows,
 error with Try again, 8 skeleton rows at row height while loading, "No matching rows" with Clear
 filters when search text or a filter narrows the list (Clear filters empties both and reloads), or
 `emptyText` (default "No records yet") naming what is missing.
+Grid row keys (`grid-keys.ts`): on a focused row Ctrl+A (Cmd+A) selects the loaded page in a
+multi-select grid and Escape clears the selection; with nothing selected Escape is left to the
+drawer or dialog around the grid.
