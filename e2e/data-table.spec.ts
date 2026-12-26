@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { readyForBaseline, shot } from './visual';
 
 test('searches, filters and loads more with a cursor', async ({ page }) => {
   await page.goto('/ui');
@@ -239,6 +240,56 @@ test('a failed load more in a virtual list shows retry and keeps the rows', asyn
   await expect(section.getByText('40 loaded, more available')).toBeVisible();
   expect(await cursors(page, 'visits')).toEqual(['20', '20']);
 });
+
+test('a search that matches nothing offers Clear filters, which brings every row back', async ({
+  page,
+}) => {
+  await page.goto('/ui');
+  const demo = page.getByTestId('table-demo');
+  const rows = page.getByRole('table', { name: 'Example patients' }).locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+  await demo.getByLabel('Gender').selectOption({ label: 'Female' });
+  await demo.getByLabel('Search by').selectOption({ label: 'UHID' });
+  await demo.getByLabel('Search', { exact: true }).fill('U-9999');
+  await expect(demo.getByTestId('grid-filtered-empty')).toContainText('No matching rows');
+  await demo.getByRole('button', { name: 'Clear filters' }).click();
+  await expect(rows).toHaveCount(20);
+  await expect(demo.getByLabel('Search', { exact: true })).toHaveValue('');
+  await expect(demo.getByLabel('Gender')).toHaveValue('');
+});
+
+test('Ctrl+A selects the page and Escape clears it from a focused row', async ({ page }) => {
+  await page.goto('/ui');
+  const rows = page.getByRole('table', { name: 'Example patients' }).locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+  await rows.first().focus();
+  await page.keyboard.press('ControlOrMeta+a');
+  await expect(page.getByText('20 loaded, more available · 20 selected')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('20 loaded, more available · 20 selected')).toBeHidden();
+  await expect(rows.first()).toBeFocused();
+});
+
+for (const width of [1440, 1280, 768, 390]) {
+  test(`grid filtered to nothing with Clear filters, baseline at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/ui');
+    const demo = page.getByTestId('table-demo');
+    const rows = page.getByRole('table', { name: 'Example patients' }).locator('tbody tr');
+    await expect(rows).toHaveCount(20);
+    await readyForBaseline(page);
+    await demo.getByLabel('Gender').selectOption({ label: 'Female' });
+    await demo.getByLabel('Search by').selectOption({ label: 'UHID' });
+    await demo.getByLabel('Search', { exact: true }).fill('U-9999');
+    await expect(demo.getByTestId('grid-filtered-empty')).toContainText('No matching rows');
+    await demo.getByLabel('Search', { exact: true }).blur();
+    await demo.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(300);
+    // The viewport, not the element: at 390 px the demo's width follows its wrapped toolbar,
+    // which differs by a pixel or two between hosts.
+    await expect(page).toHaveScreenshot(`grid-filtered-empty-${width}.png`, shot(page));
+  });
+}
 
 test('a grid switches to virtual scroll above 100 rows and keeps the header in view', async ({
   page,

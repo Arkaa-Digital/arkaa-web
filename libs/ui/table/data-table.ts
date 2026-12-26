@@ -18,6 +18,7 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { Button } from '../primitives/button';
 import { Icon } from '../primitives/icon';
@@ -30,6 +31,8 @@ import { buildQuery, type TableQuery, viewOrder } from './table-query';
 import { ariaSort, nextSort, type TableSort } from './table-sort';
 import { bulkLabel, rangeLabel } from './grid-footer';
 import { flipSwitch } from './table-switch';
+import { gridSelectionKey } from './grid-keys';
+import { GRID_SKELETON_ROWS, gridEmptyState } from './grid-states';
 import { rendersVirtually } from './grid-virtual';
 import {
   DEFAULT_GRID_PREFERENCES,
@@ -182,6 +185,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
             <label class="grid gap-1 text-caption font-medium">
               {{ filter.label }}
               <select
+                #gridFilter
                 class="min-h-10 rounded border border-border bg-surface px-2"
                 (change)="setFilter(filter.key, $any($event.target).value)"
               >
@@ -428,29 +432,48 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
         </tr>
       </ng-template>
       <ng-template #emptyRows>
-        @if (error()) {
-          <tr>
-            <td class="p-4 text-center" [attr.colspan]="span()" role="alert">
-              <p class="mb-2 text-error">{{ error() }}</p>
-              <button arkaaButton variant="secondary" type="button" (click)="retry()">
-                <arkaa-icon name="refresh" [size]="16" /> Try again
-              </button>
-            </td>
-          </tr>
-        } @else if (loading()) {
-          @for (line of skeleton; track line) {
-            <tr class="border-t border-border" aria-hidden="true">
-              <td [attr.colspan]="span()" class="p-2">
-                <span class="block h-4 animate-pulse rounded bg-surface-muted"></span>
+        @switch (emptyState()) {
+          @case ('error') {
+            <tr>
+              <td class="p-4 text-center" [attr.colspan]="span()" role="alert">
+                <p class="mb-2 text-error">{{ error() }}</p>
+                <button arkaaButton variant="secondary" type="button" (click)="retry()">
+                  <arkaa-icon name="refresh" [size]="16" /> Try again
+                </button>
               </td>
             </tr>
           }
-        } @else {
-          <tr>
-            <td class="p-4 text-center text-text-muted" [attr.colspan]="span()">
-              No matching records
-            </td>
-          </tr>
+          @case ('loading') {
+            @for (line of skeleton; track line) {
+              <tr
+                class="border-t border-border"
+                aria-hidden="true"
+                data-testid="grid-skeleton-row"
+                [style.height.px]="rowHeight()"
+              >
+                <td [attr.colspan]="span()" class="px-2">
+                  <span class="block h-4 animate-pulse rounded bg-surface-muted"></span>
+                </td>
+              </tr>
+            }
+          }
+          @case ('filtered') {
+            <tr>
+              <td class="p-4 text-center" [attr.colspan]="span()" data-testid="grid-filtered-empty">
+                <p class="mb-2 text-text-muted">No matching rows</p>
+                <button arkaaButton variant="secondary" type="button" (click)="clearFilters()">
+                  Clear filters
+                </button>
+              </td>
+            </tr>
+          }
+          @default {
+            <tr>
+              <td class="p-4 text-center text-text-muted" [attr.colspan]="span()">
+                {{ emptyText() }}
+              </td>
+            </tr>
+          }
         }
       </ng-template>
       @if (virtualRows()) {
@@ -563,6 +586,8 @@ export class DataTable<T extends object> {
   readonly canExport = input(false);
   readonly exportName = input('export');
   readonly debounceMs = input(300);
+  /** Shown when the list has no rows and nothing narrows it: name what is missing. */
+  readonly emptyText = input('No records yet');
   readonly density = input<TableDensity>('comfortable');
   /** Height of the scroll area; the header stays visible while rows scroll. */
   readonly maxHeight = input('70vh');
@@ -602,6 +627,8 @@ export class DataTable<T extends object> {
   readonly selectionChange = output<T[]>();
 
   private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('search');
+  /** The grid's own filter selects; projected toolbar content is never touched. */
+  private readonly filterFields = viewChildren<ElementRef<HTMLSelectElement>>('gridFilter');
   private readonly element: HTMLElement = inject(ElementRef).nativeElement;
   protected readonly searchType = signal('');
   protected readonly text = signal('');
@@ -617,7 +644,15 @@ export class DataTable<T extends object> {
   protected readonly compact = computed(
     () => (this.densityChoice() ?? this.density()) === 'compact',
   );
-  protected readonly skeleton = [1, 2, 3, 4, 5];
+  protected readonly skeleton = Array.from({ length: GRID_SKELETON_ROWS }, (_, i) => i);
+  protected readonly emptyState = computed(() =>
+    gridEmptyState({
+      error: this.error(),
+      loading: this.loading(),
+      text: this.text(),
+      filters: this.filterValues(),
+    }),
+  );
   protected readonly span = computed(() =>
     rowSpan(this.shown().length, {
       selection: this.selectable() && (this.single() || !this.plain()),
@@ -808,6 +843,16 @@ export class DataTable<T extends object> {
     this.filterValues.update((filters) => ({ ...filters, [key]: value }));
   }
 
+  /** Filtered-to-nothing: clears the search text and every filter, and reloads. */
+  protected clearFilters() {
+    clearTimeout(this.timer);
+    const search = this.searchBox()?.nativeElement;
+    if (search) search.value = '';
+    for (const select of this.filterFields()) select.nativeElement.value = '';
+    this.text.set('');
+    this.filterValues.set({});
+  }
+
   protected loadMore() {
     void this.fetch(this.query(this.nextCursor(), this.sort()), false);
   }
@@ -939,7 +984,16 @@ export class DataTable<T extends object> {
         requestAnimationFrame(() => requestAnimationFrame(focus));
       } else focus();
     };
-    if (event.key === 'ArrowDown') move(index + 1);
+    const selection = gridSelectionKey(event, {
+      multi: this.selectable() && !this.single(),
+      hasSelection: this.selected().size > 0,
+    });
+    if (selection) {
+      event.preventDefault();
+      event.stopPropagation();
+      if (selection === 'select-page') this.selectAll(true);
+      else this.clearSelection();
+    } else if (event.key === 'ArrowDown') move(index + 1);
     else if (event.key === 'ArrowUp') move(index - 1);
     else if (event.key === ' ') {
       event.preventDefault();

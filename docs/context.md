@@ -641,6 +641,13 @@ visible history (404) is an empty history; 401/403, 400 and other answers become
 nothing is fetched. The shell's `AUDIT_ROUTE_PROVIDERS` (`src/app/core/audit`) use them when
 `/assets/config.json` lists `"audit"` in `liveApis`, otherwise empty in-memory adapters.
 
+WEB-035 grid states (`libs/ui/table/grid-states.ts`): a grid without rows shows, in this order, the
+error with Try again, 8 skeleton rows at row height while loading, "No matching rows" with Clear
+filters when search text or a filter narrows the list (Clear filters empties the grid's own search and filters, never projected toolbar fields, and reloads), or
+`emptyText` (default "No records yet") naming what is missing.
+Grid row keys (`grid-keys.ts`): on a focused row Ctrl+A (Cmd+A) selects the loaded page in a
+multi-select grid and Escape clears the selection; with nothing selected Escape is left to the
+drawer or dialog around the grid.
 Export start and the export id: a registration that fails or is refused throws `ExportNotStarted`
 and the menu says "Export could not start. Try again." (nothing about permissions is revealed);
 a later failure says "Could not export. Try again.". A screen's list port sends
