@@ -239,3 +239,27 @@ test('a failed load more in a virtual list shows retry and keeps the rows', asyn
   await expect(section.getByText('40 loaded, more available')).toBeVisible();
   expect(await cursors(page, 'visits')).toEqual(['20', '20']);
 });
+
+test('a grid switches to virtual scroll above 100 rows and keeps the header in view', async ({
+  page,
+}) => {
+  await installHook(page, true);
+  await page.goto('/ui');
+  const table = page.getByRole('table', { name: 'Example visits' });
+  const section = page.locator('arkaa-virtual-table-demo');
+  const rows = table.locator('tbody tr');
+  await expect(rows).toHaveCount(20);
+  await expect(section.locator('cdk-virtual-scroll-viewport')).toHaveCount(0);
+  for (let loaded = 40; loaded <= 120; loaded += 20) {
+    await section.getByRole('button', { name: 'Load more' }).click();
+    await expect(section.getByText(`${loaded} loaded, more available`)).toBeVisible();
+  }
+  const viewport = section.locator('cdk-virtual-scroll-viewport');
+  await expect(viewport).toBeVisible();
+  await viewport.evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(table.getByText('V-00120')).toBeVisible();
+  expect(await rows.count()).toBeLessThan(60);
+  const head = await table.locator('thead').boundingBox();
+  const box = await viewport.boundingBox();
+  expect(Math.abs((head?.y ?? 0) - (box?.y ?? 0))).toBeLessThan(4);
+});

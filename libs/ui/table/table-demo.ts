@@ -137,7 +137,7 @@ const VISITS: DemoVisit[] = Array.from({ length: 10_000 }, (_, i) => ({
   amount: (i * 37) % 5000,
 }));
 
-/** Catalog entry: a long list kept smooth by rendering only the visible rows. */
+/** Catalog entry: a long list kept smooth by rendering only the visible rows (above 100). */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'arkaa-virtual-table-demo',
@@ -146,7 +146,6 @@ const VISITS: DemoVisit[] = Array.from({ length: 10_000 }, (_, i) => ({
     <arkaa-data-table
       label="Example visits"
       maxHeight="420px"
-      [virtual]="true"
       [searchShortcut]="false"
       [columns]="columns"
       [source]="source"
