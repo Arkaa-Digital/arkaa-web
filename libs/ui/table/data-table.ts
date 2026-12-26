@@ -651,11 +651,11 @@ export class DataTable<T extends object> {
       width: this.widths()[String(column.key)] ?? null,
     })),
   );
-  /** Rows with key, label and selection derived once (no template method calls, §3.2). */
   /** Virtual viewport when the screen asks for it or above 100 loaded rows (AC 1). */
   protected readonly virtualRows = computed(() =>
     rendersVirtually(this.virtual(), this.rows().length),
   );
+  /** Rows with key, label and selection derived once (no template method calls, §3.2). */
   protected readonly rowViews = computed(() => {
     const key = this.rowKey();
     const label = this.rowLabel();
