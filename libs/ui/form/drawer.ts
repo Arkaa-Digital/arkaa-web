@@ -17,6 +17,7 @@ import { Button } from '../primitives/button';
 import { ConfirmDialog } from '../primitives/confirm-dialog';
 import { Icon } from '../primitives/icon';
 import { DRAWER_MOTION } from '../primitives/motion';
+import { isSaveShortcut, primarySubmit } from './drawer-keys';
 
 let nextId = 0;
 
@@ -31,6 +32,7 @@ const WIDTH = {
  * focus stays inside and returns to the opener when it closes. It slides in from the right over
  * 200 ms (none under reduced motion). Escape, the close button and a click outside close it;
  * while `dirty`, they ask "Discard changes?" first, and Keep editing returns to the last field.
+ * Ctrl+S (Cmd+S) presses the footer's enabled primary Save, the last submit button.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -65,7 +67,7 @@ const WIDTH = {
           </button>
         </header>
         <div class="flex-1 overflow-y-auto p-4"><ng-content /></div>
-        <footer class="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
+        <footer #footer class="flex flex-wrap justify-end gap-2 border-t border-border px-4 py-3">
           <ng-content select="[drawer-actions]" />
         </footer>
       </div>
@@ -95,6 +97,7 @@ export class Drawer {
   protected readonly classes = computed(() => `${DRAWER_MOTION} ${WIDTH[this.width()]}`);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly confirmation = viewChild.required(ConfirmDialog);
+  private readonly footer = viewChild.required<ElementRef<HTMLElement>>('footer');
   private readonly destroyRef = inject(DestroyRef);
   private lastField: HTMLElement | null = null;
   private opener: HTMLElement | null = null;
@@ -110,6 +113,7 @@ export class Drawer {
       if (listening) return;
       listening = true;
       element.addEventListener('click', (event) => this.outside(event));
+      element.addEventListener('keydown', (event) => this.saveKey(event));
       // Escape is read on the window after fields and their popups (select list, calendar) had
       // it, so closing a popup never closes the drawer too.
       const view = element.ownerDocument.defaultView;
@@ -155,6 +159,22 @@ export class Drawer {
     if (open.item(open.length - 1) !== dialog) return;
     event.preventDefault();
     this.requestClose();
+  }
+
+  /**
+   * Ctrl+S in the topmost open drawer saves like a click on Save. It is read on the drawer, before
+   * the shell's shortcuts on the document, which leave a handled shortcut alone.
+   */
+  protected saveKey(event: KeyboardEvent) {
+    if (!isSaveShortcut(event) || event.defaultPrevented || !this.open()) return;
+    const dialog = this.dialog().nativeElement;
+    const open = dialog.ownerDocument.querySelectorAll('dialog[open]');
+    if (open.item(open.length - 1) !== dialog) return;
+    // The browser's "Save page" dialog never opens over a drawer, even when Save is disabled.
+    event.preventDefault();
+    if (this.asking()) return;
+    const buttons = Array.from(this.footer().nativeElement.querySelectorAll('button'));
+    primarySubmit(buttons)?.click();
   }
 
   protected escape(event: Event) {

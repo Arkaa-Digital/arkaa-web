@@ -50,6 +50,16 @@ describe('ShortcutMap (BR-SHL-06)', () => {
     expect(close).not.toHaveBeenCalled();
   });
 
+  it('Ctrl+S already handled by an open drawer saves nothing more on the screen', () => {
+    const { map } = shortcuts();
+    const save = vi.fn();
+    map.register({ save });
+    expect(map.handle(key({ key: 's', ctrlKey: true, defaultPrevented: true }))).toBe(false);
+    expect(save).not.toHaveBeenCalled();
+    expect(map.handle(key({ key: 's', ctrlKey: true }))).toBe(true);
+    expect(save).toHaveBeenCalledOnce();
+  });
+
   it('Esc closes the open drawer', () => {
     const { map, close } = shortcuts();
     expect(map.handle(key({ key: 'Escape' }))).toBe(true);

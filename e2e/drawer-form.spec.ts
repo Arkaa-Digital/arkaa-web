@@ -40,3 +40,29 @@ test('Escape closes the drawer and returns focus to the opener', async ({ page }
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(opener).toBeFocused();
 });
+
+test('Ctrl+S saves the drawer form like Save', async ({ page }) => {
+  await page.goto('/ui');
+  await page.getByRole('button', { name: 'Open drawer form' }).click();
+  const drawer = page.getByRole('dialog', { name: 'New patient (example)' });
+
+  await drawer.getByLabel('Full name').fill('Shortcut Patient');
+  await drawer.getByLabel('Primary mobile').fill('9876543210');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(drawer).toBeHidden();
+  await expect(page.getByRole('status')).toHaveText('Saved Shortcut Patient');
+
+  // Without the drawer, the shortcut is left to the page and saves nothing.
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(page.getByRole('status')).toHaveText('Saved Shortcut Patient');
+});
+
+test('Ctrl+S with invalid input shows the errors and keeps the drawer open', async ({ page }) => {
+  await page.goto('/ui');
+  await page.getByRole('button', { name: 'Open drawer form' }).click();
+  const drawer = page.getByRole('dialog', { name: 'New patient (example)' });
+  await drawer.getByLabel('Primary mobile').fill('9876543210');
+  await page.keyboard.press('ControlOrMeta+s');
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole('button', { name: /Basic identity/ })).toContainText('1 error');
+});
