@@ -43,7 +43,13 @@ export abstract class AuditLogApi {
 const DAY_MS = 86_400_000;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-const day = (date: string) => (DATE.test(date) ? Date.parse(`${date}T00:00:00Z`) : Number.NaN);
+/** Milliseconds of a `yyyy-mm-dd` UTC date; NaN for any other text or an impossible date. */
+function day(date: string): number {
+  if (!DATE.test(date)) return Number.NaN;
+  const ms = Date.parse(`${date}T00:00:00Z`);
+  // 2026-02-30 would roll over into March; only dates that read back the same are real.
+  return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === date ? ms : Number.NaN;
+}
 const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
 /** Days from `from` to `to`, both included; NaN when either is not a `yyyy-mm-dd` date. */
