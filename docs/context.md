@@ -585,6 +585,10 @@ WEB-035 part 2: with a `gridId`, selecting rows replaces the toolbar with the bu
 the screen's `[table-bulk]` actions, Clear), and a footer shows the loaded range against
 `TablePage.total` when the source counts matches ("1-50 of 1,234"; without a total only "1-50").
 
+WEB-035 virtual scrolling: a grid renders through the CDK virtual viewport once more than 100 rows
+are loaded (`GRID_VIRTUAL_ABOVE`, `libs/ui/table/grid-virtual.ts`), so a long list keeps fewer than
+60 row elements in the page; `[virtual]="true"` still turns it on from the first page.
+
 WEB-036 part 1 (standard 04 §7): `runExport` in `libs/ui/table/export-job.ts` registers the export
 through the `ExportAuditApi` port (`POST /api/v1/audit/exports`; screen, scope, format, filters with
 the typed search text and every filter value not named in `recordableFilters` replaced by
