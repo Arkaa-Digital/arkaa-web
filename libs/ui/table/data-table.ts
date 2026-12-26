@@ -18,6 +18,7 @@ import {
   signal,
   untracked,
   viewChild,
+  viewChildren,
 } from '@angular/core';
 import { Button } from '../primitives/button';
 import { Icon } from '../primitives/icon';
@@ -183,7 +184,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
             <label class="grid gap-1 text-caption font-medium">
               {{ filter.label }}
               <select
-                data-grid-filter
+                #gridFilter
                 class="min-h-10 rounded border border-border bg-surface px-2"
                 (change)="setFilter(filter.key, $any($event.target).value)"
               >
@@ -625,6 +626,8 @@ export class DataTable<T extends object> {
   readonly selectionChange = output<T[]>();
 
   private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('search');
+  /** The grid's own filter selects; projected toolbar content is never touched. */
+  private readonly filterFields = viewChildren<ElementRef<HTMLSelectElement>>('gridFilter');
   private readonly element: HTMLElement = inject(ElementRef).nativeElement;
   protected readonly searchType = signal('');
   protected readonly text = signal('');
@@ -838,11 +841,9 @@ export class DataTable<T extends object> {
   /** Filtered-to-nothing: clears the search text and every filter, and reloads. */
   protected clearFilters() {
     clearTimeout(this.timer);
-    for (const field of this.element.querySelectorAll<HTMLInputElement | HTMLSelectElement>(
-      'input[type="search"], [data-grid-filter]',
-    )) {
-      field.value = '';
-    }
+    const search = this.searchBox()?.nativeElement;
+    if (search) search.value = '';
+    for (const select of this.filterFields()) select.nativeElement.value = '';
     this.text.set('');
     this.filterValues.set({});
   }
