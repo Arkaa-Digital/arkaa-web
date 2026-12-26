@@ -17,7 +17,7 @@ import { FormLayoutDemo } from './form/form-layout-demo';
 import { FilterChips } from './primitives/filter-chips';
 import { Tabs } from './primitives/tabs';
 import { Toaster, Toasts } from './primitives/toaster';
-import { TableDemo, VirtualTableDemo } from './table/table-demo';
+import { GridDemo, TableDemo, VirtualTableDemo } from './table/table-demo';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +40,7 @@ import { TableDemo, VirtualTableDemo } from './table/table-demo';
     Toaster,
     TableDemo,
     VirtualTableDemo,
+    GridDemo,
     Notice,
     Stepper,
   ],
@@ -219,6 +220,12 @@ import { TableDemo, VirtualTableDemo } from './table/table-demo';
         place while scrolling, and the density toggle switches between comfortable and compact rows.
       </p>
       <arkaa-virtual-table-demo />
+      <p class="text-caption text-text-muted">
+        With a <code>gridId</code> the grid keeps text size (<kbd>A-</kbd> / <kbd>A+</kbd>), hidden
+        columns and widths per user on this device, shows the bulk bar while rows are selected and a
+        footer with the loaded range of all matching rows.
+      </p>
+      <arkaa-grid-demo />
     </section>
   `,
 })

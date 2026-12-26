@@ -9,7 +9,7 @@ import {
   Component,
   computed,
   DestroyRef,
-  type ElementRef,
+  ElementRef,
   effect,
   inject,
   input,
@@ -28,9 +28,12 @@ import { type Column, download, toCsv, toXlsx } from './export';
 import { columnMenu, rowSpan, toggleColumn, visibleColumns } from './table-columns';
 import { buildQuery, type TableQuery, viewOrder } from './table-query';
 import { ariaSort, nextSort, type TableSort } from './table-sort';
+import { bulkLabel, rangeLabel } from './grid-footer';
 import { flipSwitch } from './table-switch';
 import {
   DEFAULT_GRID_PREFERENCES,
+  GRID_MAX_WIDTH,
+  GRID_MIN_WIDTH,
   GRID_PREFERENCE_SCOPE,
   GRID_WIDTH_STEP,
   GridPreferenceSync,
@@ -58,9 +61,18 @@ export type { TableQuery } from './table-query';
 export interface TablePage<T> {
   rows: T[];
   nextCursor: string | null;
+  /** All rows matching the query, when the source counts them (WEB-035 footer). */
+  total?: number | null;
 }
 
 let nextTableId = 0;
+
+/**
+ * Tables on the page, for the `/` shortcut. With more than one grid, `/` goes to the grid that
+ * holds focus, else the one used last, else the first on the page; exactly one search is focused.
+ */
+const shortcutTables = new Set<DataTable<never>>();
+let lastUsedTable: DataTable<never> | null = null;
 
 export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
 
@@ -83,11 +95,39 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
     CdkFixedSizeVirtualScroll,
     CdkVirtualForOf,
   ],
-  host: { '(document:keydown)': 'shortcut($event)' },
+  host: {
+    '(document:keydown)': 'shortcut($event)',
+    '(focusin)': 'markUsed()',
+    '(pointerdown)': 'markUsed()',
+  },
   template: `
     <div class="grid gap-3">
       @if (!plain()) {
-        <div class="flex flex-wrap items-end gap-2" role="search">
+        @if (bulk()) {
+          <div
+            class="flex min-h-10 flex-wrap items-center gap-2 rounded-card bg-surface-muted px-3"
+            role="toolbar"
+            aria-label="Bulk actions"
+            data-testid="grid-bulk-bar"
+          >
+            <span class="text-dense font-medium" aria-live="polite">{{ bulkText() }}</span>
+            <ng-content select="[table-bulk]" />
+            <button
+              arkaaButton
+              variant="ghost"
+              type="button"
+              class="ml-auto"
+              (click)="clearSelection()"
+            >
+              Clear
+            </button>
+          </div>
+        }
+        <div
+          class="flex flex-wrap items-end gap-2"
+          role="search"
+          [style.display]="bulk() ? 'none' : null"
+        >
           @if (inlineSearch()) {
             <select
               class="min-h-10 rounded border border-border bg-surface px-2"
@@ -184,23 +224,21 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                 arkaaButton
                 variant="ghost"
                 type="button"
-                aria-label="Smaller text"
                 data-testid="grid-text-smaller"
                 [disabled]="textStep() === -1"
                 (click)="stepText(-1)"
               >
-                A-
+                <span aria-hidden="true">A-</span><span class="sr-only">Smaller text</span>
               </button>
               <button
                 arkaaButton
                 variant="ghost"
                 type="button"
-                aria-label="Larger text"
                 data-testid="grid-text-larger"
                 [disabled]="textStep() === 1"
                 (click)="stepText(1)"
               >
-                A+
+                <span aria-hidden="true">A+</span><span class="sr-only">Larger text</span>
               </button>
             </span>
           }
@@ -223,6 +261,7 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           }
           @for (column of headers(); track column.key) {
             <th
+              #head
               class="font-medium"
               [class.p-2]="!compact() && !flush()"
               [class.px-4]="flush()"
@@ -269,7 +308,9 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                   aria-orientation="vertical"
                   class="absolute inset-y-0 right-0 w-2 cursor-col-resize touch-none hover:bg-border focus-visible:bg-primary focus-visible:outline-none"
                   [attr.aria-label]="'Resize ' + column.header"
-                  [attr.aria-valuenow]="column.width"
+                  [attr.aria-valuenow]="column.width ?? head.offsetWidth"
+                  [attr.aria-valuemin]="minWidth"
+                  [attr.aria-valuemax]="maxWidth"
                   [attr.data-testid]="'resize-' + column.key"
                   (pointerdown)="startResize($event, column.key)"
                   (dblclick)="setWidth(column.key, null)"
@@ -289,12 +330,16 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
           [attr.tabindex]="i === active() ? 0 : -1"
           [attr.aria-selected]="view.selected"
+          [style.background-color]="gridId() && view.selected ? 'var(--color-row-selected)' : null"
+          [style.box-shadow]="
+            gridId() && view.selected ? 'inset 2px 0 0 var(--color-primary)' : null
+          "
           [attr.data-row]="i"
           [style.height.px]="virtual() || textStep() !== 0 ? rowHeight() : null"
           (keydown)="onRowKey($event, i, row)"
           (focus)="active.set(i)"
           (dblclick)="open.emit(row)"
-          (click)="single() && selectable() && choose(row)"
+          (click)="rowClick(row)"
         >
           @if (selectable() && single()) {
             <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
@@ -329,6 +374,9 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               [class.py-1]="compact()"
               [class.text-right]="cell.numeric"
               [class.tabular-nums]="cell.numeric"
+              [class.whitespace-nowrap]="gridId()"
+              (mouseenter)="gridId() && hint($event)"
+              (focusin)="gridId() && hint($event)"
             >
               @if (cell.toggle) {
                 <arkaa-switch
@@ -342,6 +390,16 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
                 <arkaa-status-chip [tone]="cell.tone">{{ cell.value }}</arkaa-status-chip>
                 @if (cell.sub) {
                   <span class="block text-caption text-text-muted">{{ cell.sub }}</span>
+                }
+              } @else if (gridId()) {
+                <span
+                  class="block truncate"
+                  data-cell-text
+                  [style.max-width.px]="widths()[cell.key] ?? null"
+                  >{{ cell.value }}</span
+                >
+                @if (cell.sub) {
+                  <span class="block truncate text-caption text-text-muted">{{ cell.sub }}</span>
                 }
               } @else {
                 {{ cell.value }}
@@ -462,6 +520,11 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           </table>
         </div>
       }
+      @if (gridId() && !plain()) {
+        <p class="text-caption text-text-muted tabular-nums" data-testid="grid-range">
+          {{ range() }}
+        </p>
+      }
       @if (error() && rowViews().length) {
         <div
           class="flex flex-wrap items-center justify-center gap-2 text-error"
@@ -538,11 +601,13 @@ export class DataTable<T extends object> {
   readonly selectionChange = output<T[]>();
 
   private readonly searchBox = viewChild<ElementRef<HTMLInputElement>>('search');
+  private readonly element: HTMLElement = inject(ElementRef).nativeElement;
   protected readonly searchType = signal('');
   protected readonly text = signal('');
   protected readonly filterValues = signal<Record<string, string>>({});
   protected readonly rows = signal<T[]>([]);
   protected readonly nextCursor = signal<string | null>(null);
+  protected readonly total = signal<number | null>(null);
   protected readonly loading = signal(false);
   protected readonly selected = signal(new Set<string>());
   protected readonly error = signal('');
@@ -559,6 +624,8 @@ export class DataTable<T extends object> {
     }),
   );
   /** A- / A+ step of this grid (WEB-035); 0 keeps the shared dense text. */
+  protected readonly minWidth = GRID_MIN_WIDTH;
+  protected readonly maxWidth = GRID_MAX_WIDTH;
   protected readonly textStep = signal<GridTextStep>(0);
   protected readonly textClass = computed(() =>
     this.textStep() === 0 ? 'text-dense' : gridTextMetrics(this.textStep()).textClass,
@@ -596,7 +663,7 @@ export class DataTable<T extends object> {
       row,
       cells: columns.map((column) => ({
         key: column.key,
-        value: row[column.key],
+        value: column.display ? column.display(row[column.key]) : row[column.key],
         numeric: !!column.numeric,
         tone: column.tone?.(row[column.key]) ?? null,
         sub: column.sub ? row[column.sub] : null,
@@ -613,6 +680,12 @@ export class DataTable<T extends object> {
     }));
   });
   protected readonly active = signal(0);
+  /** WEB-035: with a gridId, a multi-row selection replaces the toolbar with the bulk bar. */
+  protected readonly bulk = computed(
+    () => !!this.gridId() && this.selectable() && !this.single() && this.selected().size > 0,
+  );
+  protected readonly bulkText = computed(() => bulkLabel(this.selected().size));
+  protected readonly range = computed(() => rangeLabel(this.rows().length, this.total()));
   protected readonly allSelected = computed(
     () =>
       this.rows().length > 0 && this.rows().every((row) => this.selected().has(this.rowKey()(row))),
@@ -647,6 +720,12 @@ export class DataTable<T extends object> {
       untracked(() => this.prefs.changed(gridId, prefs));
     });
     inject(DestroyRef).onDestroy(() => void this.prefs.flush());
+    const self = this as unknown as DataTable<never>;
+    shortcutTables.add(self);
+    inject(DestroyRef).onDestroy(() => {
+      shortcutTables.delete(self);
+      if (lastUsedTable === self) lastUsedTable = null;
+    });
     effect(() => {
       // Sort is read (and so refetches) only when the server sorts.
       const serverSort = this.serverSort();
@@ -662,6 +741,17 @@ export class DataTable<T extends object> {
     this.widths.set(prefs.widths);
     if (prefs.sort) this.sort.set(prefs.sort);
     this.textStep.set(prefs.textStep);
+  }
+
+  /**
+   * Standard 04 §5: grid cells stay on one line; a cell cut short by its column width shows its
+   * full text as a tooltip, and a cell that fits has none.
+   */
+  protected hint(event: Event) {
+    const cell = event.currentTarget as HTMLElement;
+    const text = cell.querySelector<HTMLElement>('[data-cell-text]');
+    if (text && text.scrollWidth > text.clientWidth) cell.title = text.textContent?.trim() ?? '';
+    else cell.removeAttribute('title');
   }
 
   protected setWidth(key: string, width: number | null) {
@@ -739,6 +829,7 @@ export class DataTable<T extends object> {
       if (request !== this.request) return; // a newer query won
       this.rows.update((rows) => (reset ? page.rows : [...rows, ...page.rows]));
       this.nextCursor.set(page.nextCursor);
+      if (reset || page.total !== undefined) this.total.set(page.total ?? null);
       if (reset) {
         // The roving tab stop must point at a row that exists, or Tab skips the table.
         this.active.set(0);
@@ -751,6 +842,7 @@ export class DataTable<T extends object> {
           // "Load more" cannot mix that cursor with the new query and retry asks for page one.
           this.rows.set([]);
           this.nextCursor.set(null);
+          this.total.set(null);
           this.active.set(0);
           this.setSelection(new Set());
         }
@@ -793,6 +885,18 @@ export class DataTable<T extends object> {
 
   protected toggleDensity() {
     this.densityChoice.set(this.compact() ? 'comfortable' : 'compact');
+  }
+
+  protected clearSelection() {
+    this.setSelection(new Set());
+  }
+
+  /**
+   * A row click chooses in single-select lists. It returns nothing on purpose: a handler that
+   * returns false cancels the click, which stopped row checkboxes toggling with the pointer.
+   */
+  protected rowClick(row: T): void {
+    if (this.single() && this.selectable()) this.choose(row);
   }
 
   protected choose(row: T) {
@@ -843,9 +947,29 @@ export class DataTable<T extends object> {
     const typing =
       ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName) || target.isContentEditable;
     if (event.key === '/' && this.searchShortcut() && !typing && !event.ctrlKey && !event.metaKey) {
+      if (event.defaultPrevented || this.shortcutTarget() !== (this as unknown)) return;
       event.preventDefault();
       this.searchBox()?.nativeElement.focus();
     }
+  }
+
+  protected markUsed() {
+    lastUsedTable = this as unknown as DataTable<never>;
+  }
+
+  /** The one table that takes `/`: the one holding focus, else the one used last, else the first. */
+  private shortcutTarget(): DataTable<never> | undefined {
+    const tables = [...shortcutTables]
+      .filter((table) => table.searchShortcut() && table.searchBox() && table.element.isConnected)
+      .sort((a, b) =>
+        a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+      );
+    const active = this.element.ownerDocument.activeElement;
+    return (
+      tables.find((table) => active && table.element.contains(active)) ??
+      tables.find((table) => table === lastUsedTable) ??
+      tables[0]
+    );
   }
 
   protected export(format: 'csv' | 'xlsx') {

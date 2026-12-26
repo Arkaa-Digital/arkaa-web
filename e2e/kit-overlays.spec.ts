@@ -31,25 +31,42 @@ test('Escape on a drawer with unsaved input asks first; Keep editing returns to 
   await expect(drawer).toBeVisible();
   await expect(beds).toBeFocused();
   await expect(beds).toHaveValue('30');
-  // Repeated Escape and Keep editing never drops the typed value. An Escape pressed while the
-  // previous question is still closing is ignored, as for a user; the next press asks again.
-  const askAgain = () =>
-    expect(async () => {
-      if (!(await ask.isVisible())) await page.keyboard.press('Escape');
-      await expect(ask).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 10_000 });
+  // Repeated Escape and Keep editing never drops the typed value, and one Escape always asks.
   for (let round = 0; round < 3; round++) {
-    await askAgain();
+    await page.keyboard.press('Escape');
+    await expect(ask).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(ask).toBeHidden();
     await expect(beds).toBeFocused();
     await expect(drawer).toBeVisible();
   }
   await expect(beds).toHaveValue('30');
-  await askAgain();
+  await page.keyboard.press('Escape');
+  await expect(ask).toBeVisible();
   await ask.getByRole('button', { name: 'Discard' }).click();
   await expect(drawer).toBeHidden();
   await expect(page.getByRole('button', { name: 'Edit Ward 3B' })).toBeFocused();
+});
+
+test('quick Escapes right after the question closes still ask every time', async ({ page }) => {
+  await openOverlays(page);
+  await page.getByRole('button', { name: 'Edit Ward 3B' }).click();
+  const drawer = page.getByRole('dialog', { name: 'Edit ward' });
+  const beds = drawer.getByLabel('Beds');
+  await beds.fill('30');
+  const ask = page.getByRole('dialog', { name: 'Discard changes?' });
+  // No waits between the presses: the question closed by one Escape or by Keep editing is asked
+  // again by the very next Escape, before any further render.
+  for (let round = 0; round < 6; round++) {
+    await page.keyboard.press('Escape');
+    await expect(ask).toBeVisible({ timeout: 2000 });
+    if (round % 2) await page.keyboard.press('Escape');
+    else await ask.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(ask).toBeHidden();
+    await expect(beds).toBeFocused();
+  }
+  await expect(drawer).toBeVisible();
+  await expect(beds).toHaveValue('30');
 });
 
 test('a drawer without changes closes on Escape and on a click outside', async ({ page }) => {
