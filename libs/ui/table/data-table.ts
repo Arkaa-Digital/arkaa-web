@@ -28,7 +28,14 @@ import { Menu, type MenuItem } from '../primitives/menu';
 import { StatusChip } from '../primitives/status-chip';
 import { Switch } from '../primitives/switch';
 import { type Column, download, toCsv, toXlsx } from './export';
-import { columnMenu, rowSpan, toggleColumn, visibleColumns } from './table-columns';
+import {
+  columnMenu,
+  pinnedLeft,
+  rowSpan,
+  splitRowActions,
+  toggleColumn,
+  visibleColumns,
+} from './table-columns';
 import { buildQuery, type TableQuery, viewOrder } from './table-query';
 import { ariaSort, nextSort, type TableSort } from './table-sort';
 import { bulkLabel, rangeLabel } from './grid-footer';
@@ -110,6 +117,33 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
     '(focusin)': 'markUsed()',
     '(pointerdown)': 'markUsed()',
   },
+  // Grid rows draw the selected accent and the focus ring on their cells: the pinned cells sit
+  // above the row and would hide an outline or shadow drawn on the row itself.
+  styles: `
+    tr[data-grid-row]:focus-visible {
+      outline: none;
+    }
+    tr[data-grid-row][aria-selected='true'] > td:first-child {
+      box-shadow: inset 2px 0 0 var(--color-primary);
+    }
+    tr[data-grid-row]:focus-visible > td {
+      box-shadow:
+        inset 0 2px 0 var(--color-primary),
+        inset 0 -2px 0 var(--color-primary);
+    }
+    tr[data-grid-row]:focus-visible > td:first-child {
+      box-shadow:
+        inset 2px 0 0 var(--color-primary),
+        inset 0 2px 0 var(--color-primary),
+        inset 0 -2px 0 var(--color-primary);
+    }
+    tr[data-grid-row]:focus-visible > td:last-child {
+      box-shadow:
+        inset -2px 0 0 var(--color-primary),
+        inset 0 2px 0 var(--color-primary),
+        inset 0 -2px 0 var(--color-primary);
+    }
+  `,
   template: `
     <div class="grid gap-3">
       @if (!plain()) {
@@ -259,9 +293,17 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
       <ng-template #headRow>
         <tr>
           @if (selectable() && single()) {
-            <th class="w-10 p-2"><span class="sr-only">Choose</span></th>
+            <th
+              class="w-10 p-2"
+              [class]="gridId() ? 'sticky left-0 z-[1] min-w-10 bg-surface-muted' : ''"
+            >
+              <span class="sr-only">Choose</span>
+            </th>
           } @else if (!plain() && selectable()) {
-            <th class="w-10 p-2">
+            <th
+              class="w-10 p-2"
+              [class]="gridId() ? 'sticky left-0 z-[1] min-w-10 bg-surface-muted' : ''"
+            >
               <input
                 type="checkbox"
                 aria-label="Select all loaded rows"
@@ -270,10 +312,12 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               />
             </th>
           }
-          @for (column of headers(); track column.key) {
+          @for (column of headers(); track column.key; let c = $index) {
             <th
               #head
               class="font-medium"
+              [class]="c === 0 && identityLeft() !== null ? 'sticky z-[1] bg-surface-muted' : ''"
+              [style.left.px]="c === 0 ? identityLeft() : null"
               [class.p-2]="!compact() && !flush()"
               [class.px-4]="flush()"
               [class.py-3]="flush()"
@@ -331,20 +375,21 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
             </th>
           }
           @if (rowActions().length) {
-            <th class="w-12 p-2"><span class="sr-only">Actions</span></th>
+            <th class="w-12 p-2" [class]="gridId() ? 'sticky right-0 z-[1] bg-surface-muted' : ''">
+              <span class="sr-only">Actions</span>
+            </th>
           }
         </tr>
       </ng-template>
       <ng-template #rowTemplate let-view let-i="index">
         @let row = view.row;
         <tr
-          class="border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
+          class="group border-t border-border hover:bg-row-hover focus:bg-row-hover focus:outline-2"
+          [class.bg-surface]="gridId()"
           [attr.tabindex]="i === active() ? 0 : -1"
           [attr.aria-selected]="view.selected"
           [style.background-color]="gridId() && view.selected ? 'var(--color-row-selected)' : null"
-          [style.box-shadow]="
-            gridId() && view.selected ? 'inset 2px 0 0 var(--color-primary)' : null
-          "
+          [attr.data-grid-row]="gridId() ? '' : null"
           [attr.data-row]="i"
           [style.height.px]="virtualRows() || textStep() !== 0 ? rowHeight() : null"
           (keydown)="onRowKey($event, i, row)"
@@ -353,7 +398,12 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
           (click)="rowClick($event, row)"
         >
           @if (selectable() && single()) {
-            <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
+            <td
+              [class]="gridId() ? 'sticky left-0 z-[1] min-w-10 bg-inherit' : ''"
+              [class.p-2]="!compact()"
+              [class.px-2]="compact()"
+              [class.py-1]="compact()"
+            >
               <input
                 type="radio"
                 class="size-4 accent-primary"
@@ -365,7 +415,12 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               />
             </td>
           } @else if (!plain() && selectable()) {
-            <td [class.p-2]="!compact()" [class.px-2]="compact()" [class.py-1]="compact()">
+            <td
+              [class]="gridId() ? 'sticky left-0 z-[1] min-w-10 bg-inherit' : ''"
+              [class.p-2]="!compact()"
+              [class.px-2]="compact()"
+              [class.py-1]="compact()"
+            >
               <input
                 type="checkbox"
                 tabindex="-1"
@@ -375,8 +430,10 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
               />
             </td>
           }
-          @for (cell of view.cells; track cell.key) {
+          @for (cell of view.cells; track cell.key; let c = $index) {
             <td
+              [class]="c === 0 && identityLeft() !== null ? 'sticky z-[1] bg-inherit' : ''"
+              [style.left.px]="c === 0 ? identityLeft() : null"
               [class.p-2]="!compact() && !flush()"
               [class.px-4]="flush()"
               [class.py-3]="flush()"
@@ -421,18 +478,47 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
             </td>
           }
           @if (rowActions().length) {
-            <td class="px-2 text-right">
-              <arkaa-menu
-                variant="ghost"
-                size="compact"
-                align="end"
-                [iconOnly]="true"
-                [items]="rowActions()"
-                [label]="'Actions for ' + view.label"
-                (selected)="rowAction.emit({ action: $event, row })"
+            <td
+              class="px-2 text-right"
+              [class]="gridId() ? 'sticky right-0 z-[1] bg-inherit' : ''"
+              data-testid="row-actions"
+            >
+              <span
+                class="inline-flex items-center gap-1"
+                [class]="
+                  gridId()
+                    ? 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100'
+                    : ''
+                "
               >
-                <arkaa-icon arkaaMenuTrigger name="more" [size]="16" />
-              </arkaa-menu>
+                @if (actionSplit().primary; as primary) {
+                  <button
+                    arkaaButton
+                    variant="ghost"
+                    size="compact"
+                    type="button"
+                    [iconOnly]="true"
+                    [label]="primary.label + ' for ' + view.label"
+                    [attr.data-testid]="'row-primary-' + primary.id"
+                    (click)="rowAction.emit({ action: primary.id, row })"
+                  >
+                    <arkaa-icon [name]="primary.icon!" [size]="16" />
+                  </button>
+                }
+                @if (actionSplit().menu.length) {
+                  <arkaa-menu
+                    variant="ghost"
+                    size="compact"
+                    align="end"
+                    [iconOnly]="true"
+                    [items]="actionSplit().menu"
+                    [label]="'Actions for ' + view.label"
+                    (selected)="rowAction.emit({ action: $event, row })"
+                  >
+                    <arkaa-icon arkaaMenuTrigger name="more" [size]="16" />
+                  </arkaa-menu>
+                }
+              </span>
             </td>
           }
         </tr>
@@ -609,6 +695,11 @@ export class DataTable<T extends object> {
   readonly plain = input(false);
   /** Actions offered per row in a menu at the end of the row. */
   readonly rowActions = input<MenuItem[]>([]);
+  /**
+   * Id of the most common row action, shown as an icon button before the `...` menu (standard 04
+   * §5). It needs an icon and cannot be a danger action; otherwise it stays in the menu.
+   */
+  readonly primaryAction = input<string | null>(null);
   /** Rows can be selected (checkbox column); off for lists with no bulk action (DOC-007 12). */
   readonly selectable = input(true);
   /** One row at a time, chosen with a radio button or by clicking the row (DOC-007 12e). */
@@ -649,6 +740,15 @@ export class DataTable<T extends object> {
   protected readonly error = signal('');
   protected readonly sort = linkedSignal<TableSort | null>(() => this.initialSort());
   private readonly densityChoice = signal<TableDensity | null>(null);
+  protected readonly actionSplit = computed(() =>
+    splitRowActions(this.rowActions(), this.primaryAction()),
+  );
+
+  /** Left offset of the pinned identity column (first shown) in grid mode; null when unpinned. */
+  protected readonly identityLeft = computed(() =>
+    this.gridId() ? pinnedLeft(0, this.selectable() && (this.single() || !this.plain())) : null,
+  );
+
   protected readonly compact = computed(
     () => (this.densityChoice() ?? this.density()) === 'compact',
   );

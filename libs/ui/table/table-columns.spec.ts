@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Column } from './export';
-import { columnMenu, rowSpan, toggleColumn, visibleColumns } from './table-columns';
+import {
+  columnMenu,
+  pinnedLeft,
+  rowSpan,
+  SELECTION_WIDTH,
+  splitRowActions,
+  toggleColumn,
+  visibleColumns,
+} from './table-columns';
 
 interface Row {
   name: string;
@@ -69,5 +77,54 @@ describe('rowSpan (loading, empty and error rows)', () => {
   it('adds the row actions column', () => {
     expect(rowSpan(3, { selection: false, actions: true })).toBe(4);
     expect(rowSpan(3, { selection: true, actions: true })).toBe(5);
+  });
+});
+
+describe('pinnedLeft (WEB-035 pinned identity column)', () => {
+  it('pins the first shown column next to the selection column', () => {
+    expect(pinnedLeft(0, true)).toBe(SELECTION_WIDTH);
+    expect(SELECTION_WIDTH).toBe(40);
+  });
+
+  it('pins the first shown column at the edge when there is no selection column', () => {
+    expect(pinnedLeft(0, false)).toBe(0);
+  });
+
+  it('leaves the other columns free to scroll', () => {
+    expect(pinnedLeft(1, true)).toBeNull();
+    expect(pinnedLeft(4, false)).toBeNull();
+  });
+});
+
+describe('splitRowActions (WEB-035 row actions)', () => {
+  const items = [
+    { id: 'VIEW', label: 'View details', icon: 'edit' as const },
+    { id: 'PRINT', label: 'Print slip', icon: 'printer' as const },
+    { id: 'DEACTIVATE', label: 'Deactivate', danger: true },
+  ];
+
+  it('shows the most common action as an icon button and the rest in the menu', () => {
+    const split = splitRowActions(items, 'PRINT');
+    expect(split.primary?.id).toBe('PRINT');
+    expect(split.menu.map((item) => item.id)).toEqual(['VIEW', 'DEACTIVATE']);
+  });
+
+  it('keeps every action in the menu without a primary action', () => {
+    expect(splitRowActions(items, null)).toEqual({ primary: null, menu: items });
+  });
+
+  it('keeps an action without an icon, or an unknown id, in the menu', () => {
+    expect(splitRowActions(items, 'DEACTIVATE')).toEqual({ primary: null, menu: items });
+    expect(splitRowActions(items, 'NONE')).toEqual({ primary: null, menu: items });
+  });
+
+  it('keeps a disabled action in the menu instead of an enabled icon button', () => {
+    const locked = items.map((item) => (item.id === 'PRINT' ? { ...item, disabled: true } : item));
+    expect(splitRowActions(locked, 'PRINT')).toEqual({ primary: null, menu: locked });
+  });
+
+  it('never offers a danger action as the one-click icon', () => {
+    const risky = [{ id: 'DELETE', label: 'Delete', icon: 'delete' as const, danger: true }];
+    expect(splitRowActions(risky, 'DELETE').primary).toBeNull();
   });
 });
