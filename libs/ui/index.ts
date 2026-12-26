@@ -64,6 +64,21 @@ export {
   workerBuilder,
 } from './table/export-job';
 export {
+  type AuditAction,
+  type AuditChange,
+  type AuditEvent,
+  type AuditPage,
+  type AuditSource,
+  type HistoryEntry,
+  type RecordStamps,
+  HISTORY_PAGE_SIZE,
+  InMemoryRecordHistoryApi,
+  RecordHistoryApi,
+  dateTime,
+  historyEntries,
+  recordFooter,
+} from './record/record-history';
+export {
   DEFAULT_GRID_PREFERENCES,
   GRID_PREFERENCE_SCOPE,
   type GridPreferences,
