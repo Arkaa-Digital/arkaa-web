@@ -230,7 +230,7 @@ export class GridDemo {
       key: 'due',
       header: 'Due (₹)',
       numeric: true,
-      format: (value) => formatAmount(Number(value)),
+      display: (value) => formatAmount(Number(value)),
     },
   ];
   protected readonly searchTypes = [{ code: 'name', label: 'Name' }];

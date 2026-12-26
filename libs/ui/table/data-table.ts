@@ -663,7 +663,7 @@ export class DataTable<T extends object> {
       row,
       cells: columns.map((column) => ({
         key: column.key,
-        value: column.format ? column.format(row[column.key]) : row[column.key],
+        value: column.display ? column.display(row[column.key]) : row[column.key],
         numeric: !!column.numeric,
         tone: column.tone?.(row[column.key]) ?? null,
         sub: column.sub ? row[column.sub] : null,

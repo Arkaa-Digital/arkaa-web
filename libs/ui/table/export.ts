@@ -17,7 +17,7 @@ export interface Column<T> {
    */
   toggle?: { label: (row: T) => string; disabled?: (row: T) => boolean };
   /** Display text for the value, such as an amount with two decimals; exports keep the value. */
-  format?: (value: T[keyof T & string]) => string;
+  display?: (value: T[keyof T & string]) => string;
 }
 
 const cell = (value: unknown) => (value === null || value === undefined ? '' : String(value));
