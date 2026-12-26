@@ -271,3 +271,16 @@ test('clicking a grid row opens the record once; its checkbox does not', async (
   await expect(note).toHaveText('Opened U-0005');
   expect(opened).toEqual(['Opened U-0003', 'Opened U-0005']);
 });
+
+test.describe('on a touch screen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 900 } });
+
+  test('row actions are always shown, without hover or focus', async ({ page }) => {
+    await page.goto('/ui');
+    const rows = page.getByRole('table', { name: 'Example grid' }).locator('tbody tr');
+    await expect(rows).toHaveCount(20);
+    expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true);
+    const actions = rows.nth(3).getByTestId('row-actions').locator('span').first();
+    await expect(actions).toHaveCSS('opacity', '1');
+  });
+});
