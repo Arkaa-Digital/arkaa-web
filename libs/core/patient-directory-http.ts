@@ -1,4 +1,10 @@
-import type { HttpCall, HttpSend } from './organisation-http';
+import {
+  type ExportPage,
+  type ExportPageRequest,
+  type HttpCall,
+  type HttpSend,
+  isExportId,
+} from './organisation-http';
 import {
   abhaDigits,
   PATIENT_PAGE_SIZE,
@@ -163,28 +169,37 @@ export class HttpPatientDirectory extends PatientDirectoryApi {
     cursor: string | null = null,
     limit = PATIENT_PAGE_SIZE,
   ): Promise<PatientPage> {
-    const typed = query.text?.trim();
-    const text = query.searchType === 'ABHA_NUMBER' ? abhaDigits(typed ?? '') : typed;
-    if (query.searchType === 'ABHA_NUMBER' && !text) return { items: [], nextCursor: null };
-    const { body } = await this.call({
+    const body = searchBody(query, cursor, limit);
+    if (!body) return { items: [], nextCursor: null };
+    const reply = await this.call({
       method: 'POST',
       url: this.url('/search'),
       headers: { 'Idempotency-Key': crypto.randomUUID() },
-      body: {
-        searchType: query.searchType ?? 'ALL',
-        limit: Math.min(Math.max(limit, 1), PAGE_SIZE),
-        ...(text ? { query: text } : {}),
-        ...(query.status ? { status: query.status } : {}),
-        ...(query.from ? { from: query.from } : {}),
-        ...(query.to ? { to: query.to } : {}),
-        ...(cursor ? { cursor } : {}),
-      },
+      body,
     });
-    const items = Array.isArray(body['items']) ? (body['items'] as Body[]) : [];
-    return {
-      items: items.map(fromRow),
-      nextCursor: typeof body['nextCursor'] === 'string' ? body['nextCursor'] : null,
-    };
+    return page(reply.body);
+  }
+
+  /**
+   * One page of an export (CORE-049): the search with `X-Export-Id` and the export's Cancel
+   * signal, at most 100 patients a page; the service records the ids it returns under the export
+   * id. A missing or malformed export id is refused before any call.
+   */
+  async exportPatients(
+    request: PatientSearch & ExportPageRequest,
+  ): Promise<ExportPage<PatientSummary>> {
+    if (!isExportId(request.exportId)) throw new PatientDirectoryError('not-allowed');
+    const body = searchBody(request, request.cursor, request.limit ?? PAGE_SIZE);
+    if (!body) return { rows: [], nextCursor: null };
+    const reply = await this.call({
+      method: 'POST',
+      url: this.url('/search'),
+      headers: { 'Idempotency-Key': crypto.randomUUID(), 'X-Export-Id': request.exportId },
+      body,
+      ...(request.signal ? { signal: request.signal } : {}),
+    });
+    const { items, nextCursor } = page(reply.body);
+    return { rows: items, nextCursor };
   }
 
   async list(): Promise<PatientSummary[]> {
@@ -270,4 +285,28 @@ export class HttpPatientDirectory extends PatientDirectoryApi {
   async importPatients(): Promise<never> {
     throw new PatientImportFileError('Importing from a file is not available yet.');
   }
+}
+
+/** The search request body, or null when an ABHA search has no complete number. */
+function searchBody(query: PatientSearch, cursor: string | null, limit: number): Body | null {
+  const typed = query.text?.trim();
+  const text = query.searchType === 'ABHA_NUMBER' ? abhaDigits(typed ?? '') : typed;
+  if (query.searchType === 'ABHA_NUMBER' && !text) return null;
+  return {
+    searchType: query.searchType ?? 'ALL',
+    limit: Math.min(Math.max(limit, 1), PAGE_SIZE),
+    ...(text ? { query: text } : {}),
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.from ? { from: query.from } : {}),
+    ...(query.to ? { to: query.to } : {}),
+    ...(cursor ? { cursor } : {}),
+  };
+}
+
+function page(body: Body): PatientPage {
+  const items = Array.isArray(body['items']) ? (body['items'] as Body[]) : [];
+  return {
+    items: items.map(fromRow),
+    nextCursor: typeof body['nextCursor'] === 'string' ? body['nextCursor'] : null,
+  };
 }

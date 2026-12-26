@@ -250,6 +250,43 @@ describe('HttpPatientDirectory', () => {
       expect(page).toEqual({ items: [], nextCursor: null });
     });
 
+    it('reads one export page with the export id header, filters, 100 rows and the cursor', async () => {
+      const exportId = '0190a000-0000-4000-8000-0000000000e3';
+      const signal = new AbortController().signal;
+      const { api, calls } = fake([{ status: 200, body: { items: [ROW], nextCursor: 'c3' } }]);
+      const page = await api.exportPatients({
+        text: ' asha ',
+        status: 'ACTIVE',
+        exportId,
+        cursor: 'c2',
+        limit: 500,
+        signal,
+      });
+      expect(calls[0]).toMatchObject({
+        method: 'POST',
+        url: '/api/v1/patients/search',
+        headers: { 'X-Export-Id': exportId },
+        body: { searchType: 'ALL', limit: 100, query: 'asha', status: 'ACTIVE', cursor: 'c2' },
+        signal,
+      });
+      expect(calls[0]!.headers?.['Idempotency-Key']).toBeTruthy();
+      expect(page).toEqual({
+        rows: [expect.objectContaining({ uhid: 'OPD00000007' })],
+        nextCursor: 'c3',
+      });
+    });
+
+    it('refuses an export page without a valid export id before calling, and a refused page', async () => {
+      const { api, calls } = fake([{ status: 403, body: {} }]);
+      await expect(api.exportPatients({ exportId: 'x', cursor: null })).rejects.toMatchObject({
+        code: 'not-allowed',
+      });
+      expect(calls).toHaveLength(0);
+      await expect(
+        api.exportPatients({ exportId: '0190a000-0000-4000-8000-0000000000e3', cursor: null }),
+      ).rejects.toMatchObject({ code: 'not-allowed' });
+    });
+
     it('sends an ABHA number as its 14 digits and nothing for an incomplete one (PAT-102)', async () => {
       const { api, calls } = fake([{ status: 200, body: { items: [ROW] } }]);
       await api.search({ text: '91-1234-5678-9012', searchType: 'ABHA_NUMBER' });
