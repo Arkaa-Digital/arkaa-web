@@ -94,6 +94,7 @@ export class Drawer {
   protected readonly asking = signal(false);
   protected readonly classes = computed(() => `${DRAWER_MOTION} ${WIDTH[this.width()]}`);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  private readonly confirmation = viewChild.required(ConfirmDialog);
   private readonly destroyRef = inject(DestroyRef);
   private lastField: HTMLElement | null = null;
   private opener: HTMLElement | null = null;
@@ -129,11 +130,17 @@ export class Drawer {
     });
   }
 
-  /** Close unless there are unsaved changes, which are confirmed first. */
+  /**
+   * Close unless there are unsaved changes, which are confirmed first. The question is opened on
+   * the confirmation itself as well: when it was closed and is asked again before the next render
+   * (two quick Escapes), the bound value reads unchanged and would not reopen it.
+   */
   requestClose() {
     if (this.asking()) return;
-    if (this.dirty() || this.edited) this.asking.set(true);
-    else this.open.set(false);
+    if (this.dirty() || this.edited) {
+      this.asking.set(true);
+      this.confirmation().open.set(true);
+    } else this.open.set(false);
   }
 
   /**
