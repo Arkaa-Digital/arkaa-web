@@ -5,6 +5,7 @@ import {
 } from '@angular/cdk/scrolling';
 import { NgTemplateOutlet } from '@angular/common';
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -12,6 +13,7 @@ import {
   ElementRef,
   effect,
   inject,
+  Injector,
   input,
   linkedSignal,
   output,
@@ -33,7 +35,7 @@ import { bulkLabel, rangeLabel } from './grid-footer';
 import { flipSwitch } from './table-switch';
 import { gridSelectionKey } from './grid-keys';
 import { GRID_SKELETON_ROWS, gridEmptyState } from './grid-states';
-import { rendersVirtually } from './grid-virtual';
+import { type GridAnchor, gridAnchor, rendersVirtually } from './grid-virtual';
 import {
   DEFAULT_GRID_PREFERENCES,
   GRID_MAX_WIDTH,
@@ -70,6 +72,9 @@ export interface TablePage<T> {
 }
 
 let nextTableId = 0;
+
+/** Frames a grid waits for the virtual viewport to size its rows before giving up the scroll. */
+const GRID_RESTORE_FRAMES = 10;
 
 /**
  * Tables on the page, for the `/` shortcut. With more than one grid, `/` goes to the grid that
@@ -513,6 +518,8 @@ export type TableSource<T> = (query: TableQuery) => Promise<TablePage<T>>;
         </cdk-virtual-scroll-viewport>
       } @else {
         <div
+          #plainScroll
+          data-testid="grid-scroll"
           class="overflow-auto bg-surface"
           [class.rounded-card]="!flush()"
           [class.border]="!flush()"
@@ -671,6 +678,8 @@ export class DataTable<T extends object> {
   );
   protected readonly headerOffset = signal(0);
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
+  private readonly plainScroll = viewChild<ElementRef<HTMLElement>>('plainScroll');
+  private readonly injector = inject(Injector);
   protected readonly trackView = (_: number, view: { key: string }) => view.key;
   /** Keys of columns the user hid with the column chooser. */
   protected readonly hidden = signal<ReadonlySet<string>>(new Set());
@@ -877,7 +886,10 @@ export class DataTable<T extends object> {
     try {
       const page = await this.source()(query);
       if (request !== this.request) return; // a newer query won
+      const wasVirtual = this.virtualRows();
+      const kept = reset ? null : this.plainView();
       this.rows.update((rows) => (reset ? page.rows : [...rows, ...page.rows]));
+      if (kept && !wasVirtual && this.virtualRows()) this.keepView(kept);
       this.nextCursor.set(page.nextCursor);
       if (reset || page.total !== undefined) this.total.set(page.total ?? null);
       if (reset) {
@@ -901,6 +913,52 @@ export class DataTable<T extends object> {
     } finally {
       if (request === this.request) this.loading.set(false);
     }
+  }
+
+  /** The row the user is looking at (or has focused) in the plain list, before the switch. */
+  private plainView(): GridAnchor | null {
+    const box = this.plainScroll()?.nativeElement;
+    if (!box) return null;
+    const area = box.getBoundingClientRect();
+    const header = box.querySelector('thead')?.getBoundingClientRect().height ?? 0;
+    const rows = [...box.querySelectorAll<HTMLElement>('tr[data-row]')].map((row) => {
+      const rect = row.getBoundingClientRect();
+      return { index: Number(row.dataset['row']), top: rect.top, bottom: rect.bottom };
+    });
+    const active = this.element.ownerDocument.activeElement as HTMLElement | null;
+    const focused =
+      active?.matches('tr[data-row]') && box.contains(active)
+        ? Number(active.dataset['row'])
+        : null;
+    return gridAnchor(rows, { top: area.top, header }, focused);
+  }
+
+  /**
+   * Load more crossed 100 rows and the grid switched to the virtual viewport: keep the row the
+   * user was looking at in the same place and, when a row had the focus, give it back.
+   */
+  private keepView(kept: GridAnchor) {
+    afterNextRender(
+      () => {
+        const viewport = this.viewport();
+        if (!viewport) return;
+        const element = viewport.getElementRef().nativeElement;
+        // The viewport sizes and renders its rows a frame or two after it appears.
+        const restore = (frames: number) => {
+          const row = element.querySelector<HTMLElement>(`tr[data-row="${kept.index}"]`);
+          const shift = row
+            ? row.getBoundingClientRect().top - element.getBoundingClientRect().top - kept.offset
+            : null;
+          if (shift === null) viewport.scrollToIndex(kept.index);
+          else if (Math.abs(shift) > 1) element.scrollTop += shift;
+          if ((shift === null || Math.abs(shift) > 1) && frames > 0) {
+            requestAnimationFrame(() => restore(frames - 1));
+          } else if (row && kept.focused) row.focus({ preventScroll: true });
+        };
+        requestAnimationFrame(() => restore(GRID_RESTORE_FRAMES));
+      },
+      { injector: this.injector },
+    );
   }
 
   /** The virtual viewport moves the table; shift the sticky header back so it stays on top. */

@@ -587,7 +587,9 @@ the screen's `[table-bulk]` actions, Clear), and a footer shows the loaded range
 
 WEB-035 virtual scrolling: a grid renders through the CDK virtual viewport once more than 100 rows
 are loaded (`GRID_VIRTUAL_ABOVE`, `libs/ui/table/grid-virtual.ts`), so a long list keeps fewer than
-60 row elements in the page; `[virtual]="true"` still turns it on from the first page.
+60 row elements in the page; `[virtual]="true"` still turns it on from the first page. When Load
+more crosses 100 rows, the row at the top of the view (or the focused row, which keeps the focus)
+stays in the same place in the new viewport (`gridAnchor`).
 
 WEB-036 part 1 (standard 04 §7): `runExport` in `libs/ui/table/export-job.ts` registers the export
 through the `ExportAuditApi` port (`POST /api/v1/audit/exports`; screen, scope, format, filters with
