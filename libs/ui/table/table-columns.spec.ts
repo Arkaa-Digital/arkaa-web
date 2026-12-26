@@ -118,6 +118,11 @@ describe('splitRowActions (WEB-035 row actions)', () => {
     expect(splitRowActions(items, 'NONE')).toEqual({ primary: null, menu: items });
   });
 
+  it('keeps a disabled action in the menu instead of an enabled icon button', () => {
+    const locked = items.map((item) => (item.id === 'PRINT' ? { ...item, disabled: true } : item));
+    expect(splitRowActions(locked, 'PRINT')).toEqual({ primary: null, menu: locked });
+  });
+
   it('never offers a danger action as the one-click icon', () => {
     const risky = [{ id: 'DELETE', label: 'Delete', icon: 'delete' as const, danger: true }];
     expect(splitRowActions(risky, 'DELETE').primary).toBeNull();

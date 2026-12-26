@@ -50,12 +50,15 @@ export function pinnedLeft(shownIndex: number, selection: boolean): number | nul
 
 /**
  * Row actions (standard 04 §5): the most common action as an icon button, the rest in the `...`
- * menu. The primary action needs an icon and is never a danger action, which stays behind the menu.
+ * menu. The primary action needs an icon and is never a danger action or a disabled one; those stay
+ * in the menu, which shows a disabled item as unavailable.
  */
 export function splitRowActions(
   items: MenuItem[],
   primaryId: string | null,
 ): { primary: MenuItem | null; menu: MenuItem[] } {
-  const primary = items.find((item) => item.id === primaryId && item.icon && !item.danger) ?? null;
+  const primary =
+    items.find((item) => item.id === primaryId && item.icon && !item.danger && !item.disabled) ??
+    null;
   return { primary, menu: primary ? items.filter((item) => item !== primary) : items };
 }

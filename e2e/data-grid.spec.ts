@@ -236,7 +236,7 @@ test('row actions show on hover and focus; the icon runs the most common action'
   const print = rows.nth(1).getByTestId('row-primary-PRINT');
   await expect(print).toHaveAccessibleName(/^Print slip for /);
   await print.click();
-  await expect(demo.getByTestId('grid-demo-note')).toHaveText(/^PRINT /);
+  await expect(demo.getByTestId('grid-demo-note')).toHaveText(/^Print slip U-/);
   await rows
     .nth(1)
     .getByRole('button', { name: /^Actions for / })

@@ -202,7 +202,7 @@ export class VirtualTableDemo {
         [searchTypes]="searchTypes"
         [rowActions]="actions"
         primaryAction="PRINT"
-        (rowAction)="note.set($event.action + ' ' + $event.row.uhid)"
+        (rowAction)="note.set(actionLabel($event.action) + ' ' + $event.row.uhid)"
         (open)="note.set('Opened ' + $event.uhid)"
         (selectionChange)="chosen.set($event.length)"
       >
@@ -227,6 +227,8 @@ export class GridDemo {
     { id: 'EDIT', label: 'Edit', icon: 'edit' },
   ];
   protected readonly chosen = signal(0);
+  protected readonly actionLabel = (id: string) =>
+    this.actions.find((item) => item.id === id)?.label ?? '';
   protected readonly key = (row: DemoPatient) => row.uhid;
   protected readonly columns: Column<DemoPatient>[] = [
     { key: 'uhid', header: 'UHID' },
