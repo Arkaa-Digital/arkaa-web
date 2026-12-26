@@ -16,6 +16,8 @@ export interface Column<T> {
    * the row's value until the rows are reloaded with the change (DOC-007 09b provider list).
    */
   toggle?: { label: (row: T) => string; disabled?: (row: T) => boolean };
+  /** Display text for the value, such as an amount with two decimals; exports keep the value. */
+  display?: (value: T[keyof T & string]) => string;
 }
 
 const cell = (value: unknown) => (value === null || value === undefined ? '' : String(value));

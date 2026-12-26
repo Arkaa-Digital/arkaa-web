@@ -581,6 +581,10 @@ cells, standard 04 §5). Escape anywhere hides a shown tooltip. Known limit: the
 through, so it hides when the pointer moves onto it; tooltips hold one-line captions that label
 the control or repeat text in the page.
 
+WEB-035 part 2: with a `gridId`, selecting rows replaces the toolbar with the bulk bar ("3 selected",
+the screen's `[table-bulk]` actions, Clear), and a footer shows the loaded range against
+`TablePage.total` when the source counts matches ("1-50 of 1,234"; without a total only "1-50").
+
 WEB-036 part 1 (standard 04 §7): `runExport` in `libs/ui/table/export-job.ts` registers the export
 through the `ExportAuditApi` port (`POST /api/v1/audit/exports`; screen, scope, format, filters with
 the typed search text and every filter value not named in `recordableFilters` replaced by

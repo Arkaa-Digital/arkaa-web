@@ -6,11 +6,13 @@ test('searches, filters and loads more with a cursor', async ({ page }) => {
   const table = page.getByRole('table', { name: 'Example patients' });
   const rows = table.locator('tbody tr');
   await expect(rows).toHaveCount(20);
-  await page.getByRole('button', { name: 'Load more' }).click();
+  await page.getByTestId('table-demo').getByRole('button', { name: 'Load more' }).click();
   await expect(rows).toHaveCount(40);
-  await page.getByRole('button', { name: 'Load more' }).click();
+  await page.getByTestId('table-demo').getByRole('button', { name: 'Load more' }).click();
   await expect(rows).toHaveCount(45);
-  await expect(page.getByRole('button', { name: 'Load more' })).toBeHidden();
+  await expect(
+    page.getByTestId('table-demo').getByRole('button', { name: 'Load more' }),
+  ).toBeHidden();
 
   await page.getByTestId('table-demo').getByLabel('Search by').selectOption({ label: 'UHID' });
   await page.getByTestId('table-demo').getByLabel('Search', { exact: true }).fill('U-0007');
@@ -20,7 +22,7 @@ test('searches, filters and loads more with a cursor', async ({ page }) => {
   await page.getByTestId('table-demo').getByLabel('Search', { exact: true }).fill('');
   await page.getByTestId('table-demo').getByLabel('Gender').selectOption({ label: 'Female' });
   await expect(rows).toHaveCount(20);
-  await page.getByRole('button', { name: 'Load more' }).click();
+  await page.getByTestId('table-demo').getByRole('button', { name: 'Load more' }).click();
   await expect(rows).toHaveCount(22);
 });
 

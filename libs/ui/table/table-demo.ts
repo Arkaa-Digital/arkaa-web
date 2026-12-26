@@ -1,6 +1,10 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { devicePreferenceStore } from '../device-preference-store';
+import { Button } from '../primitives/button';
 import { DataTable, type TableQuery } from './data-table';
+import { formatAmount } from '../fields/amount';
 import type { Column } from './export';
+import { GRID_PREFERENCE_SCOPE } from './grid-preferences';
 
 interface DemoPatient {
   uhid: string;
@@ -167,6 +171,79 @@ export class VirtualTableDemo {
     return {
       rows: rows.slice(start, start + 20),
       nextCursor: start + 20 < rows.length ? String(start + 20) : null,
+    };
+  };
+}
+
+/**
+ * Catalog entry (WEB-035): a grid with a `gridId`. Text size, hidden columns and widths are kept
+ * on this device for a fixed gallery user; selecting rows shows the bulk bar, and the footer shows
+ * the loaded range of all matching rows.
+ */
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'arkaa-grid-demo',
+  imports: [Button, DataTable],
+  providers: [
+    {
+      provide: GRID_PREFERENCE_SCOPE,
+      useFactory: () => ({ store: devicePreferenceStore(), userId: () => 'gallery' }),
+    },
+  ],
+  template: `
+    <div data-testid="grid-demo">
+      <arkaa-data-table
+        label="Example grid"
+        gridId="ui-grid-demo"
+        [columns]="columns"
+        [source]="source"
+        [rowKey]="key"
+        [rowLabel]="key"
+        [searchTypes]="searchTypes"
+        (open)="note.set('Opened ' + $event.uhid)"
+        (selectionChange)="chosen.set($event.length)"
+      >
+        <button
+          table-bulk
+          arkaaButton
+          variant="secondary"
+          type="button"
+          (click)="note.set('Print slips for ' + chosen())"
+        >
+          Print slips
+        </button>
+      </arkaa-data-table>
+      <p class="text-caption" data-testid="grid-demo-note">{{ note() }}</p>
+    </div>
+  `,
+})
+export class GridDemo {
+  protected readonly note = signal('');
+  protected readonly chosen = signal(0);
+  protected readonly key = (row: DemoPatient) => row.uhid;
+  protected readonly columns: Column<DemoPatient>[] = [
+    { key: 'uhid', header: 'UHID' },
+    { key: 'name', header: 'Name' },
+    { key: 'mobile', header: 'Mobile' },
+    { key: 'status', header: 'Status', tone: (value) => (value === 'Billed' ? 'done' : 'waiting') },
+    {
+      key: 'due',
+      header: 'Due (₹)',
+      numeric: true,
+      display: (value) => formatAmount(Number(value)),
+    },
+  ];
+  protected readonly searchTypes = [{ code: 'name', label: 'Name' }];
+  protected readonly source = async (query: TableQuery) => {
+    await new Promise((done) => setTimeout(done, 50));
+    const text = query.text.toLowerCase();
+    const matches = PATIENTS.filter((p) => !text || p.name.toLowerCase().includes(text));
+    const start = Number(query.cursor ?? 0);
+    const end = start + 20;
+    return {
+      rows: matches.slice(start, end),
+      nextCursor: end < matches.length ? String(end) : null,
+      total: matches.length,
     };
   };
 }
